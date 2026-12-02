@@ -87,7 +87,7 @@ select is((select count(*)::int from public.posts where author_id = 'a0000000-00
 select is((select count(*)::int from public.profiles where id = 'a0000000-0000-4000-8000-000000000001'), 0, 'blocked user cannot see the author''s profile');
 select throws_ok($$select public.follow('a0000000-0000-4000-8000-000000000001')$$, '42501', null, 'blocked user cannot follow');
 reset role;
-select is((select count(*)::int from internal.jobs where kind = 'sync_block'), 1, 'block enqueues a server-side chat freeze');
+select is((select count(*)::int from internal.jobs where kind = 'sync_block'), 0, 'blocking needs no chat job: a DM closes in the database at once');
 
 -- Mutual follow enables messaging by default.
 set local role authenticated; select pg_temp.as_user('a0000000-0000-4000-8000-000000000001');

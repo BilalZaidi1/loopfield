@@ -1,4 +1,4 @@
--- Communities and groups: kinds, group limits, branding, ownership offers, succession, deletion, chat sync.
+-- Communities and groups: kinds, group limits, branding, ownership offers, succession, deletion, group chat.
 begin;
 select plan(30);
 
@@ -31,7 +31,8 @@ insert into public.club_memberships (club_id, user_id, role, state, created_at) 
   ((select community from k), 'a9200000-0000-4000-8000-000000000002', 'organizer', 'active', now() - interval '3 days'),
   ((select community from k), 'a9300000-0000-4000-8000-000000000003', 'member', 'active', now() - interval '5 days'),
   ((select grp from k), 'a9300000-0000-4000-8000-000000000003', 'member', 'active', now());
-select ok(exists (select 1 from internal.jobs where kind = 'sync_group_chat' and payload ->> 'club_id' = (select grp from k)::text), 'joining a group queues its chat membership update');
+select ok(exists (select 1 from public.chat_messages m join public.conversations c on c.id = m.conversation_id
+                  where c.club_id = (select grp from k) and m.system_event ->> 'event' = 'joined'), 'joining a group posts a note in its chat (no sync job)');
 update public.app_config set value = '2'::jsonb where key = 'group_max_members';
 select throws_ok($$insert into public.club_memberships (club_id, user_id, role, state) values ((select grp from k), 'a9200000-0000-4000-8000-000000000002', 'member', 'active')$$,
                  'P0409', null, 'a full group refuses new members');
