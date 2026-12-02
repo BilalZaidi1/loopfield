@@ -9,10 +9,10 @@ Source of truth: *Territory Running App Product Research and Requirements*, v1.2
 | Mobile | Expo SDK 58 / RN 0.88 / Expo Router, TypeScript, native dev builds (EAS) | Recording, local queue, on-device health, previews only |
 | Rules engine | `packages/core` — pure TypeScript, no runtime deps; shared by app, edge functions and worker | Loop/speed validation, title replay, health reconciliation, analytics allowlist, webhook verification |
 | Database | Supabase Postgres + PostGIS (`supabase/migrations`), RLS on every exposed table, internal schema not exposed | Cell control, claim/title ledgers, publication, social audiences |
-| Edge functions | Deno (`supabase/functions`) — tickets, uploads, chat tokens, webhooks, auth email hook, account lifecycle, job runner | Server-side validation entry points |
+| Edge functions | Deno (`supabase/functions`) — tickets, uploads, webhooks, auth email hook, account lifecycle, job runner | Server-side validation entry points |
 | Jobs | `internal.jobs` table with `FOR UPDATE SKIP LOCKED`; runner available as an edge function (pg_cron + pg_net) **and** as a Node container (`services/worker`) | Independently retryable territory, speed, publication, social, notification, media, email, account jobs |
 | Maps | Mapbox via `@rnmapbox/maps`; bounded viewport RPCs return published cells only | Rendering only — never ownership |
-| Messaging | Stream Chat (`stream-chat` JS client, custom UI); channels created server-side only | Delivery |
+| Messaging | In house on Supabase since 2 Dec 2026 (Stream Chat before): security-definer RPCs, private Realtime Broadcast signals, private `chat-media` bucket; app store with cache and outbox (`docs/CHAT.md`) | Delivery, membership, blocks and moderation in Postgres |
 | Billing | RevenueCat (`react-native-purchases`), authenticated webhook + REST reconciliation | `public.entitlements` written by service role only |
 | Analytics / errors | PostHog (allowlisted events, no autocapture/replay), Sentry (scrubbed, replay off) | — |
 | Email | Resend via Supabase **Send Email Hook** (single path; SMTP not configured) + Resend delivery webhooks (Svix-signed) | — |

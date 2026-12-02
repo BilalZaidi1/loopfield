@@ -5,6 +5,8 @@
     "noUncheckedIndexedAccess": true,
     "allowImportingTsExtensions": true,
     "noEmit": true,
+    // TypeScript 6 includes no @types packages by itself; tests use Node's fs, path and global.
+    "types": ["node", "jest"],
     "paths": { "@/*": ["./src/*"] }
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],

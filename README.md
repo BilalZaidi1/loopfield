@@ -7,9 +7,10 @@ A running app where closed loops capture territory on a shared map, published ro
 | Mobile app (iOS, Android) | `apps/mobile` | Expo SDK 58, React Native 0.88, Expo Router, TypeScript |
 | Rules engine | `packages/core` | dependency-free TypeScript, shared by app, functions and worker |
 | Database | `supabase/migrations` | Supabase Postgres 17 + PostGIS, RLS on every exposed table |
-| Edge functions | `supabase/functions` | Deno: session tickets, uploads, chat tokens, webhooks, auth email, account, billing sync, job runner |
+| Edge functions | `supabase/functions` | Deno: session tickets, uploads, webhooks, auth email, account, billing sync, job runner |
 | Job worker | `services/worker` | Node container running the same job handlers |
-| Integrations | | Mapbox, PostHog, Sentry, Resend, Stream Chat (messages only), RevenueCat, HealthKit, Health Connect |
+| Chat | `supabase/migrations`, `apps/mobile/src/chat` | in house on Supabase: RPCs, private Realtime signals, private media bucket (`docs/CHAT.md`) |
+| Integrations | | Mapbox, PostHog, Sentry, Resend, RevenueCat, HealthKit, Health Connect |
 
 ## Quick start
 

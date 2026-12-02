@@ -135,3 +135,21 @@ Removed: the `chat` and `stream-webhook` edge functions.
 | 4 App screens | Inbox, chat, thread, media viewer, details and search, privacy switches, entry points; Stream SDK removed. |
 | 5 Back office | Message evidence with media; settings appear from the registry. |
 | 6 Wrap-up | Types regenerated, docs (DECISIONS, MANUAL_STEPS, TRACEABILITY), verify, pull request. |
+
+## 13. Status (2 Dec 2026)
+
+Built on `feat/in-house-chat` in four commits: database, server, app, console. Every phase in section 12 is done; what is left is the owner's rollout (section 10, `docs/MANUAL_STEPS.md` A6) and the checks on phones (B17).
+
+**Where it lives.** Migration `supabase/migrations/20261202120000_in_house_chat.sql`; jobs in `supabase/functions/_shared/jobs/chat.ts` and `social.ts`; core helpers `packages/core/src/media/video.ts` and `chatPushPreview` in `notifications/policy.ts`; app data layer `apps/mobile/src/chat/` (api, store, merge, realtime, media, voice, waveform, format, emoji, inbox); screens `apps/mobile/app/(app)/inbox/` (list, `[id]`, `thread/[id]`, `media`, `details/[id]`) and components `apps/mobile/src/features/chat/`; console `apps/admin/src/app/(console)/moderation/[id]/message.tsx`.
+
+**Decided while building** (each can be changed):
+
+- Voice notes are tap to start, then send or discard (easier with a screen reader than press and hold). At the length limit the note stops and is sent.
+- Typing is reciprocal on the phone: with your typing switch off you neither send nor see "typing…". Read receipts are reciprocal on the server.
+- One voice note plays at a time, and a note's player and link are only created when it is first played, so long chats stay light.
+- Unsent text survives closing the app (outbox). Photos, videos and voice notes that did not finish stay in the chat as "not sent" until retried or deleted, but not across a restart.
+- Search lists matching messages with their time; a reply in a thread opens the thread. Jumping to an old message in the main timeline is not built.
+- The notifications list and the bell leave chat out; the Messages button carries its own count of chats with unread messages.
+- Exports include the runner's own messages (text and times; media listed, not attached).
+
+**Verified here:** pgTAP `21_chat.sql` (93 assertions) with the whole database suite (851 in 21 files), worker 57, core 171, app jest 274 (14 for chat), edge `deno check` and smoke, lint, generated types and client queries (`docs/VERIFICATION.md`, 2 Dec). **Not verified:** the migration on `loopfield-dev`, real Realtime private channels, anything on a phone, the console's media player with real held files.
