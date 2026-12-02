@@ -3,15 +3,15 @@
  * like a position, a heart-rate value or another health reading.
  *
  * - analytics: each `track` call as it would be sent, after the event schema (`sanitizeEvent`);
- * - error: log lines (the error reporter collects console output as breadcrumbs, after `scrubText`) and error
- *   reports after `scrubSentryEvent`;
+ * - error: log lines (scrubbed by `log` with `scrubText`; PostHog error tracking doesn't collect console output, but
+ *   the check keeps log lines clean too) and error reports after `scrubExceptionEvent`;
  * - network: each server call (RPC, edge function or table write) with its arguments.
  *
  * A test mocks the app's boundaries to call `captureAnalytics`, `captureError` and `captureRequest`, runs a
  * flow, then expects `problems()` to be empty. Network calls whose job is to carry a position (a live-link push,
  * a planned route, path following) are passed in `allowNetwork`.
  */
-import { sanitizeEvent, scrubSentryEvent } from '@loopfield/core';
+import { sanitizeEvent, scrubExceptionEvent, type CapturedEvent } from '@loopfield/core';
 
 export type Channel = 'analytics' | 'error' | 'network';
 export interface Payload {
@@ -32,7 +32,8 @@ export function captureAnalytics(event: string, props: Record<string, unknown> =
 }
 
 export function captureError(name: string, body: unknown): void {
-  const sent = body && typeof body === 'object' && !Array.isArray(body) ? scrubSentryEvent(body as never) : body;
+  const isEvent = body && typeof body === 'object' && typeof (body as { event?: unknown }).event === 'string';
+  const sent = isEvent ? scrubExceptionEvent(body as CapturedEvent) : body;
   payloads.push({ channel: 'error', name, body: sent });
 }
 
@@ -40,7 +41,7 @@ export function captureRequest(name: string, body: unknown): void {
   payloads.push({ channel: 'network', name, body });
 }
 
-/** Console output as the error reporter would collect it (it is scrubbed by `log` before it gets there). */
+/** Console output, as the app writes it (scrubbed by `log`). */
 export function captureConsole(): () => void {
   const warn = jest.spyOn(console, 'warn').mockImplementation((...args: unknown[]) => captureError('console.warn', args.map(String).join(' ')));
   const error = jest.spyOn(console, 'error').mockImplementation((...args: unknown[]) => captureError('console.error', args.map(String).join(' ')));

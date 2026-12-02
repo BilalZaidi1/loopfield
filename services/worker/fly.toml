@@ -1,6 +1,6 @@
 # Fly.io deployment for the job worker (one of several supported hosts; see docs/SETUP.md).
 #   fly launch --no-deploy --config services/worker/fly.toml --dockerfile services/worker/Dockerfile
-#   fly secrets set SUPABASE_URL=... SUPABASE_SECRET_KEY=... SUPABASE_DB_URL=... TICKET_SIGNING_SECRET=... (see .env.example)
+#   fly secrets set SUPABASE_URL=... SUPABASE_SECRET_KEY=... SUPABASE_DB_URL=... TICKET_SIGNING_SECRET=... POSTHOG_KEY=... (see .env.example)
 app = "loopfield-worker"
 primary_region = "bom"
 
@@ -9,7 +9,8 @@ primary_region = "bom"
 
 [env]
   WORKER_CONCURRENCY = "2"
-  SENTRY_ENVIRONMENT = "staging"
+  ENVIRONMENT = "staging"
+  POSTHOG_HOST = "https://eu.i.posthog.com"
 
 [[vm]]
   size = "shared-cpu-1x"

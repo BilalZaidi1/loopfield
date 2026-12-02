@@ -9,7 +9,6 @@ import { focusManager, onlineManager, QueryClientProvider } from '@tanstack/reac
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { assertNoSecrets, missingRequiredConfig } from '@/config/env';
 import { initAnalytics } from '@/lib/analytics';
-import { initSentry, Sentry } from '@/lib/sentry';
 import { queryClient } from '@/lib/query';
 import { Button, ErrorState, setCustomFontsActive, Txt } from '@/components/ui';
 import { BrandSplash } from '@/components/Brand';
@@ -24,7 +23,7 @@ import { useAppFonts } from '@/theme/fonts';
 
 assertNoSecrets();
 installWebShims();
-initSentry();
+// PostHog: error tracking from the first line of the app, analytics only after consent (src/lib/analytics.ts).
 initAnalytics();
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -108,7 +107,7 @@ function NavigationTheme({ children }: { children: ReactNode }) {
   return <NavigationThemeProvider value={value}>{children}</NavigationThemeProvider>;
 }
 
-function RootLayout() {
+export default function RootLayout() {
   const missing = missingRequiredConfig();
   const fonts = useAppFonts();
   setCustomFontsActive(fonts.active);
@@ -138,5 +137,3 @@ function RootLayout() {
     </GestureHandlerRootView>
   );
 }
-
-export default Sentry.wrap(RootLayout);

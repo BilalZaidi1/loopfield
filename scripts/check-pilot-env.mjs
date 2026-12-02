@@ -8,7 +8,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const app = join(dirname(fileURLToPath(import.meta.url)), '..', 'apps/mobile');
-const profile = JSON.parse(readFileSync(join(app, 'eas.json'), 'utf8')).build.pilot.env;
+const profiles = JSON.parse(readFileSync(join(app, 'eas.json'), 'utf8')).build;
+// A profile's env is merged over the env of the profile it extends, as EAS does it (base sets the PostHog CLI values).
+const profileEnv = (name) => ({ ...(profiles[name].extends ? profileEnv(profiles[name].extends) : {}), ...profiles[name].env });
+const profile = profileEnv('pilot');
 const workflowEnv = (file) => {
   const yaml = readFileSync(join(app, '.eas/workflows', file), 'utf8');
   return Object.fromEntries([...yaml.matchAll(/^ {6}([A-Z0-9_]+): "([^"]*)"$/gm)].map((m) => [m[1], m[2]]));

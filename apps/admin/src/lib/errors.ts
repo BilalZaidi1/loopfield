@@ -20,7 +20,20 @@ export function friendlyError(error: unknown): string {
   if (message && message.length < 200 && !/syntax|column|relation|function .* does not exist/i.test(message)) {
     return message.charAt(0).toUpperCase() + message.slice(1);
   }
-  return 'Something went wrong. Try again, and check Sentry if it keeps happening.';
+  return 'Something went wrong. Try again, and check PostHog error tracking if it keeps happening.';
+}
+
+const EXPECTED_CODES = new Set(['42501', '28000', 'P0429', '22023', 'P0001']);
+
+/**
+ * Errors that are part of normal use: missing permissions, the authenticator check, rate limits, an expired
+ * session and the ops_* functions' own messages for people (22023 and plain exceptions). Anything else from the
+ * database is a fault, and is reported to PostHog error tracking.
+ */
+export function isExpectedError(error: unknown): boolean {
+  const e = error as { code?: string; message?: string } | null;
+  if (e?.code && EXPECTED_CODES.has(e.code)) return true;
+  return /multi-factor|requires .* role|rate limit|jwt expired/i.test(e?.message ?? '');
 }
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string };

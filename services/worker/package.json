@@ -10,7 +10,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@sentry/node": "11.10.0",
     "@supabase/supabase-js": "2.118.0",
     "h3-js": "4.5.0",
     "postgres": "3.4.9",

@@ -9,7 +9,7 @@ A running app where closed loops capture territory on a shared map, published ro
 | Database | `supabase/migrations` | Supabase Postgres 17 + PostGIS, RLS on every exposed table |
 | Edge functions | `supabase/functions` | Deno: session tickets, uploads, chat tokens, webhooks, auth email, account, billing sync, job runner |
 | Job worker | `services/worker` | Node container running the same job handlers |
-| Integrations | | Mapbox, PostHog, Sentry, Resend, Stream Chat (messages only), RevenueCat, HealthKit, Health Connect |
+| Integrations | | Mapbox, PostHog (analytics and error tracking), Resend, Stream Chat (messages only), RevenueCat, HealthKit, Health Connect |
 
 ## Quick start
 
@@ -35,4 +35,4 @@ All first-release (P0 and P1) requirements and all 49 screen definitions are imp
 
 ## Configuration
 
-Client-safe values only in `apps/mobile/.env` (`apps/mobile/.env.example`); server secrets only in `supabase/functions/.env` (`supabase/functions/.env.example`), uploaded with `scripts/setup-supabase.sh secrets`. Build-time tokens (Sentry source maps, Mapbox SDK download) belong in EAS secrets. Nothing secret is committed; `npm run verify` scans for it.
+Client-safe values only in `apps/mobile/.env` (`apps/mobile/.env.example`); server secrets only in `supabase/functions/.env` (`supabase/functions/.env.example`), uploaded with `scripts/setup-supabase.sh secrets`. Build-time tokens (the PostHog personal API key that uploads source maps) are secret Expo environment variables. Nothing secret is committed; `npm run verify` scans for it.
