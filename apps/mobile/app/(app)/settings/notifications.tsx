@@ -72,7 +72,7 @@ export default function NotificationSettings() {
         <ListGroup>
         <Toggle label="Social" description="Follow requests, new followers, comments, cheers and mentions." value={p.social} onChange={(v) => void update({ social: v })} />
         <Toggle label="Runs your friends share" description="When someone you follow, who follows you back, shares a run. Off by default." value={p.friend_runs} disabled={!p.social} onChange={(v) => void update({ friend_runs: v })} />
-        <Toggle label="Messages" description="New direct messages. Previews never include message text." value={p.messages} onChange={(v) => void update({ messages: v })} />
+        <Toggle label="Messages" description="New messages in your chats and groups, mentions and thread replies. Previews never include message text; you can also mute one chat from its details." value={p.messages} onChange={(v) => void update({ messages: v })} />
         <Toggle label="Communities and groups" description="Invitations, new members, announcements and decisions." value={p.clubs} onChange={(v) => void update({ clubs: v })} />
         <Toggle label="Your runs and badges" description="When your run's land is on the map, new badges and points refunds." value={p.run_results} onChange={(v) => void update({ run_results: v })} />
         <Toggle label="Events and challenges" description="Reminders the day before, cancellations and results." value={p.events} onChange={(v) => void update({ events: v })} />

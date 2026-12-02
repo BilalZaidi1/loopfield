@@ -43,6 +43,11 @@ export function setCustomFontsActive(active: boolean): void {
   customFontsActive = active;
 }
 
+/** Body text for a bespoke text input (chat composer), with the same font fallback as `Txt`. */
+export function inputTextStyle(): TextStyle[] {
+  return [type.body as TextStyle, customFontsActive ? {} : { fontFamily: undefined }];
+}
+
 const FALLBACK_WEIGHT: Record<TypeVariant, TextStyle['fontWeight']> = {
   hero: '900', display: '900', metric: '900', title: '800', headline: '700', heading: '700',
   body: '500', bodyStrong: '600', label: '600', caption: '500', micro: '600'

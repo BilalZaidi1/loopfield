@@ -5,7 +5,7 @@
 # Repository secret:   SUPABASE_ACCESS_TOKEN   (Supabase dashboard > Account > Access tokens)
 # Optional secret:     SUPABASE_DB_PASSWORD    (only if the token lacks database access)
 # Optional variable:   SUPABASE_PROJECT_REF    (defaults to the loopfield-dev project)
-# Function secrets (Stream, Resend, ...) are never set from CI; they are entered once in the Supabase dashboard.
+# Function secrets (Resend, RevenueCat, ...) are never set from CI; they are entered once in the Supabase dashboard.
 name: Deploy backend
 on:
   workflow_dispatch:

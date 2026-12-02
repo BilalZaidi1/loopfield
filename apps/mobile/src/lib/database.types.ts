@@ -377,6 +377,219 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_attachments: {
+        Row: {
+          bytes: number
+          conversation_id: string
+          created_at: string
+          duration_ms: number | null
+          height: number | null
+          id: string
+          kind: string
+          message_id: string | null
+          mime: string
+          path: string
+          position: number
+          reject_reason: string | null
+          status: string
+          thumb_path: string | null
+          uploader_id: string | null
+          waveform: number[] | null
+          width: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          bytes: number
+          conversation_id: string
+          created_at?: string
+          duration_ms?: number | null
+          height?: number | null
+          id?: string
+          kind: string
+          message_id?: string | null
+          mime: string
+          path: string
+          position?: number
+          reject_reason?: string | null
+          status?: string
+          thumb_path?: string | null
+          uploader_id?: string | null
+          waveform?: number[] | null
+          width?: number | null
+        }
+        Update: {
+          bytes?: number
+          conversation_id?: string
+          created_at?: string
+          duration_ms?: number | null
+          height?: number | null
+          id?: string
+          kind?: string
+          message_id?: string | null
+          mime?: string
+          path?: string
+          position?: number
+          reject_reason?: string | null
+          status?: string
+          thumb_path?: string | null
+          uploader_id?: string | null
+          waveform?: number[] | null
+          width?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_attachments_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_attachments_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_attachments_uploader_id_fkey"
+            columns: ["uploader_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_messages: {
+        Row: {
+          body: string | null
+          client_id: string | null
+          conversation_id: string
+          created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
+          edited_at: string | null
+          id: string
+          kind: string
+          last_reply_at: string | null
+          mentions: string[]
+          reply_count: number
+          reply_to_id: string | null
+          sender_id: string | null
+          seq: number
+          system_event: Json | null
+          thread_root_id: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          client_id?: string | null
+          conversation_id: string
+          created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          edited_at?: string | null
+          id?: string
+          kind?: string
+          last_reply_at?: string | null
+          mentions?: string[]
+          reply_count?: number
+          reply_to_id?: string | null
+          sender_id?: string | null
+          seq: number
+          system_event?: Json | null
+          thread_root_id?: string | null
+          version: number
+        }
+        Update: {
+          body?: string | null
+          client_id?: string | null
+          conversation_id?: string
+          created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          edited_at?: string | null
+          id?: string
+          kind?: string
+          last_reply_at?: string | null
+          mentions?: string[]
+          reply_count?: number
+          reply_to_id?: string | null
+          sender_id?: string | null
+          seq?: number
+          system_event?: Json | null
+          thread_root_id?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_reply_to_id_fkey"
+            columns: ["reply_to_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_thread_root_id_fkey"
+            columns: ["thread_root_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_reactions: {
+        Row: {
+          created_at: string
+          emoji: string
+          message_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          emoji: string
+          message_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          message_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_reactions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       club_memberships: {
         Row: {
           club_id: string
@@ -761,6 +974,8 @@ export type Database = {
         Row: {
           conversation_id: string
           hidden: boolean
+          last_read_at: string | null
+          last_read_seq: number
           muted: boolean
           updated_at: string
           user_id: string
@@ -769,6 +984,8 @@ export type Database = {
         Insert: {
           conversation_id: string
           hidden?: boolean
+          last_read_at?: string | null
+          last_read_seq?: number
           muted?: boolean
           updated_at?: string
           user_id: string
@@ -776,6 +993,8 @@ export type Database = {
         Update: {
           conversation_id?: string
           hidden?: boolean
+          last_read_at?: string | null
+          last_read_seq?: number
           muted?: boolean
           updated_at?: string
           user_id?: string
@@ -799,37 +1018,62 @@ export type Database = {
       }
       conversations: {
         Row: {
-          channel_id: string
+          channel_id: string | null
+          club_id: string | null
           created_at: string
           created_by: string | null
           frozen: boolean
           frozen_reason: string | null
           id: string
-          member_a: string
-          member_b: string
+          kind: string
+          last_message_at: string | null
+          last_seq: number
+          last_version: number
+          member_a: string | null
+          member_b: string | null
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
-          channel_id: string
+          channel_id?: string | null
+          club_id?: string | null
           created_at?: string
           created_by?: string | null
           frozen?: boolean
           frozen_reason?: string | null
           id?: string
-          member_a: string
-          member_b: string
+          kind?: string
+          last_message_at?: string | null
+          last_seq?: number
+          last_version?: number
+          member_a?: string | null
+          member_b?: string | null
+          updated_at?: string
         }
         Update: {
-          channel_id?: string
+          channel_id?: string | null
+          club_id?: string | null
           created_at?: string
           created_by?: string | null
           frozen?: boolean
           frozen_reason?: string | null
           id?: string
-          member_a?: string
-          member_b?: string
+          kind?: string
+          last_message_at?: string | null
+          last_seq?: number
+          last_version?: number
+          member_a?: string | null
+          member_b?: string | null
+          updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "conversations_club_id_fkey"
+            columns: ["club_id"]
+            isOneToOne: false
+            referencedRelation: "clubs"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "conversations_created_by_fkey"
             columns: ["created_by"]
@@ -2889,6 +3133,8 @@ export type Database = {
         Row: {
           analytics_enabled: boolean
           area_label: string | null
+          chat_read_receipts: boolean
+          chat_typing: boolean
           default_post_audience: string
           friends_live_mode: string
           full_private_mode: boolean
@@ -2906,6 +3152,8 @@ export type Database = {
         Insert: {
           analytics_enabled?: boolean
           area_label?: string | null
+          chat_read_receipts?: boolean
+          chat_typing?: boolean
           default_post_audience?: string
           friends_live_mode?: string
           full_private_mode?: boolean
@@ -2922,6 +3170,8 @@ export type Database = {
         Update: {
           analytics_enabled?: boolean
           area_label?: string | null
+          chat_read_receipts?: boolean
+          chat_typing?: boolean
           default_post_audience?: string
           friends_live_mode?: string
           full_private_mode?: boolean
@@ -3004,6 +3254,72 @@ export type Database = {
         Returns: undefined
       }
       cancel_event: { Args: { p_event: string }; Returns: undefined }
+      chat_conversation: { Args: { p_conversation: string }; Returns: Json }
+      chat_delete: { Args: { p_message: string }; Returns: Json }
+      chat_edit: { Args: { p_body: string; p_message: string }; Returns: Json }
+      chat_inbox: { Args: { p_limit?: number }; Returns: Json }
+      chat_mark_read: {
+        Args: { p_conversation: string; p_seq: number }
+        Returns: number
+      }
+      chat_messages: {
+        Args: {
+          p_before_seq?: number
+          p_conversation: string
+          p_limit?: number
+        }
+        Returns: Json
+      }
+      chat_open_dm: { Args: { p_target: string }; Returns: string }
+      chat_open_group: { Args: { p_club: string }; Returns: string }
+      chat_prepare_upload: {
+        Args: {
+          p_bytes: number
+          p_conversation: string
+          p_duration_ms?: number
+          p_height?: number
+          p_kind: string
+          p_mime: string
+          p_waveform?: number[]
+          p_width?: number
+        }
+        Returns: Json
+      }
+      chat_react: {
+        Args: { p_emoji: string; p_message: string }
+        Returns: Json
+      }
+      chat_reactions_of: { Args: { p_message: string }; Returns: Json }
+      chat_read_by: { Args: { p_message: string }; Returns: Json }
+      chat_report: {
+        Args: { p_category: string; p_details?: string; p_message: string }
+        Returns: string
+      }
+      chat_search: {
+        Args: { p_conversation: string; p_limit?: number; p_query: string }
+        Returns: Json
+      }
+      chat_send: {
+        Args: {
+          p_attachments?: string[]
+          p_body?: string
+          p_client_id: string
+          p_conversation: string
+          p_mentions?: string[]
+          p_reply_to?: string
+          p_thread_root?: string
+        }
+        Returns: Json
+      }
+      chat_set_muted: {
+        Args: { p_conversation: string; p_muted: boolean }
+        Returns: undefined
+      }
+      chat_sync: {
+        Args: { p_conversation: string; p_limit?: number; p_since: number }
+        Returns: Json
+      }
+      chat_thread: { Args: { p_limit?: number; p_root: string }; Returns: Json }
       club_detail: { Args: { p_club: string }; Returns: Json }
       club_feed: {
         Args: {

@@ -12,9 +12,11 @@ describe('notification routing', () => {
     expect(routeForNotification(n('follow_accepted', 'profile', 'u1'))).toEqual({ pathname: '/profile/[id]', params: { id: 'u1' } });
   });
 
-  it('routes messages by channel without exposing content', () => {
-    expect(routeForNotification(n('message', 'conversation', 'c1', { channel_id: 'dm_x' }))).toEqual({ pathname: '/inbox/[channel]', params: { channel: 'dm_x' } });
-    expect(routeForNotification(n('message', 'conversation', 'c1'))).toBe('/inbox');
+  it('routes chat notifications to the chat without exposing content', () => {
+    expect(routeForNotification(n('message', 'conversation', 'c1'))).toEqual({ pathname: '/inbox/[id]', params: { id: 'c1' } });
+    expect(routeForNotification(n('group_message', 'conversation', 'c2'))).toEqual({ pathname: '/inbox/[id]', params: { id: 'c2' } });
+    expect(routeForNotification(n('chat_mention', 'conversation', 'c2', { conversation_id: 'c2' }))).toEqual({ pathname: '/inbox/[id]', params: { id: 'c2' } });
+    expect(routeForNotification(n('message', 'conversation', null))).toBe('/inbox');
   });
 
   it('routes digests, club requests, exports and decisions', () => {

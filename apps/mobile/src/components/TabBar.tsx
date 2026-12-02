@@ -148,7 +148,7 @@ function Sidebar(props: BottomTabBarProps) {
       </View>
       <View style={{ flex: 1 }} />
       <View style={{ gap: spacing.xs }}>
-        <SideItem icon="chat" label="Messages" onPress={() => router.push('/inbox')} />
+        <SideItem icon="chat" label="Messages" count={badges.data?.messages ?? 0} onPress={() => router.push('/inbox')} />
         <SideItem icon="bell" label="Notifications" count={unread} onPress={() => router.push('/notifications')} />
         <Pressable onPress={() => router.push('/me')} accessibilityRole="button" accessibilityLabel="Your profile and settings" style={({ pressed }) => [styles.sideItem, { opacity: pressed ? 0.7 : 1 }]}>
           <Avatar name={profile?.display_name ?? 'You'} uri={avatar.data} size={30} />

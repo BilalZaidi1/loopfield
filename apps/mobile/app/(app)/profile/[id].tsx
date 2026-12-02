@@ -4,7 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { friendlyError, rpc } from '@/lib/api';
 import { Avatar, Badge, Banner, Button, Card, EmptyState, ErrorState, IconButton, LoadingState, Screen, Txt } from '@/components/ui';
 import { useLayout } from '@/theme/layout';
-import { startConversation } from '@/chat/client';
+import { chatApi } from '@/chat/api';
+import { track } from '@/lib/analytics';
 import { useFeature } from '@/lib/appConfig';
 import { PausedNote, SuspendedNotice, useSuspended } from '@/components/Notices';
 import { placeText } from '@/features/profile/location';
@@ -37,9 +38,11 @@ export default function OtherProfile() {
 
   const message = async () => {
     try {
-      const r = await startConversation(c.id);
-      router.push({ pathname: '/inbox/[channel]', params: { channel: r.channelId, name: c.display_name } });
+      const conversation = await chatApi.openDm(c.id);
+      track('message_action', { action: 'conversation_started', outcome: 'ok' });
+      router.push({ pathname: '/inbox/[id]', params: { id: conversation } });
     } catch (e) {
+      track('message_action', { action: 'conversation_started', outcome: 'not_allowed' });
       Alert.alert('Cannot message', friendlyError(e));
     }
   };

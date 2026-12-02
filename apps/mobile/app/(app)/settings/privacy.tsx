@@ -97,7 +97,21 @@ export default function Privacy() {
       </Section>
       <Section title="Messages" icon="chat">
         <ChipGroup label="Who can message you" value={settings.messages_from} onChange={(v) => updateSettings({ messages_from: v })} options={[{ value: 'mutual', label: 'Mutual followers' }, { value: 'followers', label: 'My followers' }, { value: 'nobody', label: 'Nobody' }]} />
-        <Txt variant="caption">Online status and read receipts are never shown, and notification previews never include message text.</Txt>
+        <ListGroup>
+          <Toggle
+            label="Read receipts"
+            description="Others see when you have read their messages, and you see when they have read yours. Off works both ways."
+            value={settings.chat_read_receipts !== false}
+            onChange={(v) => updateSettings({ chat_read_receipts: v })}
+          />
+          <Toggle
+            label="Show when I am typing"
+            description="Others in a chat see “typing…” while you write. Off works both ways."
+            value={settings.chat_typing !== false}
+            onChange={(v) => updateSettings({ chat_typing: v })}
+          />
+        </ListGroup>
+        <Txt variant="caption">Online status and last seen are never shown, and notification previews never include message text.</Txt>
       </Section>
       <Section title="Protected areas" icon="shield">
         <Txt variant="caption">Competitive results that touch a protected area (for example around your home) are withheld, so your routine is not revealed on the map. Your private history still records the run.</Txt>

@@ -48,6 +48,8 @@ export default function Notifications() {
       const { data, error } = await supabase()
         .from('notifications')
         .select('id, category, kind, actor_id, object_type, object_id, data, read_at, created_at, actor:profiles!notifications_actor_id_fkey(display_name)')
+        // Chat has its own list and badge (Messages).
+        .neq('category', 'message')
         .order('created_at', { ascending: false })
         .limit(150);
       if (error) throw error;

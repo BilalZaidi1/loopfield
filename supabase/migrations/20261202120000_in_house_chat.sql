@@ -847,7 +847,7 @@ begin
     end if;
     if exists (select 1 from public.chat_attachments a where a.id = any (v_att)
                 and internal.chat_object_size(a.path) > case a.kind when 'video' then least(internal.config_int('chat_video_max_mb', 50)::bigint * 1048576, 52428800) else 10485760 end) then
-      raise exception 'too_large' using errcode = '22023';
+      raise exception 'too_large' using errcode = '22023', detail = 'A photo or video is larger than chat allows.';
     end if;
     select array_agg(distinct a.kind) into v_kinds from public.chat_attachments a where a.id = any (v_att);
     if 'voice' = any (v_kinds) and (cardinality(v_att) > 1 or v_body is not null) then
@@ -915,7 +915,9 @@ begin
   if v_body is null and not exists (select 1 from public.chat_attachments where message_id = m.id and status <> 'deleted') then
     raise exception 'empty_message' using errcode = '22023';
   end if;
-  if char_length(coalesce(v_body, '')) > internal.config_int('chat_max_chars', 2000) then raise exception 'message_too_long' using errcode = '22023'; end if;
+  if char_length(coalesce(v_body, '')) > internal.config_int('chat_max_chars', 2000) then
+    raise exception 'message_too_long' using errcode = '22023', detail = format('Messages can be up to %s characters.', internal.config_int('chat_max_chars', 2000));
+  end if;
   if v_body is not distinct from m.body then return internal.chat_message_json(m, v_user); end if;
   select o_version into v_version from internal.chat_bump(m.conversation_id, false);
   insert into internal.chat_message_edits (message_id, previous_body) values (m.id, m.body);

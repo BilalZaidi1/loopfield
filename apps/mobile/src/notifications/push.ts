@@ -9,19 +9,19 @@ import { supabase } from '@/lib/supabase';
 
 /**
  * Push registration and routing. The backend sends exactly one Expo push per notification row with a
- * content-free preview (no message text); Stream's own push is disabled, so there are no duplicates.
+ * content-free preview (never message text). A chat's pushes are not shown while that chat is open.
  */
 let currentToken: string | null = null;
-let viewingChannel: string | null = null;
+let viewingConversation: string | null = null;
 
-export function setViewingChannel(channelId: string | null): void {
-  viewingChannel = channelId;
+export function setViewingConversation(conversationId: string | null): void {
+  viewingConversation = conversationId;
 }
 
 Notifications.setNotificationHandler({
   handleNotification: async (n) => {
-    const data = n.request.content.data as { channel_id?: string } | undefined;
-    const suppress = Boolean(data?.channel_id && data.channel_id === viewingChannel);
+    const data = n.request.content.data as { conversation_id?: string } | undefined;
+    const suppress = Boolean(data?.conversation_id && data.conversation_id === viewingConversation);
     return { shouldShowBanner: !suppress, shouldShowList: !suppress, shouldPlaySound: false, shouldSetBadge: true };
   }
 });
@@ -87,7 +87,7 @@ export function routeForNotification(n: { kind: string; object_type: string | nu
     case 'post':
       return { pathname: '/post/[id]', params: { id } };
     case 'conversation':
-      return n.data?.channel_id ? { pathname: '/inbox/[channel]', params: { channel: String(n.data.channel_id) } } : '/inbox';
+      return id ? { pathname: '/inbox/[id]', params: { id } } : '/inbox';
     case 'club':
       return { pathname: '/club/[id]', params: { id } };
     case 'profile':
