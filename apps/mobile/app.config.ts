@@ -2,8 +2,8 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /**
  * Dynamic Expo config. Only EXPO_PUBLIC_* values reach the JavaScript bundle; they are all
- * client-safe identifiers (publishable keys, DSNs, public tokens). Secrets live on the server and
- * in EAS build environments (e.g. SENTRY_AUTH_TOKEN for source-map upload), never here.
+ * client-safe identifiers (publishable keys, project keys, public tokens). Secrets live on the server
+ * and in EAS build environments, never here.
  *
  * Brand: "Loopfield" is a working codename pending naming/trademark clearance (PRD §22).
  */
@@ -115,8 +115,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ['react-native-ble-manager', { neverForLocation: true, bluetoothAlwaysPermission: 'Connect to a heart-rate strap you pair, to show your heart rate during runs. Readings stay on this phone.' }],
     // compileSdk 37 is required by Expo SDK 58 modules (React Native 0.88 default); minSdk 28 for Health Connect.
     ['expo-build-properties', { android: { minSdkVersion: 28, compileSdkVersion: 37, targetSdkVersion: 36 }, ios: { deploymentTarget: '16.4' } }],
-    // Source maps upload only when the build has a Sentry auth token (an EAS secret); otherwise the build skips it.
-    ['@sentry/react-native/expo', { organization: process.env.SENTRY_ORG ?? 'futurama-labs', project: process.env.SENTRY_PROJECT_MOBILE ?? 'loopfield-mobile', url: process.env.SENTRY_URL ?? 'https://de.sentry.io/', disableAutoUpload: !process.env.SENTRY_AUTH_TOKEN }],
     'expo-web-browser',
     'expo-localization',
     ['expo-sensors', { motionPermission: 'During a run you start, the step count is checked on this phone to tell running from cycling. Steps are never uploaded; only a yes/no flag is sent with the run.' }],

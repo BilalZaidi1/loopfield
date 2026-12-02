@@ -2,6 +2,17 @@
 
 Working file kept current so work survives context limits. Newest first.
 
+## 2 Dec 2026: errors move from Sentry to PostHog
+
+* The owner's decision: PostHog error tracking replaces Sentry everywhere, so analytics and errors are one service (`DECISIONS.md`, "Errors in PostHog"). Branch `chore/posthog-errors` from `enhancements`.
+* Removed: `@sentry/react-native` with its config plugin, Metro config and `src/lib/sentry.ts`; `@sentry/node` in the worker; `@sentry/deno` in the edge functions (import map and lock); the Sentry settings in `eas.json` and the three EAS workflows; `EXPO_PUBLIC_SENTRY_DSN`, `SENTRY_DSN_BACKEND` and `SENTRY_ENVIRONMENT`; Sentry's hosts in the console's CSP; Sentry's token shape in the secret scan (it now looks for PostHog personal keys).
+* Core: `observability/exceptions.ts` builds `$exception` events (V8 frames, causes, scrubbed messages) for the servers and scrubs the app SDK's reports (`scrubExceptionEvent`); `scrubSentryEvent` and `scrubBreadcrumb` are gone.
+* App: the PostHog client captures uncaught errors and unhandled rejections for every runner; analytics consent now works in `before_send` (only `$exception` until the runner opts in, no runner id without consent, a withdrawal forgets the id). The Metro config comes from `posthog-react-native/metro` (debug IDs for source maps). New test `analytics.test.ts`.
+* Edge functions and worker: `_shared/posthog.ts`, one POST per error with no SDK (`EdgeRuntime.waitUntil` in functions; the worker waits for reports still being sent when it stops). New settings `POSTHOG_KEY`, `POSTHOG_HOST`, `ENVIRONMENT`.
+* Console: `src/instrumentation.ts` reports the server errors Next.js catches; `rpc()` reports database faults (not permission, rate-limit or validation messages) after the response, with the function's name; the "check Sentry" sentence now points to PostHog. New server settings `POSTHOG_KEY` and `POSTHOG_HOST`.
+* Checks: `npm run verify`, 14 of 15 steps (core 171, worker 62, pgTAP 758 in 20 suites with 36 migrations, edge smoke 55, jest 263 in 27 suites, lint 0 errors); the Supabase CLI push rehearsal was skipped (no CLI here; no migrations changed). Console tests 27 and a production `next build`. `expo export` for Android and iOS and `expo prebuild` for both platforms (no Sentry left in the native projects; folders deleted).
+* Removing Sentry's native module changes the app's native fingerprint: the app part needs a new build (build 6), and updates published after this reach only that build. What's left in the dashboards is manual step A7.
+
 ## 27 Nov 2026: app icon and start-up colours
 
 * Reported on build 4: the Android app opened with a green logo that turned purple, and the launcher showed a green icon. The icon, adaptive icon and native splash were still the first placeholder (green ring, yellow dot on `#0E1A14`); the redesign on 6 Nov recoloured the in-app mark and its start-up animation (`BrandSplash`, violet and orange on `#101114`) but not those images, so the native splash showed green until the app's own start-up took over. Notifications were also tinted the old green (`#1F6F4A`), with no notification icon.

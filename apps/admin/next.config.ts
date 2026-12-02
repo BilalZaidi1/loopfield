@@ -2,14 +2,15 @@ import type { NextConfig } from 'next';
 
 const supabaseOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin : '';
 
-// Strict CSP: only our own code, Supabase, Mapbox and (later) Sentry. No other third-party scripts.
+// Strict CSP: only our own code, Supabase and Mapbox. No other third-party scripts. Error reports go to PostHog from
+// the server (src/instrumentation.ts), so the browser needs no PostHog access.
 const csp = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'" + (process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''),
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${supabaseOrigin} https://*.mapbox.com`,
   "font-src 'self' data:",
-  `connect-src 'self' ${supabaseOrigin} ${supabaseOrigin.replace('https://', 'wss://')} https://*.mapbox.com https://events.mapbox.com https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io`,
+  `connect-src 'self' ${supabaseOrigin} ${supabaseOrigin.replace('https://', 'wss://')} https://*.mapbox.com https://events.mapbox.com`,
   "worker-src 'self' blob:",
   "child-src blob:",
   "frame-ancestors 'none'",

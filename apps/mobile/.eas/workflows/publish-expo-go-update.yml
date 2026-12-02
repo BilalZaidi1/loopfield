@@ -15,7 +15,6 @@ jobs:
     env:
       EXPO_GO_UPDATE: "1"
       APP_ENV: "preview"
-      SENTRY_DISABLE_AUTO_UPLOAD: "true"
       EXPO_PUBLIC_SUPABASE_URL: "https://xcykufhsjyhedkqginay.supabase.co"
       EXPO_PUBLIC_SUPABASE_ANON_KEY: "sb_publishable_O-myEhgfv34CkndeMh8FmA_REmzspyj"
       EXPO_PUBLIC_POSTHOG_KEY: "phc_C9jxLXfUuDokoD3w9dxtgGEGjhmxrwZpEa7YBDyE8QAZ"
@@ -26,4 +25,3 @@ jobs:
       channel: expo-go
       platform: all
       message: Expo Go preview
-      upload_sentry_sourcemaps: false # source maps go to Sentry only once a Sentry auth token exists

@@ -12,7 +12,6 @@ jobs:
     environment: preview
     env:
       APP_ENV: "preview"
-      SENTRY_DISABLE_AUTO_UPLOAD: "true"
       EXPO_PUBLIC_SUPABASE_URL: "https://xcykufhsjyhedkqginay.supabase.co"
       EXPO_PUBLIC_SUPABASE_ANON_KEY: "sb_publishable_O-myEhgfv34CkndeMh8FmA_REmzspyj"
       EXPO_PUBLIC_POSTHOG_KEY: "phc_C9jxLXfUuDokoD3w9dxtgGEGjhmxrwZpEa7YBDyE8QAZ"

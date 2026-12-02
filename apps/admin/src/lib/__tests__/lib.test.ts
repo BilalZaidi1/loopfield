@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { validateConfigValue, formatValue } from '../config-validate';
 import { age, relativeTime, humanize } from '../format';
 import { safeNext } from '../next-path';
-import { friendlyError } from '../errors';
+import { friendlyError, isExpectedError } from '../errors';
 import { hasPermission, roleLabel } from '../roles';
 
 const meta = (over: Partial<Parameters<typeof validateConfigValue>[0]>) => ({
@@ -76,7 +76,16 @@ describe('safety helpers', () => {
     expect(friendlyError({ code: '42501', message: 'requires admin role' })).toMatch(/role does not allow/);
     expect(friendlyError({ code: '42501', message: 'requires multi-factor authentication' })).toMatch(/authenticator/);
     expect(friendlyError({ code: '22023', message: 'write a reason of at least 5 characters' })).toBe('Write a reason of at least 5 characters');
-    expect(friendlyError({ message: 'relation "x" does not exist' })).toMatch(/Something went wrong/);
+    expect(friendlyError({ message: 'relation "x" does not exist' })).toMatch(/Something went wrong.*PostHog/);
+  });
+  it('reports database faults, not the messages staff are meant to see', () => {
+    expect(isExpectedError({ code: '42501', message: 'requires admin role' })).toBe(true);
+    expect(isExpectedError({ code: '22023', message: 'write a reason of at least 5 characters' })).toBe(true);
+    expect(isExpectedError({ code: 'P0429', message: 'rate limited' })).toBe(true);
+    expect(isExpectedError({ message: 'requires multi-factor authentication' })).toBe(true);
+    expect(isExpectedError({ code: '21000', message: 'UPDATE requires a WHERE clause' })).toBe(false);
+    expect(isExpectedError({ code: '42883', message: 'function ops_x() does not exist' })).toBe(false);
+    expect(isExpectedError(new TypeError('x is undefined'))).toBe(false);
   });
   it('treats admin as every role, like authz.has_role', () => {
     expect(hasPermission(['moderation', 'users.view'], 'moderation')).toBe(true);

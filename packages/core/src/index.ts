@@ -24,6 +24,7 @@ export * from './health/training.ts';
 export * from './sensors/heartRate.ts';
 export * from './analytics/events.ts';
 export * from './observability/scrub.ts';
+export * from './observability/exceptions.ts';
 export * from './webhooks/verify.ts';
 export * from './tickets.ts';
 export * from './billing/revenuecat.ts';

@@ -1,50 +1,12 @@
 {
   "version": "5",
   "specifiers": {
-    "npm:@sentry/deno@11.10.0": "11.10.0",
     "npm:@supabase/supabase-js@2.118.0": "2.118.0",
     "npm:h3-js@4.5.0": "4.5.0",
     "npm:postgres@3.4.9": "3.4.9",
     "npm:stream-chat@9.54.4": "9.54.4"
   },
   "npm": {
-    "@opentelemetry/api@1.10.0": {
-      "integrity": "sha512-lMkyes8iHrG+mk6WH7X70MdCLI2RS0FwNBY1PyQ8UemaijE2m5mv5A0Niy3HtbYTFrgkUEQjFMXmSAk2hQDuPQ=="
-    },
-    "@sentry/conventions@0.29.0": {
-      "integrity": "sha512-kYq9/HJ/l6MYP/srIc20dy1W4mWyJfCF0OWFF+RhBGZwyr/wCmtabRFKyw7kqM+DTwZXQOjSTSZUcJhDowcInQ=="
-    },
-    "@sentry/core@11.10.0": {
-      "integrity": "sha512-l/OtTo1v+TQgZtHG2Q5N4IX+gFdAE1tZ27K/P21UCzJglWk54TPEm+d9T2lulPqMK06kZcLwDgRAhE2GO4YS5w==",
-      "dependencies": [
-        "@sentry/conventions"
-      ]
-    },
-    "@sentry/deno@11.10.0": {
-      "integrity": "sha512-dY7gwFSLS9euiKRQXV5n9QSJPXCeNYch5W3Z/53o13Grptc4TJ+6X/ZDGgdfiIf+pH7iAsYOR64bBvVWbPgtCA==",
-      "dependencies": [
-        "@opentelemetry/api",
-        "@sentry/conventions",
-        "@sentry/core",
-        "@sentry/server-runtime-injection",
-        "@sentry/server-utils"
-      ]
-    },
-    "@sentry/server-runtime-injection@11.10.0": {
-      "integrity": "sha512-1nc+HNPldrPEov16sL5m2cOLVgNJ+FsR7QtaWGOOv8qYFJkSp95lyc2qzLnaG2L72UzSMOv10peGRioAKrrZQQ==",
-      "dependencies": [
-        "@sentry/core",
-        "@sentry/server-utils"
-      ]
-    },
-    "@sentry/server-utils@11.10.0": {
-      "integrity": "sha512-m/MVCvPzQJJZZCTFlVPCrTuoncT7SR80+QKg1K7ul25AsL0byABr5KsHCbXVpOYXLVz04Omk+pOOR5Cv2IAlrA==",
-      "dependencies": [
-        "@opentelemetry/api",
-        "@sentry/conventions",
-        "@sentry/core"
-      ]
-    },
     "@supabase/auth-js@2.118.0": {
       "integrity": "sha512-xWfPXyhS2KDSfAneMtI6p/tBnbdiz/5vaRKXEqUfzfC9WCniKr2Ds5o5G7RIGig0bom4z6wUY9zaV07WDVTfnQ==",
       "dependencies": [
@@ -377,7 +339,6 @@
   },
   "workspace": {
     "dependencies": [
-      "npm:@sentry/deno@11.10.0",
       "npm:@supabase/supabase-js@2.118.0",
       "npm:h3-js@4.5.0",
       "npm:postgres@3.4.9",
