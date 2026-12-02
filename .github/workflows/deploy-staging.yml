@@ -65,7 +65,10 @@ jobs:
         if: github.event_name == 'push' || inputs.functions
         run: |
           for fn in chat stream-webhook; do
-            supabase functions delete "$fn" || echo "$fn: not deployed"
+            # --yes: CI has no terminal to confirm in. A function that is already gone is fine; anything else fails the run.
+            if out=$(supabase functions delete "$fn" --yes 2>&1); then echo "$out"; continue; fi
+            echo "$out"
+            if grep -qiE "not found|404|does not exist" <<<"$out"; then echo "$fn: not deployed"; else exit 1; fi
           done
       - name: Check deployed functions answer
         run: |
