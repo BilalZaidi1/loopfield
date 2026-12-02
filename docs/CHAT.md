@@ -109,6 +109,7 @@ Removed: the `chat` and `stream-webhook` edge functions.
 
 - Moderation case page shows a reported message: sender, text, the context and the media (signed links for staff with moderation).
 - Switches `messaging_enabled` (renamed "Chat"), `chat_media_enabled`, `chat_voice_enabled`; limits for message length, edit window, attachments per message, video length and size, voice length; the new rate limits.
+- Added 3 Dec (`20261203100000_backoffice_chat`, `docs/BACK_OFFICE.md` "Chat"): a *Chat* card on the runner page (whether chat works for them, their own choices, and counts: messages lately, media, DMs and groups, reported and removed messages, blocks) and on support conversations (status only); twelve daily metrics in Analytics → Chat; *Messages sent today* and *Messages reported today* on the default Overview; the PostHog dashboard *Chat*. The SQL editor cannot read any chat table.
 
 ## 10. Rollout (owner steps)
 
@@ -151,5 +152,7 @@ Built on `feat/in-house-chat` (database, server, app, console, docs, then fixes 
 - Search lists matching messages with their time; a reply in a thread opens the thread. Jumping to an old message in the main timeline is not built.
 - The notifications list and the bell leave chat out; the Messages button carries its own count of chats with unread messages.
 - Exports include the runner's own messages (text and times; media listed, not attached).
+
+**Merged and deployed** (2 Dec): PR #13 merged into `enhancements` (`49f029c`); Deploy backend applied the migration to loopfield-dev and deployed the functions, but its last check failed because the retired `chat` and `stream-webhook` functions are still deployed (`docs/MANUAL_STEPS.md` A6). The owner reports Realtime's public access off and Stream's keys and app removed (A6 steps 2 and 4). Build 6 was started on 2 Dec. On 3 Dec the server side ran end to end on loopfield-dev in a rolled-back transaction (`MANUAL_STEPS.md` B17); database signals wait for the first Realtime client, which makes `realtime.messages`' daily partitions. **Back office** (3 Dec): see section 9. **Privacy text and store labels:** `docs/PRIVACY_DISCLOSURES.md`.
 
 **Verified here** (after merging `enhancements` with PR #12): pgTAP `21_chat.sql` (93 assertions) with the whole database suite (851 in 21 files), worker 60, core 175, app jest 279 (14 for chat), console tests and `next build`, edge `deno check` and smoke, lint, generated types and client queries, and a visual check of the screens on the web build with sample data (`docs/VERIFICATION.md`, 2 Dec). **Not verified:** the migration on `loopfield-dev`, real Realtime private channels, anything on a phone, the console's media player with real held files.

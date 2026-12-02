@@ -50,6 +50,34 @@ export interface LiveSharing {
   friends_live_enabled: boolean;
 }
 
+/** A runner's chat as staff see it: the switches for everyone and the runner's own choices. Never their chats or messages. */
+export interface ChatStatus {
+  enabled: boolean;
+  media_enabled: boolean;
+  voice_enabled: boolean;
+  /** Who may start a DM with them (Privacy → Messages in the app). */
+  messages_from: 'mutual' | 'followers' | 'nobody';
+  /** Both work both ways: off, they neither share nor see read receipts or typing. */
+  read_receipts: boolean;
+  typing: boolean;
+}
+
+/** Counts on the runner page that help judge a report or a spam complaint. Never whom they write to, or what. */
+export interface ChatActivity {
+  /** DMs with at least one message, and group chats they are in. */
+  dms: number;
+  groups: number;
+  messages_24h: number;
+  messages_7d: number;
+  /** Photos, videos and voice notes sent in 30 days, without files the checks turned away. */
+  media_30d: number;
+  /** Moderation cases about their messages, and their messages a moderator removed. */
+  messages_reported: number;
+  messages_removed: number;
+  /** Runners who block them (blocks cover the whole app, not only chat). */
+  blocked_by: number;
+}
+
 export type ValueType = 'boolean' | 'integer' | 'number' | 'string' | 'string_array' | 'version' | 'object' | 'array' | 'null';
 export type ConfigCategory = 'switch' | 'tunable' | 'sharing' | 'season' | 'limits' | 'release' | 'monetization' | 'system' | 'other';
 
@@ -362,6 +390,7 @@ export interface RunnerOverview {
   roles: { role: string; label: string; granted_at: string }[];
   staff_actions: { id: number | string; action: string; object_type: string; created_at: string; reason: string | null; actor: string | null }[];
   sharing?: LiveSharing;
+  chat?: ChatStatus & ChatActivity;
   can_manage: boolean;
   is_self: boolean;
 }
@@ -402,6 +431,7 @@ export interface SupportTicketDetail {
   runner: {
     id: string; handle: string; display_name: string; status: string; joined_at: string; avatar_kind: string | null; runs: number; last_run_at: string | null; tickets: number;
     sharing?: LiveSharing;
+    chat?: ChatStatus;
   } | null;
   assignee: { id: string; handle: string; display_name: string } | null;
   messages:{ id: string; from: 'runner' | 'staff' | 'system'; body: string; internal: boolean; at: string; author: string | null }[];

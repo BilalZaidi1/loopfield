@@ -114,8 +114,10 @@ export default async function OverviewPage() {
 
 type Env = { o: Overview; tz: string; metrics: Metrics | null; metricsError: string | null; support: SupportQueue | null; ctx: Awaited<ReturnType<typeof requireStaff>> };
 
-const KPI_ICON: Record<string, IconName> = { kpi_active: 'users', kpi_runs: 'route', kpi_distance: 'map', kpi_loops: 'hexagon', kpi_signups: 'plus', kpi_land: 'hexagon' };
+const KPI_ICON: Record<string, IconName> = { kpi_active: 'users', kpi_runs: 'route', kpi_distance: 'map', kpi_loops: 'hexagon', kpi_signups: 'plus', kpi_land: 'hexagon', kpi_chat_messages: 'chat', kpi_chat_reports: 'flag' };
 const UNIT: Record<string, string> = { distance_km: 'km', land_km2: 'km²' };
+/** Chat figures open their own group on Analytics. */
+const analyticsHref = (metric?: string) => (metric?.startsWith('chat_') ? '/analytics#chat' : '/analytics');
 
 function Widget({ w, env }: { w: WidgetDef; env: Env }) {
   const { o, metrics: m } = env;
@@ -126,7 +128,7 @@ function Widget({ w, env }: { w: WidgetDef; env: Env }) {
     }
     if (w.id === 'kpi_runners') return <Tile icon="users" label={w.label} value={count(o.totals.runners)} note={`${count(o.totals.suspended)} suspended · ${count(o.totals.clubs)} clubs`} href="/runners" />;
     if (RUNNING_TILES.has(w.id)) return <RunningTile w={w} env={env} />;
-    if (!m) return <Tile icon={KPI_ICON[w.id] ?? 'pulse'} label={w.label} value="–" note={<NotLoadedNote error={env.metricsError} />} href="/analytics" />;
+    if (!m) return <Tile icon={KPI_ICON[w.id] ?? 'pulse'} label={w.label} value="–" note={<NotLoadedNote error={env.metricsError} />} href={analyticsHref(w.metric)} />;
     const s = m.series[w.metric!] ?? [];
     const todayVal = s[s.length - 1] ?? 0;
     const week = s.slice(-7).reduce((a, b) => a + b, 0);
@@ -134,7 +136,7 @@ function Widget({ w, env }: { w: WidgetDef; env: Env }) {
     const d = change(week, prevWeek);
     return (
       <Tile icon={KPI_ICON[w.id] ?? 'pulse'} label={w.label} value={num(todayVal, { compact: true })} unit={UNIT[w.metric!]}
-        note={<>Last 7 days {num(week, { compact: true })}{d != null ? <Delta value={d} /> : null}</>} spark={s} href="/analytics" />
+        note={<>Last 7 days {num(week, { compact: true })}{d != null ? <Delta value={d} /> : null}</>} spark={s} href={analyticsHref(w.metric)} />
     );
   }
   if (w.band === 'chart') {
@@ -152,7 +154,7 @@ function Widget({ w, env }: { w: WidgetDef; env: Env }) {
     const unit = UNIT[w.metric!] ?? m.catalog.find((c) => c.key === w.metric)?.unit;
     const total = values.reduce((a, b) => a + b, 0);
     return (
-      <Card className="w-full" title={w.label} action={<Link href="/analytics" className="type-label text-primary">Analytics</Link>}>
+      <Card className="w-full" title={w.label} action={<Link href={analyticsHref(w.metric)} className="type-label text-primary">Analytics</Link>}>
         <p className="type-caption text-muted -mt-2">{num(total, { compact: true })} {unit} in 14 days · days in {m.time_zone}</p>
         {w.metric === 'active_runners' || w.metric === 'distance_km'
           ? <LineChart days={m.days} values={values} label={w.label} unit={unit} height={200} />

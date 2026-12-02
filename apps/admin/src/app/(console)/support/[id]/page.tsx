@@ -6,6 +6,7 @@ import { viewerTimeZone } from '@/lib/tz';
 import { dateTime, humanize, platformLabel, relativeTime } from '@/lib/format';
 import type { SupportTicketDetail } from '@/lib/types';
 import { Avatar, Badge, Card, cx, KeyValue, ListGroup, PageHeader, Row } from '@/components/ui';
+import { ChatDetails } from '@/components/chat-status';
 import { LiveSharingDetails } from '@/components/live-sharing';
 import { STATUS_BADGE } from '../status';
 import { ReplyBox, TicketControls } from './reply-box';
@@ -68,6 +69,11 @@ export default async function SupportTicketPage({ params }: { params: Promise<{ 
           {t.runner ? (
             <Card title="Live sharing">
               <LiveSharingDetails handle={t.runner.handle} sharing={t.runner.sharing} end={endLiveLinks.bind(null, t.runner.id)} />
+            </Card>
+          ) : null}
+          {t.runner ? (
+            <Card title="Chat">
+              <ChatDetails chat={t.runner.chat} runnerStatus={t.runner.status} />
             </Card>
           ) : null}
           <Card title="Conversation">

@@ -95,7 +95,7 @@ describe('safety helpers', () => {
   });
 });
 
-import { bandSpans, chosenWidgets, DEFAULT_WIDGETS } from '../widgets';
+import { BAND_LAYOUT, bandSpans, chosenWidgets, DEFAULT_WIDGETS } from '../widgets';
 import { niceTicks, placeLabels, tickFormat } from '../../components/charts';
 
 describe('bandSpans', () => {
@@ -214,5 +214,52 @@ describe('reported chat messages', () => {
     expect(isMessageEvidence({ samples: 3 })).toBe(false);
     expect(isMessageEvidence(null)).toBe(false);
     expect(isMessageEvidence('text')).toBe(false);
+  });
+});
+
+import { activityLines, chatLines } from '../chat';
+
+describe('a runner\'s chat in the console', () => {
+  const on = { enabled: true, media_enabled: true, voice_enabled: true, messages_from: 'mutual' as const, read_receipts: true, typing: true };
+
+  it('says whether chat works for them, from the switches and their account', () => {
+    expect(chatLines(on).chat).toBe('Works');
+    expect(chatLines(on).works).toBe(true);
+    expect(chatLines(on, 'suspended')).toMatchObject({ chat: 'Not while suspended', works: false });
+    expect(chatLines(on, 'deleted').chat).toBe('Closed with the account');
+    expect(chatLines({ ...on, enabled: false })).toMatchObject({ chat: 'Paused for everyone', works: false });
+    expect(chatLines({ ...on, enabled: false }).note).toMatch(/^Chat is switched off in App control/);
+    expect(chatLines(undefined)).toMatchObject({ chat: 'Not available', works: false, note: null });
+  });
+
+  it('names what App control switched off and the runner\'s own choices in the app\'s words', () => {
+    expect(chatLines({ ...on, media_enabled: false, voice_enabled: false }).note).toBe('Switched off in App control for everyone: photos and videos and voice notes.');
+    expect(chatLines(on).note).toBeNull();
+    const own = chatLines({ ...on, messages_from: 'followers', read_receipts: false, typing: false });
+    expect([own.from, own.receipts, own.typing]).toEqual(['Their followers', 'Off, both ways', 'Off, both ways']);
+    expect(chatLines({ ...on, messages_from: 'nobody' }).from).toBe('Nobody');
+  });
+
+  it('shows counts only, and flags reports and blocks for a second look', () => {
+    const lines = activityLines({ dms: 1, groups: 2, messages_24h: 3, messages_7d: 40, media_30d: 5, messages_reported: 2, messages_removed: 1, blocked_by: 1 });
+    expect(lines.map((l) => `${l.label}: ${l.value}${l.flag ? ' !' : ''}`)).toEqual([
+      'Chats: 1 DM · 2 groups',
+      'Messages sent: 3 in 24 hours · 40 in 7 days',
+      'Media sent: 5 in 30 days',
+      'Reported messages: 2 · 1 removed !',
+      'Blocked by: 1 runner !'
+    ]);
+    const calm = activityLines({ dms: 0, groups: 0, messages_24h: 0, messages_7d: 0, media_30d: 0, messages_reported: 0, messages_removed: 0, blocked_by: 0 });
+    expect(calm.filter((l) => l.flag)).toEqual([]);
+    expect(calm.find((l) => l.label === 'Blocked by')?.value).toBe('0 runners');
+  });
+
+  it('puts messages sent and reported on the default Overview, for staff who may see analytics', () => {
+    expect(DEFAULT_WIDGETS).toEqual(expect.arrayContaining(['kpi_chat_messages', 'kpi_chat_reports']));
+    expect(chosenWidgets(undefined, ['analytics']).map((w) => w.id)).toEqual(expect.arrayContaining(['kpi_chat_messages', 'kpi_chat_reports']));
+    expect(chosenWidgets(undefined, []).map((w) => w.id)).not.toContain('kpi_chat_messages');
+    // Ten tiles: two full rows and a last row of two halves, never a lone tile.
+    const { xl, md, base } = BAND_LAYOUT.tile;
+    expect(bandSpans(DEFAULT_WIDGETS.filter((id) => id.startsWith('kpi_')).length, xl, md, base).at(-1)).toBe('col-span-6 md:col-span-6 xl:col-span-6');
   });
 });
