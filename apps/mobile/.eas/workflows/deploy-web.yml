@@ -18,5 +18,7 @@ jobs:
       EXPO_PUBLIC_POSTHOG_HOST: "https://eu.i.posthog.com"
       EXPO_PUBLIC_DEFAULT_COMPETITION_ID: "00000000-0000-4000-8000-000000000031"
       EXPO_PUBLIC_DEFAULT_MAP_CENTER: "67.05,24.89"
+      POSTHOG_CLI_PROJECT_ID: "333912"
+      POSTHOG_CLI_HOST: "https://eu.posthog.com"
     params:
       prod: true

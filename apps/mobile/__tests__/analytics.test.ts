@@ -65,7 +65,12 @@ it('reports crashes for every runner and holds analytics back until they opt in'
     captureAppLifecycleEvents: false,
     disableGeoip: true,
     disableRemoteFeatureFlags: true,
-    errorTracking: { autocapture: { uncaughtExceptions: true, unhandledRejections: true, console: [] } }
+    errorTracking: {
+      autocapture: { uncaughtExceptions: true, unhandledRejections: true, console: [], nativeCrashes: true, androidNdkCrashes: true }
+    },
+    // The native plugin's push features: no push token sent to PostHog, no notification taps reported.
+    capturePushNotificationSubscriptions: false,
+    capturePushNotificationOpened: false
   });
   // Installs from before error tracking may still be opted out of everything.
   expect(ph.optIn).toHaveBeenCalled();
@@ -107,4 +112,20 @@ it('loads no PostHog on public pages', () => {
   expect(a.onPublicPage('/l/abc')).toBe(true);
   expect(a.onPublicPage('/a/xyz/')).toBe(true);
   expect(a.onPublicPage('/run/1')).toBe(false);
+});
+
+it('uploads source maps from release builds and keeps the native plugin away from push', () => {
+  const appConfig = require('../app.config').default as (ctx: { config: Record<string, unknown> }) => {
+    plugins: (string | [string, Record<string, unknown>])[];
+    ios: { infoPlist: Record<string, unknown> };
+  };
+  const config = appConfig({ config: {} });
+  const posthog = config.plugins.find((p) => Array.isArray(p) && p[0] === 'posthog-react-native/expo');
+  expect(posthog).toEqual(['posthog-react-native/expo', { patchMainActivityNewIntent: false }]);
+  expect(config.ios.infoPlist['com.posthog.posthog.CAPTURE_PUSH_NOTIFICATION_OPENED']).toBe(false);
+
+  // Every EAS build profile gets the PostHog project and EU host for the upload; the key is a secret Expo variable.
+  const eas = require('../eas.json') as { build: Record<string, { env?: Record<string, string> }> };
+  expect(eas.build.base!.env).toEqual({ POSTHOG_CLI_PROJECT_ID: '333912', POSTHOG_CLI_HOST: 'https://eu.posthog.com' });
+  expect(JSON.stringify(eas)).not.toMatch(/POSTHOG_CLI_API_KEY|phx_/);
 });

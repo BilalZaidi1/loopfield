@@ -14,6 +14,12 @@ import { log } from './log';
  * - Error tracking (crash reports), for every runner: uncaught exceptions and unhandled promise rejections,
  *   scrubbed of tokens, emails and coordinates before they leave the phone. Console output is never captured.
  *   Without analytics consent a report carries no user id and creates no person profile.
+ *   In an installed build, @posthog/react-native-plugin also reports crashes in native code (Java/Kotlin and
+ *   Swift, and on Android 12+ C/C++ libraries) and keeps a fatal JavaScript crash on disk until it is sent.
+ *   Native crash reports are built by the native SDK and skip beforeSend: they hold the exception class, message
+ *   and native stack, under the same anonymous or consented id. The PostHog project discards client IPs.
+ *   The plugin's push features (registering this phone's push token with PostHog, reporting notification taps)
+ *   stay off: push goes through Expo and Supabase. Expo Go has no plugin, so only the JavaScript part runs there.
  *
  * Neither runs on public pages (a live link, a shared run) or without a PostHog key.
  */
@@ -54,7 +60,11 @@ export function initAnalytics(): void {
     disableSurveys: true,
     // Error reports go out for every runner; analytics consent is applied in beforeSend, not by opting the SDK out.
     defaultOptIn: true,
-    errorTracking: { autocapture: { uncaughtExceptions: true, unhandledRejections: true, console: [] } },
+    errorTracking: {
+      autocapture: { uncaughtExceptions: true, unhandledRejections: true, console: [], nativeCrashes: true, androidNdkCrashes: true }
+    },
+    capturePushNotificationSubscriptions: false,
+    capturePushNotificationOpened: false,
     before_send: beforeSend
   } as never);
   // Installs from before error tracking kept the SDK opted out while analytics was off.

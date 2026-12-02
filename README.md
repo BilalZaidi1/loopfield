@@ -35,4 +35,4 @@ All first-release (P0 and P1) requirements and all 49 screen definitions are imp
 
 ## Configuration
 
-Client-safe values only in `apps/mobile/.env` (`apps/mobile/.env.example`); server secrets only in `supabase/functions/.env` (`supabase/functions/.env.example`), uploaded with `scripts/setup-supabase.sh secrets`. Build-time tokens (PostHog source-map upload, when it is set up) belong in EAS secrets. Nothing secret is committed; `npm run verify` scans for it.
+Client-safe values only in `apps/mobile/.env` (`apps/mobile/.env.example`); server secrets only in `supabase/functions/.env` (`supabase/functions/.env.example`), uploaded with `scripts/setup-supabase.sh secrets`. Build-time tokens (the PostHog personal API key that uploads source maps) are secret Expo environment variables. Nothing secret is committed; `npm run verify` scans for it.

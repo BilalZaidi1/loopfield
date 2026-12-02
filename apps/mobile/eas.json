@@ -6,6 +6,10 @@
   "build": {
     "base": {
       "node": "22.23.4",
+      "env": {
+        "POSTHOG_CLI_PROJECT_ID": "333912",
+        "POSTHOG_CLI_HOST": "https://eu.posthog.com"
+      },
       "android": {
         "image": "latest"
       },

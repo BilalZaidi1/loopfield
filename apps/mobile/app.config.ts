@@ -64,7 +64,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       NSCameraUsageDescription: 'Take a photo to add to a post. Location metadata is removed before upload.',
       // bluetooth-central keeps a paired heart-rate strap connected during a run with the screen off (R3).
       UIBackgroundModes: ['location', 'remote-notification', 'bluetooth-central'],
-      ITSAppUsesNonExemptEncryption: false
+      ITSAppUsesNonExemptEncryption: false,
+      // Stops PostHog's native plugin catching notification taps at launch; its push features are off (src/lib/analytics.ts).
+      'com.posthog.posthog.CAPTURE_PUSH_NOTIFICATION_OPENED': false
     },
     entitlements: { 'com.apple.developer.healthkit': true, 'com.apple.developer.healthkit.access': [] }
   },
@@ -118,7 +120,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-web-browser',
     'expo-localization',
     ['expo-sensors', { motionPermission: 'During a run you start, the step count is checked on this phone to tell running from cycling. Steps are never uploaded; only a yes/no flag is sent with the run.' }],
-    ['expo-media-library', { photosPermission: 'Choose photos to add to a post. Location metadata is removed before upload.', savePhotosPermission: 'Save activity cards you create to your photos.', isAccessMediaLocationEnabled: false, granularPermissions: ['photo'] }]
+    ['expo-media-library', { photosPermission: 'Choose photos to add to a post. Location metadata is removed before upload.', savePhotosPermission: 'Save activity cards you create to your photos.', isAccessMediaLocationEnabled: false, granularPermissions: ['photo'] }],
+    // Release builds upload their Hermes source maps to PostHog error tracking (Gradle on Android, Xcode on iOS), so
+    // JavaScript crash reports show our source files and lines. The upload reads POSTHOG_CLI_PROJECT_ID and
+    // POSTHOG_CLI_HOST (eas.json) and POSTHOG_CLI_API_KEY (an Expo environment variable); a release build fails
+    // without the key. Debug builds upload nothing. MainActivity is left alone: the onNewIntent patch only serves
+    // PostHog's push-tap capture, which is off.
+    ['posthog-react-native/expo', { patchMainActivityNewIntent: false }]
   ],
   experiments: { typedRoutes: false },
   extra: {
