@@ -138,7 +138,7 @@ Removed: the `chat` and `stream-webhook` edge functions.
 
 ## 13. Status (2 Dec 2026)
 
-Built on `feat/in-house-chat` in four commits: database, server, app, console. Every phase in section 12 is done; what is left is the owner's rollout (section 10, `docs/MANUAL_STEPS.md` A6) and the checks on phones (B17).
+Built on `feat/in-house-chat` (database, server, app, console, docs, then fixes from a visual check of the screens) and opened as PR #13 into `enhancements` (https://github.com/BilalZaidi1/loopfield/pull/13). Every phase in section 12 is done; what is left is the review and merge, the owner's rollout (section 10, `docs/MANUAL_STEPS.md` A6) and the checks on phones (B17).
 
 **Where it lives.** Migration `supabase/migrations/20261202120000_in_house_chat.sql`; jobs in `supabase/functions/_shared/jobs/chat.ts` and `social.ts`; core helpers `packages/core/src/media/video.ts` and `chatPushPreview` in `notifications/policy.ts`; app data layer `apps/mobile/src/chat/` (api, store, merge, realtime, media, voice, waveform, format, emoji, inbox); screens `apps/mobile/app/(app)/inbox/` (list, `[id]`, `thread/[id]`, `media`, `details/[id]`) and components `apps/mobile/src/features/chat/`; console `apps/admin/src/app/(console)/moderation/[id]/message.tsx`.
 
