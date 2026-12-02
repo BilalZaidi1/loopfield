@@ -29,5 +29,6 @@ export * from './webhooks/verify.ts';
 export * from './tickets.ts';
 export * from './billing/revenuecat.ts';
 export * from './media/jpeg.ts';
+export * from './media/video.ts';
 export * from './social/policy.ts';
 export * from './notifications/policy.ts';

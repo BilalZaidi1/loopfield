@@ -55,7 +55,7 @@ export const exportData: JobHandler = async (payload, ctx) => {
     generated_at: new Date().toISOString(),
     notes: [
       'Imported health data is stored only on your phone and is not part of this export.',
-      'Direct messages are held by our messaging provider and can be viewed in the app.'
+      'Chat: the messages you sent are included (text and times). Photos, videos and voice notes are listed, not attached. Messages from other people are not included.'
     ],
     profile: (await ctx.sql`select id, handle, display_name, bio, city_label, visibility, discoverable, created_at from public.profiles where id = ${userId}`)[0],
     settings: (await ctx.sql`select * from public.user_settings where user_id = ${userId}`)[0],
@@ -81,6 +81,15 @@ export const exportData: JobHandler = async (payload, ctx) => {
     follows: await ctx.sql`select follower_id, followee_id, state, created_at from public.follows where follower_id = ${userId} or followee_id = ${userId}`,
     blocks: await ctx.sql`select blocked_id, created_at from public.blocks where blocker_id = ${userId}`,
     clubs: await ctx.sql`select club_id, role, state, created_at from public.club_memberships where user_id = ${userId}`,
+    // Chat: the runner's own messages (not other people's). Media are listed by kind, not attached.
+    chat_messages: await ctx.sql`
+      select m.conversation_id, c.kind as chat, m.body, m.created_at, m.edited_at, m.reply_to_id is not null as is_reply,
+             m.thread_root_id is not null as in_thread,
+             coalesce((select jsonb_agg(jsonb_build_object('kind', a.kind, 'duration_ms', a.duration_ms) order by a.position)
+                         from public.chat_attachments a where a.message_id = m.id and a.status <> 'deleted'), '[]'::jsonb) as media
+        from public.chat_messages m join public.conversations c on c.id = m.conversation_id
+       where m.sender_id = ${userId} and m.deleted_at is null and m.kind = 'user' order by m.created_at`,
+    chat_reactions: await ctx.sql`select message_id, emoji, created_at from public.chat_reactions where user_id = ${userId} order by created_at`,
     reports: await ctx.sql`select object_type, category, status, created_at from public.reports where reporter_id = ${userId}`,
     appeals: await ctx.sql`select object_type, status, response, created_at from public.appeals where user_id = ${userId}`,
     entitlements: await ctx.sql`select entitlement, status, product_id, store, expires_at from public.entitlements where user_id = ${userId}`
@@ -140,10 +149,13 @@ export const deleteAccount: JobHandler = async (payload, ctx) => {
         await ctx.sql`delete from public.club_memberships where user_id = ${userId}`;
         break;
       }
-      case 'chat':
-        if (ctx.integrations.chat) await ctx.integrations.chat.deleteUser(userId);
-        else ctx.log('chat not configured; Stream user deletion skipped', { userId: 'redacted' });
+      case 'chat': {
+        // DMs go entirely (both sides); group messages are emptied; returns the media files to delete.
+        const [row] = await ctx.sql`select internal.chat_erase_user(${userId}::uuid) as paths`;
+        const paths = (row?.paths ?? []) as string[];
+        if (paths.length) await ctx.blobs.remove(BUCKETS.chatMedia, paths);
         break;
+      }
       case 'billing':
         if (ctx.integrations.revenuecat) await ctx.integrations.revenuecat.deleteSubscriber(userId);
         break;

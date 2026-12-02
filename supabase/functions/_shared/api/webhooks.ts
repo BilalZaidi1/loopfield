@@ -2,7 +2,6 @@ import {
   scrubText,
   verifyRevenueCatAuthorization,
   verifyStandardWebhook,
-  verifyStreamWebhook,
   type RcEvent
 } from '../core/index.ts';
 import type { Sql } from '../clients.ts';
@@ -10,24 +9,6 @@ import { AUTH_NOTIFICATION_ACTIONS, authEmail, isAuthEmailAction, sha256Hex, typ
 import { requireKeys, type ServerEnv } from '../env.ts';
 import { HttpError } from '../http.ts';
 import { applyEvent } from '../jobs/billing.ts';
-
-/** Stream Chat webhook → safe in-app notification + single push path (no message text stored). */
-export async function handleStreamWebhook(sql: Sql, env: ServerEnv, raw: string, headers: Headers): Promise<{ handled: boolean }> {
-  const cfg = requireKeys(env, ['STREAM_API_KEY', 'STREAM_API_SECRET']);
-  const ok = await verifyStreamWebhook(raw, { signature: headers.get('x-signature'), apiKey: headers.get('x-api-key') }, { apiKey: cfg.STREAM_API_KEY, apiSecret: cfg.STREAM_API_SECRET });
-  if (!ok) throw new HttpError(401, 'invalid_signature');
-  const event = JSON.parse(raw) as { type: string; channel_id?: string; message?: { id: string; user?: { id: string } }; user?: { id: string } };
-  if (event.type !== 'message.new' || !event.message?.id || !event.channel_id) return { handled: false };
-  const inserted = await sql`insert into internal.webhook_events (provider, event_id, event_type) values ('stream', ${event.message.id}, ${event.type}) on conflict do nothing returning event_id`;
-  if (!inserted.length) return { handled: false }; // duplicate delivery
-  const sender = event.message.user?.id ?? event.user?.id;
-  const [conv] = await sql`select id, member_a, member_b, frozen from public.conversations where channel_id = ${event.channel_id}`;
-  if (!conv || !sender || conv.frozen) return { handled: false };
-  const recipient = conv.member_a === sender ? conv.member_b : conv.member_a;
-  await sql`select internal.notify(${recipient}::uuid, 'message', 'message', ${sender}::uuid, 'conversation', ${conv.id}::text,
-                                   ${sql.json({ channel_id: event.channel_id })}::jsonb, ${'msg:' + event.message.id})`;
-  return { handled: true };
-}
 
 /** RevenueCat webhook: authorization header, idempotent by event id, monotonic per entitlement, then REST reconciliation. */
 export async function handleRevenueCatWebhook(sql: Sql, env: ServerEnv, raw: string, authorization: string | null): Promise<{ applied: boolean; duplicate: boolean }> {

@@ -1423,6 +1423,32 @@ alter policy conversations_member_read on public.conversations using (authz.chat
 alter policy conversation_prefs_own on public.conversation_prefs using (user_id = (select auth.uid()))
   with check (user_id = (select auth.uid()) and authz.chat_can_read(conversation_id, (select auth.uid())));
 
+-- The media job's verdict on one photo or video. When nothing of the message is left in processing, the
+-- chat is told (a new version), so others see the media, or a "could not be sent" note. Rejected files go.
+create or replace function internal.chat_media_result(p_attachment uuid, p_ok boolean, p_reason text default null,
+                                                      p_width integer default null, p_height integer default null, p_bytes bigint default null) returns void
+language plpgsql security definer set search_path = pg_catalog, public, internal as $$
+declare
+  a public.chat_attachments;
+  v_version bigint;
+begin
+  update public.chat_attachments
+     set status = case when p_ok then 'ready' else 'rejected' end,
+         reject_reason = case when p_ok then null else left(coalesce(p_reason, 'unsupported'), 200) end,
+         width = coalesce(p_width, width), height = coalesce(p_height, height), bytes = coalesce(nullif(p_bytes, 0), bytes)
+   where id = p_attachment and status = 'processing'
+  returning * into a;
+  if not found then return; end if;
+  if not p_ok then
+    perform internal.enqueue_job('media', 'delete_chat_media',
+      jsonb_build_object('paths', to_jsonb(array_remove(array[a.path, a.thumb_path], null))), null, now());
+  end if;
+  if a.message_id is null or exists (select 1 from public.chat_attachments where message_id = a.message_id and status = 'processing') then return; end if;
+  select o_version into v_version from internal.chat_bump(a.conversation_id, false);
+  update public.chat_messages set version = v_version where id = a.message_id;
+  perform internal.chat_signal_change(a.conversation_id, v_version, false);
+end $$;
+
 -- ---------------------------------------------------------------------------------------------
 -- 11. Storage: chat-media (private)
 -- ---------------------------------------------------------------------------------------------
@@ -1476,7 +1502,8 @@ revoke execute on function
   internal.chat_unread_conversations(uuid), internal.kick_job_runner(), internal.chat_notify(uuid, text, public.chat_messages, public.conversations, text),
   internal.chat_notify_message(public.chat_messages, public.conversations), internal.chat_object_size(text), internal.chat_scrub_message(uuid, text),
   internal.chat_system_message(uuid, jsonb), internal.chat_on_club_insert(), internal.chat_on_club_update(), internal.chat_sync_block(uuid, uuid),
-  internal.chat_erase_user(uuid), internal.chat_close_group(uuid), internal.chat_purge()
+  internal.chat_erase_user(uuid), internal.chat_close_group(uuid), internal.chat_purge(),
+  internal.chat_media_result(uuid, boolean, text, integer, integer, bigint)
 from public, anon, authenticated;
 grant execute on function
   internal.chat_member_ids(uuid), internal.chat_send_block(uuid, uuid), internal.chat_bump(uuid, boolean),
@@ -1486,7 +1513,8 @@ grant execute on function
   internal.chat_unread_conversations(uuid), internal.kick_job_runner(), internal.chat_notify(uuid, text, public.chat_messages, public.conversations, text),
   internal.chat_notify_message(public.chat_messages, public.conversations), internal.chat_object_size(text), internal.chat_scrub_message(uuid, text),
   internal.chat_system_message(uuid, jsonb), internal.chat_on_club_insert(), internal.chat_on_club_update(), internal.chat_sync_block(uuid, uuid),
-  internal.chat_erase_user(uuid), internal.chat_close_group(uuid), internal.chat_purge()
+  internal.chat_erase_user(uuid), internal.chat_close_group(uuid), internal.chat_purge(),
+  internal.chat_media_result(uuid, boolean, text, integer, integer, bigint)
 to service_role;
 -- Policy helpers run as the caller.
 revoke execute on function authz.chat_can_read(uuid, uuid), authz.chat_topic_allowed(text, uuid, boolean),

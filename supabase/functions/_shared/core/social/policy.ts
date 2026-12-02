@@ -65,9 +65,3 @@ export function extractContentLinks(text: string): Array<{ kind: 'post' | 'route
   for (const m of text.matchAll(CONTENT_LINK)) out.push({ kind: m[1]!.toLowerCase() as 'post', id: m[2]!.toLowerCase() });
   return out;
 }
-
-export function dmChannelId(a: string, b: string): string {
-  const [x, y] = [a, b].sort();
-  // Stream channel ids allow [a-z0-9_-] up to 64 chars; uuids without dashes keep it deterministic.
-  return `dm_${x!.replace(/-/g, '').slice(0, 26)}_${y!.replace(/-/g, '').slice(0, 26)}`;
-}

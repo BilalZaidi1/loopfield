@@ -192,7 +192,6 @@ export const SOCIAL_RULES = {
   maxCommentChars: p(1_000, 'Implementation default'),
   maxImageEdgePixels: p(2_048, 'Implementation default for processed derivatives'),
   mediaUrlTtlSeconds: p(300, 'PRD §11 short-lived media references'),
-  chatTokenTtlSeconds: p(3_600, 'Implementation default'),
   dailyDigestHourLocal: p(19, 'Implementation default; one aggregated territory update per day (PRD §7)')
 } as const;
 

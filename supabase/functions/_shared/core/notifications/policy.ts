@@ -141,6 +141,35 @@ export function inQuietHours(prefs: NotificationPrefs, now: Date): boolean {
 }
 
 /** Push text never includes message bodies, health values, exact times or route details. */
+export interface ChatPushData {
+  /** Messages in this unread burst (one notification row per chat while unread). */
+  count?: number | null;
+  media?: 'photo' | 'video' | 'voice' | null;
+  /** The group's name for group chats. */
+  group?: string | null;
+}
+
+/**
+ * Chat pushes say who and what kind of message, never its text (FR45). Several unread messages from one
+ * chat fold into one line; mentions and thread replies say so.
+ */
+export function chatPushPreview(kind: string, actorName: string | null, data: ChatPushData = {}): { title: string; body: string } {
+  const who = actorName ?? 'Someone';
+  const count = Math.max(1, Math.floor(Number(data.count) || 1));
+  const group = data.group ? (data.group.length > 40 ? `${data.group.slice(0, 39)}…` : data.group) : null;
+  const what = data.media === 'photo' ? 'a photo' : data.media === 'video' ? 'a video' : data.media === 'voice' ? 'a voice note' : 'a message';
+  switch (kind) {
+    case 'chat_mention':
+      return { title: group ?? 'Mention', body: `${who} mentioned you` };
+    case 'thread_reply':
+      return { title: group ?? 'New reply', body: `${who} replied in a thread` };
+    case 'group_message':
+      return count > 1 ? { title: group ?? 'Group chat', body: `${count} new messages` } : { title: group ?? 'Group chat', body: `${who} sent ${what}` };
+    default:
+      return count > 1 ? { title: 'New messages', body: `${who} sent you ${count} messages` } : { title: 'New message', body: `${who} sent you ${what}` };
+  }
+}
+
 export function safePushPreview(kind: string, actorName: string | null): { title: string; body: string } {
   const who = actorName ?? 'Someone';
   switch (kind) {

@@ -73,16 +73,10 @@ import_map = "./functions/deno.json"
 [functions.activity-upload]
 verify_jwt = false
 import_map = "./functions/deno.json"
-[functions.chat]
-verify_jwt = false
-import_map = "./functions/deno.json"
 [functions.account]
 verify_jwt = false
 import_map = "./functions/deno.json"
 [functions.billing-sync]
-verify_jwt = false
-import_map = "./functions/deno.json"
-[functions.stream-webhook]
 verify_jwt = false
 import_map = "./functions/deno.json"
 [functions.revenuecat-webhook]
