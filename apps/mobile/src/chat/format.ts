@@ -41,8 +41,9 @@ export function inboxLine(item: InboxItem, me: string | null): string {
   return item.kind === 'group' && l.sender_name ? `${l.sender_name}: ${text}` : text;
 }
 
+/** "6:42 PM" or "18:42", as the phone's locale writes times (no leading zero on the hour). */
 export function fmtClock(iso: string): string {
-  return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }
 
 /** Day separators: Today, Yesterday, weekday this week, then the date. */

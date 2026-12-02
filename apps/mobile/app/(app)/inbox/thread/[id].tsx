@@ -9,7 +9,7 @@ import { chatApi } from '@/chat/api';
 import { lastSeqFromOthers, sameRun, threadReplies } from '@/chat/merge';
 import { useConversationStore } from '@/chat/store';
 import type { ChatMessage } from '@/chat/types';
-import { setViewingConversation } from '@/notifications/push';
+import { viewConversation } from '@/notifications/push';
 import { useSession } from '@/state/session';
 import { useLayout } from '@/theme/layout';
 import { spacing, usePalette } from '@/theme/tokens';
@@ -54,9 +54,9 @@ export default function ThreadScreen() {
   useFocusEffect(
     useCallback(() => {
       if (!conversation) return;
-      setViewingConversation(conversation);
+      const release = viewConversation(conversation);
       store?.markRead();
-      return () => setViewingConversation(null);
+      return release;
     }, [conversation, store])
   );
   const lastOther = snap ? lastSeqFromOthers(snap.state, me) : 0;

@@ -1,5 +1,6 @@
 /** Reactions: a quick row and a fuller set. Any single emoji is accepted by the server; text is not. */
-export const QUICK_REACTIONS = ['👍', '❤️', '😂', '🔥', '🏃', '👏', '😮', '😢'] as const;
+/** One row in the message sheet (six fit a small phone with "more" beside them). */
+export const QUICK_REACTIONS = ['👍', '❤️', '😂', '🔥', '🏃', '👏'] as const;
 
 export const EMOJI_GROUPS: { title: string; emoji: string[] }[] = [
   { title: 'Running', emoji: ['🏃', '🏃‍♀️', '🏃‍♂️', '👟', '🏅', '🥇', '🥈', '🥉', '🏆', '⏱️', '🗺️', '📍', '⛰️', '🌅', '🌄', '🌧️', '☀️', '💧', '💪', '🦵'] },

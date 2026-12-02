@@ -37,7 +37,7 @@ function ChatRow({ c, me }: { c: InboxItem; me: string | null }) {
       accessibilityRole="button"
       accessibilityLabel={label}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md, borderBottomWidth: 1, borderColor: p.border, opacity: pressed ? 0.6 : 1 })}>
-      <ChatAvatar item={c} size={52} ring={unread && !c.muted} />
+      <ChatAvatar item={c} size={52} />
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
           <Txt variant={unread ? 'heading' : 'bodyStrong'} numberOfLines={1} style={{ flexShrink: 1 }}>{name}</Txt>
@@ -48,7 +48,7 @@ function ChatRow({ c, me }: { c: InboxItem; me: string | null }) {
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
           <Txt variant="caption" color={unread ? 'text' : 'textMuted'} numberOfLines={2} style={{ flex: 1 }}>
-            {c.closed ? `Closed · ${line}` : line}
+            {c.closed ? (c.last ? `Closed · ${line}` : 'Closed') : line}
           </Txt>
           {c.mentioned && unread ? (
             <View style={{ minWidth: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: p.primaryFill }}>

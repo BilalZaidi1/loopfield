@@ -76,6 +76,11 @@ function MessageBubbleView(props: BubbleProps) {
   const failed = m.local?.state === 'failed';
   const bg = empty ? p.surfaceAlt : mine ? p.primaryFill : p.surface;
   const corner = 6;
+  // Photos and videos set the bubble's width; a caption wraps under them, inside a thin frame.
+  const hasMedia = media.length > 0 && !empty;
+  const inset = hasMedia ? 4 : 0;
+  const textPad = spacing.md - inset;
+  const showName = isGroup && !mine && !joinedAbove && !empty;
   const label = empty
     ? `${senderName}: ${m.hidden ? 'message from someone you blocked' : 'message deleted'}`
     : `${senderName}: ${previewText(voice ? 'voice' : media.length ? (media.some((a) => a.kind === 'video') ? 'video' : 'photo') : 'text', m.body)}. ${fmtClock(m.created_at)}.${m.edited_at ? ' Edited.' : ''}${failed ? ' Not sent.' : m.local ? ' Sending.' : ''}`;
@@ -106,12 +111,13 @@ function MessageBubbleView(props: BubbleProps) {
             borderBottomRightRadius: mine && joinedBelow ? corner : mine ? corner : radius.lg,
             borderTopLeftRadius: !mine && joinedAbove ? corner : radius.lg,
             borderBottomLeftRadius: !mine && joinedBelow ? corner : !mine ? corner : radius.lg,
-            padding: media.length && !m.body && !m.reply_to ? 4 : 0,
+            width: hasMedia ? mediaWidth + inset * 2 : undefined,
+            padding: inset,
             opacity: failed ? 0.7 : 1,
             overflow: 'hidden'
           }}>
-          {isGroup && !mine && !joinedAbove && !empty ? (
-            <Txt variant="micro" style={{ color: p.primary, paddingHorizontal: spacing.md, paddingTop: spacing.sm }}>{senderName}</Txt>
+          {showName ? (
+            <Txt variant="micro" style={{ color: p.primary, paddingHorizontal: textPad, paddingTop: spacing.sm - inset, paddingBottom: hasMedia ? spacing.xs : 0 }}>{senderName}</Txt>
           ) : null}
           {empty ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.sm }}>
@@ -123,7 +129,7 @@ function MessageBubbleView(props: BubbleProps) {
           ) : (
             <View style={{ gap: spacing.xs }}>
               {m.reply_to ? (
-                <View style={{ marginHorizontal: media.length && !m.body ? 4 : spacing.sm, marginTop: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: 4, borderLeftWidth: 3, borderLeftColor: mine ? 'rgba(255,255,255,0.7)' : p.primary, borderRadius: radius.xs, backgroundColor: mine ? 'rgba(255,255,255,0.14)' : p.surfaceAlt }}>
+                <View style={{ marginHorizontal: hasMedia ? 0 : spacing.sm, marginTop: hasMedia ? 0 : spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: 4, borderLeftWidth: 3, borderLeftColor: mine ? 'rgba(255,255,255,0.7)' : p.primary, borderRadius: radius.xs, backgroundColor: mine ? 'rgba(255,255,255,0.14)' : p.surfaceAlt }}>
                   <Txt variant="micro" style={{ color: mine ? p.primaryText : p.primary }} numberOfLines={1}>
                     {m.reply_to.sender_id === me ? 'You' : (m.reply_to.sender_id && people[m.reply_to.sender_id]?.name) || 'A runner'}
                   </Txt>
@@ -132,14 +138,14 @@ function MessageBubbleView(props: BubbleProps) {
                   </Txt>
                 </View>
               ) : null}
-              {media.length ? <MediaGrid items={media} conversationId={m.conversation_id} mine={mine} width={mediaWidth} /> : null}
+              {media.length ? <MediaGrid items={media} mine={mine} width={mediaWidth} /> : null}
               {voice ? (
                 <View style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.sm }}>
                   <VoiceNote a={voice} mine={mine} speed={props.voiceSpeed} onSpeed={props.onVoiceSpeed} />
                 </View>
               ) : null}
               {m.body ? (
-                <View style={{ paddingHorizontal: spacing.md, paddingTop: m.reply_to || media.length || (isGroup && !mine && !joinedAbove) ? 0 : spacing.sm, paddingBottom: spacing.sm }}>
+                <View style={{ paddingHorizontal: textPad, paddingTop: hasMedia ? spacing.xs : m.reply_to || showName ? 0 : spacing.sm, paddingBottom: spacing.sm - inset }}>
                   <Body text={m.body} mine={mine} mentionNames={mentionNames} />
                 </View>
               ) : null}

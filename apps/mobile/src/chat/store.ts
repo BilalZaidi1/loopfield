@@ -344,6 +344,8 @@ export class ConversationStore {
         this.patchLocal(item.clientId, { state: 'failed', error: 'Waiting for a connection' });
       } else {
         // Refused by the server (closed chat, too long…): keep it visible with the reason; no auto-retry.
+        // The chat's state may have changed (blocked, closed, paused): the screen reads it again.
+        void queryClient.invalidateQueries({ queryKey: ['chat_conversation', this.id] });
         await this.outbox((list) => list.filter((x) => x.clientId !== item.clientId));
         this.media.set(item.clientId, { body: item.body, replyTo: item.replyTo, threadRoot: item.threadRoot, mentions: item.mentions, items: [], voice: null, uploaded: {} });
         this.patchLocal(item.clientId, { state: 'failed', error: friendlyError(e) });
@@ -408,6 +410,7 @@ export class ConversationStore {
       void queryClient.invalidateQueries({ queryKey: ['chat_inbox'] });
     } catch (e) {
       // Uploads that finished are kept, so a retry sends only what is missing.
+      if (!isOffline(e)) void queryClient.invalidateQueries({ queryKey: ['chat_conversation', this.id] });
       this.patchLocal(clientId, { state: 'failed', error: isOffline(e) ? 'Waiting for a connection' : friendlyError(e) });
     }
   }

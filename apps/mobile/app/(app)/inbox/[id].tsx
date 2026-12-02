@@ -11,7 +11,7 @@ import { dayKey, lastSeqFromOthers, sameRun, timeline } from '@/chat/merge';
 import { forgetConversation, useConversationStore } from '@/chat/store';
 import type { ChatMessage } from '@/chat/types';
 import { ApiError } from '@/lib/api';
-import { setViewingConversation } from '@/notifications/push';
+import { viewConversation } from '@/notifications/push';
 import { useSession } from '@/state/session';
 import { useLayout } from '@/theme/layout';
 import { spacing, usePalette } from '@/theme/tokens';
@@ -67,9 +67,9 @@ export default function ChatScreen() {
   useFocusEffect(
     useCallback(() => {
       if (!id) return;
-      setViewingConversation(id);
+      const release = viewConversation(id);
       store?.markRead();
-      return () => setViewingConversation(null);
+      return release;
     }, [id, store])
   );
   const lastOther = snap ? lastSeqFromOthers(snap.state, me) : 0;

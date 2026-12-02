@@ -10,15 +10,27 @@ import { fmtVoiceTime } from '@/chat/format';
 import type { ChatAttachment } from '@/chat/types';
 import { radius, spacing, usePalette } from '@/theme/tokens';
 
-function Tile({ a, conversationId, size, mine }: { a: ChatAttachment; conversationId: string; size: { w: number; h: number }; mine: boolean }) {
+/** What the full-screen viewer needs for one photo or video (kept short: it travels as a route parameter). */
+export interface ViewerItem {
+  k: 'image' | 'video';
+  p: string;
+  t: string;
+  l: string;
+}
+
+function Tile({ a, all, size, mine }: { a: ChatAttachment; all: ChatAttachment[]; size: { w: number; h: number }; mine: boolean }) {
   const p = usePalette();
   const remote = useChatMediaUrl(a.kind === 'video' ? a.thumb_path : a.path);
   const uri = a.localThumbUri ?? (a.kind === 'image' ? a.localUri : undefined) ?? remote.data ?? undefined;
   const waiting = a.status === 'pending' || a.status === 'processing';
   const rejected = a.status === 'rejected';
+  // Opens the viewer on this item; the others of the message are a swipe away.
   const open = () => {
-    if (rejected || (!a.path && !a.localUri)) return;
-    router.push({ pathname: '/inbox/media', params: { conversation: conversationId, kind: a.kind, path: a.path ?? '', local: a.localUri ?? '' } });
+    const viewable = all.filter((x) => x.kind !== 'voice' && x.status !== 'rejected' && (x.path || x.localUri));
+    const at = viewable.findIndex((x) => x.id === a.id);
+    if (at < 0) return;
+    const items: ViewerItem[] = viewable.map((x) => ({ k: x.kind === 'video' ? 'video' : 'image', p: x.path ?? '', t: x.thumb_path ?? '', l: x.localUri ?? '' }));
+    router.push({ pathname: '/inbox/media', params: { items: JSON.stringify(items), index: String(at) } });
   };
   return (
     <Pressable
@@ -44,13 +56,13 @@ function Tile({ a, conversationId, size, mine }: { a: ChatAttachment; conversati
 }
 
 /** Photos and videos of one message: one large, two side by side, or a grid (the fourth tile shows "+n"). */
-export function MediaGrid({ items, conversationId, mine, width }: { items: ChatAttachment[]; conversationId: string; mine: boolean; width: number }) {
+export function MediaGrid({ items, mine, width }: { items: ChatAttachment[]; mine: boolean; width: number }) {
   const gap = 4;
   if (!items.length) return null;
   if (items.length === 1) {
     const a = items[0]!;
     const ratio = a.width && a.height ? Math.min(Math.max(a.height / a.width, 0.56), 1.33) : 0.75;
-    return <Tile a={a} conversationId={conversationId} size={{ w: width, h: Math.round(width * ratio) }} mine={mine} />;
+    return <Tile a={a} all={items} size={{ w: width, h: Math.round(width * ratio) }} mine={mine} />;
   }
   const half = Math.floor((width - gap) / 2);
   const shown = items.slice(0, 4);
@@ -58,7 +70,7 @@ export function MediaGrid({ items, conversationId, mine, width }: { items: ChatA
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap, width }}>
       {shown.map((a, i) => (
         <View key={a.id}>
-          <Tile a={a} conversationId={conversationId} size={{ w: half, h: half }} mine={mine} />
+          <Tile a={a} all={items} size={{ w: half, h: half }} mine={mine} />
           {i === 3 && items.length > 4 ? (
             <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius.sm, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' }}>
               <Txt variant="headline" style={{ color: '#FFFFFF' }}>+{items.length - 3}</Txt>

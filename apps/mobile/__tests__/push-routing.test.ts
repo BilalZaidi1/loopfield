@@ -1,7 +1,7 @@
 jest.mock('expo-notifications', () => ({ setNotificationHandler: jest.fn(), AndroidImportance: { DEFAULT: 3 } }));
 jest.mock('@/lib/supabase', () => ({ supabase: jest.fn() }));
 
-import { routeForNotification } from '@/notifications/push';
+import { isViewingConversation, routeForNotification, viewConversation } from '@/notifications/push';
 
 describe('notification routing', () => {
   const n = (kind: string, object_type: string | null, object_id: string | null, data: Record<string, unknown> = {}) => ({ kind, object_type, object_id, data });
@@ -27,5 +27,17 @@ describe('notification routing', () => {
     expect(routeForNotification(n('appeal_decided', 'integrity_case', 'i1'))).toBe('/appeals');
     expect(routeForNotification(n('route_decided', 'route_proposal', 'r1'))).toBe('/proposals');
     expect(routeForNotification(n('unknown', null, null))).toBe('/notifications');
+  });
+});
+
+describe('chats on screen', () => {
+  it('a thread over its chat keeps the chat counted as open until both close', () => {
+    const chat = viewConversation('c1');
+    const thread = viewConversation('c1');
+    chat();
+    expect(isViewingConversation('c1')).toBe(true);
+    thread();
+    thread();
+    expect(isViewingConversation('c1')).toBe(false);
   });
 });
