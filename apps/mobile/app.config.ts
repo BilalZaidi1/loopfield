@@ -60,8 +60,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         'Optional: read workouts, heart rate, steps, calories, sleep, resting heart rate, HRV and VO2 max to show your private health dashboard on this phone. Health data is never uploaded or shared.',
       NSHealthUpdateUsageDescription: 'Optional: save runs you record in this app to Apple Health when you turn on workout export.',
       NSMotionUsageDescription: 'During a run you start, the step count is checked on this phone to tell running from cycling. Steps are never uploaded; only a yes/no flag is sent with the run.',
-      NSPhotoLibraryUsageDescription: 'Choose photos to add to a post. Location metadata is removed before upload.',
-      NSCameraUsageDescription: 'Take a photo to add to a post. Location metadata is removed before upload.',
+      NSPhotoLibraryUsageDescription: 'Choose photos and videos to add to a post or a chat. Location metadata is removed before anyone else sees them.',
+      NSCameraUsageDescription: 'Take a photo to add to a post or a chat. Location metadata is removed before upload.',
       // bluetooth-central keeps a paired heart-rate strap connected during a run with the screen off (R3).
       UIBackgroundModes: ['location', 'remote-notification', 'bluetooth-central'],
       ITSAppUsesNonExemptEncryption: false,
@@ -88,11 +88,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       ...HEALTH_CONNECT_READ,
       'android.permission.health.WRITE_EXERCISE'
     ],
-    // Saving cards on Android goes through the share sheet, so no broad media access is ever requested.
+    // Saving cards on Android goes through the share sheet, and photos and videos are chosen in the system picker,
+    // so no broad media access is ever requested. The microphone (RECORD_AUDIO) is only for voice notes in chat.
     blockedPermissions: [
       'android.permission.READ_EXTERNAL_STORAGE',
       'android.permission.WRITE_EXTERNAL_STORAGE',
-      'android.permission.RECORD_AUDIO',
       'android.permission.READ_MEDIA_IMAGES',
       'android.permission.READ_MEDIA_VIDEO',
       'android.permission.READ_MEDIA_AUDIO',
@@ -108,7 +108,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-secure-store',
     ['expo-location', { isAndroidBackgroundLocationEnabled: true, isAndroidForegroundServiceEnabled: true, isIosBackgroundLocationEnabled: true }],
     ['expo-notifications', { icon: './assets/notification-icon.png', color: '#6762F0', defaultChannel: 'default' }],
-    ['expo-image-picker', { photosPermission: 'Choose photos to add to a post. Location metadata is removed before upload.', cameraPermission: 'Take a photo to add to a post.', microphonePermission: false }],
+    ['expo-image-picker', { photosPermission: 'Choose photos and videos to add to a post or a chat. Location metadata is removed before anyone else sees them.', cameraPermission: 'Take a photo to add to a post or a chat.', microphonePermission: false }],
+    // Voice notes in chat: the microphone records only while a note is being recorded; no background audio of any kind.
+    ['expo-audio', { microphonePermission: 'Record voice notes to send in chats. Recording only happens while you record a note.', recordAudioAndroid: true, enableBackgroundPlayback: false, enableBackgroundRecording: false }],
+    // Chat videos play in the app only (no background playback or picture in picture).
+    ['expo-video', { supportsBackgroundPlayback: false, supportsPictureInPicture: false }],
     ['@rnmapbox/maps', {}],
     ['@kingstinct/react-native-healthkit', { NSHealthShareUsageDescription: 'Optional: read health data for your private on-device dashboard. It is never uploaded or shared.', NSHealthUpdateUsageDescription: 'Optional: save runs you record to Apple Health.', background: false }],
     'react-native-health-connect',

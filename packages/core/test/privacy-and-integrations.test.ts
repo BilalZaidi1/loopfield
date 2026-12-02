@@ -3,16 +3,14 @@ import { sanitizeEvent, areaBucket, isForbiddenKey } from '../src/analytics/even
 import { scrubText } from '../src/observability/scrub.ts';
 import { exceptionList, parseStack, scrubExceptionEvent, serverExceptionEvent } from '../src/observability/exceptions.ts';
 import {
-  hmacSha256Hex,
   signStandardWebhook,
   verifyRevenueCatAuthorization,
-  verifyStandardWebhook,
-  verifyStreamWebhook
+  verifyStandardWebhook
 } from '../src/webhooks/verify.ts';
 import { checkTicketTiming, signTicket, verifyTicket } from '../src/tickets.ts';
 import { applyRevenueCatEvent, emptyEntitlement, entitlementFromSubscriber, entitlementStatus, isEntitled, type RcEvent } from '../src/billing/revenuecat.ts';
 import { jpegDimensions, stripJpegMetadata, UnsupportedImageError } from '../src/media/jpeg.ts';
-import { canStartConversation, canViewPost, dmChannelId, extractContentLinks, extractMentions } from '../src/social/policy.ts';
+import { canStartConversation, canViewPost, extractContentLinks, extractMentions } from '../src/social/policy.ts';
 import { DEFAULT_PREFS, inQuietHours, safePushPreview } from '../src/notifications/policy.ts';
 import type { SessionTicketClaims } from '../src/recording/types.ts';
 
@@ -147,14 +145,6 @@ describe('crash/log scrubbing', () => {
 });
 
 describe('webhook authentication schemes', () => {
-  it('verifies Stream signatures over the raw body with the API key', async () => {
-    const body = '{"type":"message.new"}';
-    const sig = await hmacSha256Hex('stream-secret', body);
-    expect(await verifyStreamWebhook(body, { signature: sig, apiKey: 'key' }, { apiKey: 'key', apiSecret: 'stream-secret' })).toBe(true);
-    expect(await verifyStreamWebhook(body + ' ', { signature: sig, apiKey: 'key' }, { apiKey: 'key', apiSecret: 'stream-secret' })).toBe(false);
-    expect(await verifyStreamWebhook(body, { signature: sig, apiKey: 'other' }, { apiKey: 'key', apiSecret: 'stream-secret' })).toBe(false);
-  });
-
   it('verifies RevenueCat authorization header exactly', () => {
     expect(verifyRevenueCatAuthorization('Bearer s3cr3t', 'Bearer s3cr3t')).toBe(true);
     expect(verifyRevenueCatAuthorization('Bearer s3cr3', 'Bearer s3cr3t')).toBe(false);
@@ -312,7 +302,6 @@ describe('social policy matrix (FR37–FR41)', () => {
   it('parses mentions and internal links without granting access', () => {
     expect(extractMentions('hi @Sara_run and @ali ok @sara_run')).toEqual(['sara_run', 'ali']);
     expect(extractContentLinks('see loopfield://post/0b6f6d5e-3b1a-4f0e-9a43-6c2e6e0d2d11 now')).toEqual([{ kind: 'post', id: '0b6f6d5e-3b1a-4f0e-9a43-6c2e6e0d2d11' }]);
-    expect(dmChannelId('b-1', 'a-2')).toBe(dmChannelId('a-2', 'b-1'));
   });
 });
 

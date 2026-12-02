@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { friendlyError, rpc } from '@/lib/api';
 import { track } from '@/lib/analytics';
 import { fmtArea, fmtDistance } from '@/lib/format';
-import { openGroupChat } from '@/chat/client';
+import { chatApi } from '@/chat/api';
 import { useUnits } from '@/state/session';
 import { supabase } from '@/lib/supabase';
 import { Badge, Banner, Button, Card, confirm, EmptyState, ErrorState, LoadingState, PressableScale, Screen, Section, Txt } from '@/components/ui';
@@ -144,9 +144,9 @@ export default function ClubHome() {
   const openChat = async () => {
     setChatError(null);
     try {
-      const r = await openGroupChat(id!);
+      const conversation = await chatApi.openGroup(id!);
       track('club_action', { action: 'chat_opened', club_kind: 'group', visibility: 'private' });
-      router.push({ pathname: '/inbox/[channel]', params: { channel: r.channelId, kind: 'group', title: r.name } });
+      router.push({ pathname: '/inbox/[id]', params: { id: conversation } });
     } catch (e) {
       setChatError(friendlyError(e));
     }

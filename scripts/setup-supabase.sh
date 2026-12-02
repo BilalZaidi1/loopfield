@@ -24,7 +24,7 @@
 #   check      migration status, scheduled jobs and the names (never values) of the Vault entries
 #
 # Not covered here (dashboard-only or provider-side; see docs/SETUP.md): the Auth Send Email hook, Auth URL settings,
-# Resend domain verification, Stream and RevenueCat dashboards.
+# Realtime's "Allow public access" switch (off, for private chat channels), Resend domain verification and RevenueCat.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"

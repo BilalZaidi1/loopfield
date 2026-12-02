@@ -2,6 +2,16 @@
 
 Working file kept current so work survives context limits. Newest first.
 
+## 2 Dec 2026: in-house chat (Stream removed)
+
+* Owner's decision: remove Stream Chat completely and build chat on Supabase with every common feature. Plan and design in `docs/CHAT.md` (also the project doc *chat-plan*); branch `feat/in-house-chat`, pull request into `enhancements`.
+* Database (`20261202120000_in_house_chat.sql`): conversations extended for groups and versions; `chat_messages`, `chat_attachments`, `chat_reactions`, edit history and held media; 18 chat RPCs for everything the app does; private Realtime topics with members-only policies, signals without content; the `chat-media` bucket with reservation-based uploads; notifications folded per chat with pushes sent within seconds; blocks, group membership notes, threads, reports with context and held media, moderation removal, account deletion and group closing; switches and limits in the back-office registry. pgTAP `21_chat.sql` (93).
+* Server: media checks (JPEG metadata stripped, video locations blanked in place), media deletion, chat-aware pushes (no text, mute with mentions excepted, nothing for chats already read); the `chat` and `stream-webhook` functions, Stream jobs, scripts and secrets removed.
+* App: chat list, chat, thread, full-screen media, details with search; replies, reactions, edits, delete for everyone, photos, videos, voice notes with waveform and speed, mentions, read receipts and typing with privacy switches (both ways), mute, block and report. A store per chat with a cache, sync by version, an outbox for text written offline, and retries that upload only what is missing. The Stream SDK is gone; new native modules need a new build.
+* Console: a reported message shows as captured, with context and its media from short-lived links.
+* Found on the way: removing `stream-chat` also removed the Node types its declarations had pulled into the app's type check, so the mobile project now names them; the scripts type-check step went with the last TypeScript script.
+* Verification, after merging `enhancements` (PR #12, errors in PostHog): 13 of 14 steps pass (core 175, worker 60, pgTAP 851 in 21 suites with 37 migrations, edge smoke 47, jest 279 in 28 suites, lint 0 errors); the CLI push rehearsal was skipped (no Supabase CLI here). Console: tests 28, lint, type check and `next build`. Visual check of the chat screens on the web build with sample data. Not applied to `loopfield-dev`; nothing has run on a phone (A6, B17, B18). PR #13.
+
 ## 2 Dec 2026: errors move from Sentry to PostHog
 
 * The owner's decision: PostHog error tracking replaces Sentry everywhere, so analytics and errors are one service (`DECISIONS.md`, "Errors in PostHog"). Branch `chore/posthog-errors` from `enhancements`.
@@ -158,6 +168,6 @@ Working file kept current so work survives context limits. Newest first.
 
 ## Next steps
 
-1. Owner: `docs/MANUAL_STEPS.md` section A (migrations, secrets, functions, auth hook, Resend, Stream, Sentry, Mapbox, EAS).
+1. Owner: `docs/MANUAL_STEPS.md` section A (migrations, secrets, functions, auth hook, Resend, the chat rollout in A6, Sentry, Mapbox, EAS).
 2. First development builds on one iPhone and one mid-range Android; run the device checks in `docs/MANUAL_STEPS.md` B5.
 3. Field calibration of the proposed thresholds before any public competition.

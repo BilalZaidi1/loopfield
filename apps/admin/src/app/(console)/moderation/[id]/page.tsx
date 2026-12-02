@@ -5,9 +5,12 @@ import { rpc } from '@/lib/rpc';
 import { viewerTimeZone } from '@/lib/tz';
 import { dateTime, humanize, relativeTime, shortId } from '@/lib/format';
 import type { ModerationCase } from '@/lib/types';
+import { isMessageEvidence } from '@/lib/chat-evidence';
+import { signChatMedia } from '@/lib/chat-media';
 import { ActionButton } from '@/components/client';
 import { Badge, ButtonLink, Card, JsonBlock, KeyValue, PageHeader, Row } from '@/components/ui';
 import { moderate } from '../actions';
+import { ReportedMessage } from './message';
 
 export const metadata: Metadata = { title: 'Moderation case' };
 
@@ -17,7 +20,7 @@ const REMOVE_EFFECT: Record<string, string> = {
   profile: 'Clears the bio and photo and resets the display name to “Runner”.',
   club: 'Suspends the club.',
   route: 'Withdraws the course and its titles.',
-  message: 'Deletes the message from the chat service.'
+  message: 'Empties the message for everyone in the chat (“Removed by a moderator”). Its photos, video or voice note stay with this case.'
 };
 
 export default async function CasePage({ params }: { params: Promise<{ id: string }> }) {
@@ -30,6 +33,12 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
   const open = c.status === 'open' || c.status === 'in_review';
   const obj = data.object ?? {};
   const restorable = ['post', 'comment', 'club'].includes(c.object_type);
+  // Chat messages: what was captured at report time, and short-lived links to the media held for the case.
+  const isMessage = c.object_type === 'message';
+  const messageEvidence = isMessage ? (data.evidence ?? []).find(isMessageEvidence) ?? null : null;
+  const otherEvidence = isMessage ? (data.evidence ?? []).filter((e) => !isMessageEvidence(e)) : data.evidence ?? [];
+  const heldAttachments = isMessage ? messageEvidence?.reported.attachments ?? (Array.isArray(obj.attachments) ? (obj.attachments as { path: string | null; thumb_path: string | null }[]) : []) : [];
+  const mediaUrls = isMessage ? await signChatMedia(heldAttachments.flatMap((a) => [a.path, a.thumb_path])) : {};
 
   return (
     <>
@@ -47,7 +56,11 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_340px]">
         <div className="flex flex-col gap-4">
           <Card title={humanize(c.object_type)}>
-            <ReportedObject type={c.object_type} obj={obj} />
+            {isMessage ? (
+              <ReportedMessage obj={obj} evidence={messageEvidence} subject={c.subject_user_id} urls={mediaUrls} tz={tz ?? 'UTC'} />
+            ) : (
+              <ReportedObject type={c.object_type} obj={obj} />
+            )}
           </Card>
           <Card title="Reports">
             <div className="flex flex-col">
@@ -57,10 +70,10 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
               ))}
             </div>
           </Card>
-          {data.evidence?.length ? (
+          {otherEvidence.length ? (
             <Card title="Restricted evidence">
-              <p className="type-caption text-muted">Captured when the report was made (for example a reported message). Only moderators can see this.</p>
-              {data.evidence.map((e, i) => <JsonBlock key={i} value={e} summary={`Evidence ${i + 1}`} />)}
+              <p className="type-caption text-muted">Captured when the report was made. Only moderators can see this.</p>
+              {otherEvidence.map((e, i) => <JsonBlock key={i} value={e} summary={`Evidence ${i + 1}`} />)}
             </Card>
           ) : null}
           {data.actions?.length ? (
@@ -83,7 +96,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
                 <ActionButton label="Warn the runner" variant="secondary" action={moderate.bind(null, c.id, 'warn')} description="Records a warning and notifies the runner. Nothing is removed." />
                 {c.subject_user_id ? (
                   <ActionButton label="Suspend account" variant="danger" confirmPhrase="suspend" action={moderate.bind(null, c.id, 'suspend_account')}
-                    description="The runner can't use the app until reinstated. Their chat access is deactivated." />
+                    description="The runner can't use the app until reinstated, chat included." />
                 ) : null}
                 <ActionButton label="Dismiss" variant="ghost" action={moderate.bind(null, c.id, 'dismiss')} description="Closes the case with no action. Reporters' reports are marked dismissed." />
               </>
@@ -103,7 +116,7 @@ export default async function CasePage({ params }: { params: Promise<{ id: strin
 
 function ReportedObject({ type, obj }: { type: string; obj: Record<string, unknown> }) {
   const str = (k: string) => (typeof obj[k] === 'string' ? (obj[k] as string) : null);
-  if (!Object.keys(obj).length) return <p className="type-body text-muted">The reported item no longer exists or is a message (see evidence).</p>;
+  if (!Object.keys(obj).length) return <p className="type-body text-muted">The reported item no longer exists (see the evidence below).</p>;
   if (type === 'post' || type === 'comment') {
     const media = Array.isArray(obj.media) ? obj.media.length : 0;
     return (

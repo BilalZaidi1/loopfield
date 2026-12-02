@@ -9,8 +9,6 @@ export interface ServerEnv {
   SUPABASE_ANON_KEY: string | undefined;
   SUPABASE_DB_URL: string;
   TICKET_SIGNING_SECRET: string | undefined;
-  STREAM_API_KEY: string | undefined;
-  STREAM_API_SECRET: string | undefined;
   REVENUECAT_WEBHOOK_AUTH: string | undefined;
   REVENUECAT_SECRET_API_KEY: string | undefined;
   PREMIUM_ENTITLEMENT_ID: string;
@@ -72,8 +70,6 @@ export function readEnv(get: (key: string) => string | undefined): ServerEnv {
     SUPABASE_ANON_KEY: optional('SUPABASE_PUBLISHABLE_KEY') ?? fromKeyset('SUPABASE_PUBLISHABLE_KEYS') ?? optional('SUPABASE_ANON_KEY'),
     SUPABASE_DB_URL: required('SUPABASE_DB_URL'),
     TICKET_SIGNING_SECRET: optional('TICKET_SIGNING_SECRET'),
-    STREAM_API_KEY: optional('STREAM_API_KEY'),
-    STREAM_API_SECRET: optional('STREAM_API_SECRET'),
     REVENUECAT_WEBHOOK_AUTH: optional('REVENUECAT_WEBHOOK_AUTH'),
     REVENUECAT_SECRET_API_KEY: optional('REVENUECAT_SECRET_API_KEY'),
     PREMIUM_ENTITLEMENT_ID: optional('PREMIUM_ENTITLEMENT_ID') ?? 'premium',

@@ -1,8 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { circlePath, loopEvents, ORIGIN, samplePath } from '../../../packages/core/test/fixtures.ts';
-import { destination, hmacSha256Hex, signStandardWebhook } from '../../../packages/core/src/index.ts';
-import { handleAuthEmailHook, handleResendWebhook, handleRevenueCatWebhook, handleStreamWebhook } from '../../../supabase/functions/_shared/api/webhooks.ts';
-import { reportMessage, startConversation, type ChatServer } from '../../../supabase/functions/_shared/api/chat.ts';
+import { destination, signStandardWebhook } from '../../../packages/core/src/index.ts';
+import { handleAuthEmailHook, handleResendWebhook, handleRevenueCatWebhook } from '../../../supabase/functions/_shared/api/webhooks.ts';
 import { issueTicket } from '../../../supabase/functions/_shared/api/sessions.ts';
 import { BUCKETS } from '../../../supabase/functions/_shared/blobs.ts';
 import type { Sql } from '../../../supabase/functions/_shared/clients.ts';
@@ -49,70 +48,100 @@ describe('RevenueCat webhook (authenticated, idempotent, out-of-order safe)', ()
   });
 });
 
-describe('Stream Chat: server-side channels, webhook notifications, blocks and reports', () => {
-  const fakeChat = (): ChatServer & { created: string[] } => {
-    const created: string[] = [];
-    return {
-      apiKey: 'k',
-      created,
-      async upsertUser() {},
-      createToken: (userId, ttl) => ({ token: `tok-${userId}`, expiresAt: Math.floor(Date.now() / 1000) + ttl }),
-      async createChannel(channelId) {
-        created.push(channelId);
-      },
-      async getMessage(id) {
-        return { id, text: 'unwanted text', user_id: (globalThis as { __sender?: string }).__sender ?? '', channel_id: (globalThis as { __channel?: string }).__channel ?? '', created_at: new Date().toISOString() };
-      },
-      async getContext() {
-        return [{ id: 'prev', text: 'earlier', user_id: 'x', created_at: '' }];
-      },
-      async syncGroup(channelId) {
-        created.push(channelId);
-      }
-    };
-  };
-
-  it('requires mutual follows by default and creates channels only server-side', async () => {
-    const a = await createUser(ctx.sql, 'chat_a');
-    const b = await createUser(ctx.sql, 'chat_b');
-    const chat = fakeChat();
-    await expect(startConversation(ctx.sql, chat, a, b)).rejects.toMatchObject({ status: 403 });
+describe('chat: pushes without text, media checks, blocks and account deletion', () => {
+  type Push = { to: string; title: string; body: string; data: Record<string, string> };
+  const pushesTo = (token: string) => (ctx.integrations.calls.push as Push[]).filter((p) => p.to === token);
+  const send = (from: string, conv: string, body: string | null, attachments: string[] = []) =>
+    asUser(from, async (tx) => (await tx`select public.chat_send(${conv}::uuid, ${crypto.randomUUID()}::uuid, ${body}, null, null, ${attachments}::uuid[]) as m`)[0]!.m as { id: string });
+  async function pair(prefix: string): Promise<{ a: string; b: string; conv: string }> {
+    const a = await createUser(ctx.sql, `${prefix}_a`);
+    const b = await createUser(ctx.sql, `${prefix}_b`);
     await ctx.sql`insert into public.follows (follower_id, followee_id, state) values (${a}, ${b}, 'accepted'), (${b}, ${a}, 'accepted')`;
-    const conv = await startConversation(ctx.sql, chat, a, b);
-    expect(conv.created).toBe(true);
-    expect(chat.created).toEqual([conv.channelId]);
-    // Stream webhook (HMAC over raw body) creates one safe notification for the recipient.
-    const raw = JSON.stringify({ type: 'message.new', channel_id: conv.channelId, message: { id: 'm1', text: 'hello there', user: { id: a } } });
-    const headers = new Headers({ 'x-signature': await hmacSha256Hex(TEST_SECRETS.streamSecret, raw), 'x-api-key': TEST_SECRETS.streamKey });
-    expect(await handleStreamWebhook(ctx.sql, ctx.env, raw, headers)).toEqual({ handled: true });
-    expect(await handleStreamWebhook(ctx.sql, ctx.env, raw, headers)).toEqual({ handled: false });
-    const notes = await ctx.sql`select kind, data from public.notifications where user_id = ${b} and category = 'message'`;
-    expect(notes).toHaveLength(1);
-    expect(JSON.stringify(notes[0])).not.toContain('hello there');
-    await expect(handleStreamWebhook(ctx.sql, ctx.env, raw, new Headers({ 'x-signature': 'bad', 'x-api-key': TEST_SECRETS.streamKey }))).rejects.toMatchObject({ status: 401 });
-    // Push delivery: one safe push, never the message text.
-    await ctx.sql`insert into public.push_tokens (user_id, token, platform) values (${b}, 'ExponentPushToken[b]', 'ios')`;
+    const conv = await asUser(a, async (tx) => (await tx`select public.chat_open_dm(${b}::uuid) as id`)[0]!.id as string);
+    return { a, b, conv };
+  }
+  async function upload(user: string, conv: string, kind: 'image' | 'video', bytes: Uint8Array, mime: string, duration: number | null = null) {
+    const slot = await asUser(user, async (tx) => (await tx`select public.chat_prepare_upload(${conv}::uuid, ${kind}, ${mime}, ${bytes.length}, ${duration}::int) as r`)[0]!.r as { id: string; path: string });
+    await ctx.blobs.put(BUCKETS.chatMedia, slot.path, bytes, mime);
+    await ctx.sql`insert into storage.objects (bucket_id, name, owner, metadata) values ('chat-media', ${slot.path}, ${user}, ${ctx.sql.json({ size: bytes.length })})`;
+    return slot;
+  }
+
+  it('pushes once per unread burst and never the text; muted or already-read chats stay quiet', async () => {
+    const { a, b, conv } = await pair('chat_push');
+    await ctx.sql`insert into public.push_tokens (user_id, token, platform) values (${b}, 'ExponentPushToken[chat-b]', 'ios')`;
     await ctx.sql`update public.notification_prefs set quiet_start = null, quiet_end = null where user_id = ${b}`;
-    await ctx.sql`update internal.jobs set run_at = now() where kind = 'push_pending' and status = 'queued'`; // skip the 5 s debounce
-    await drain(ctx);
-    const pushes = ctx.integrations.calls.push as Array<{ to: string; body: string }>;
-    const toB = pushes.filter((p) => p.to === 'ExponentPushToken[b]');
-    expect(toB).toHaveLength(1);
-    expect(toB[0]!.body).not.toContain('hello there');
+    await send(a, conv, 'hello there');
+    await send(a, conv, 'are you around?');
+    await drain(ctx, 'chat-worker', 50, ['notifications']);
+    expect(pushesTo('ExponentPushToken[chat-b]')).toEqual([
+      expect.objectContaining({ title: 'New messages', body: 'chat_push_a sent you 2 messages', data: expect.objectContaining({ conversation_id: conv }) })
+    ]);
+    expect(JSON.stringify(ctx.integrations.calls.push)).not.toContain('hello there');
 
-    // Report: restricted case with the reported message plus minimal context.
-    (globalThis as { __sender?: string }).__sender = a;
-    (globalThis as { __channel?: string }).__channel = conv.channelId;
-    const rep = await reportMessage(ctx.sql, chat, b, { channelId: conv.channelId, messageId: 'm1', category: 'harassment' });
-    expect(rep.reportId).toBeTruthy();
-    const [ev] = await ctx.sql`select e.evidence from internal.moderation_evidence e join public.moderation_cases c on c.id = e.case_id where c.object_id = 'm1'`;
-    expect((ev!.evidence as { context: unknown[] }).context).toHaveLength(1);
+    // Muted: the burst grows but nothing is pushed.
+    await asUser(b, (tx) => tx`select public.chat_set_muted(${conv}::uuid, true)`);
+    await send(a, conv, 'still there?');
+    await drain(ctx, 'chat-worker', 50, ['notifications']);
+    expect(pushesTo('ExponentPushToken[chat-b]')).toHaveLength(1);
 
-    // Block → server freezes the channel; new conversations are refused.
+    // Read before the job runs: no push for what was already seen.
+    await asUser(b, (tx) => tx`select public.chat_set_muted(${conv}::uuid, false)`);
+    const m = await send(a, conv, 'last one');
+    await asUser(b, (tx) => tx`select public.chat_mark_read(${conv}::uuid, (select seq from public.chat_messages where id = ${m.id}::uuid))`);
+    await drain(ctx, 'chat-worker', 50, ['notifications']);
+    expect(pushesTo('ExponentPushToken[chat-b]')).toHaveLength(1);
+  });
+
+  it('strips photo metadata, blanks video locations and rejects what is not media, before others see it', async () => {
+    const { a, b, conv } = await pair('chat_media');
+    const seg = (marker: number, payload: number[]) => [0xff, marker, (payload.length + 2) >> 8, (payload.length + 2) & 0xff, ...payload];
+    const jpeg = Uint8Array.from([0xff, 0xd8, ...seg(0xe1, [0x45, 0x78, 0x69, 0x66, 0, 0, 0x47, 0x50, 0x53]), ...seg(0xdb, new Array(65).fill(1)), ...seg(0xc0, [8, 0, 8, 0, 8, 1, 1, 0x11, 0]), ...seg(0xda, [1, 1, 0, 0, 63, 0]), 1, 2, 3, 0xff, 0xd9]);
+    const enc = new TextEncoder();
+    const box = (type: string, body: Uint8Array) => {
+      const out = new Uint8Array(8 + body.length);
+      new DataView(out.buffer).setUint32(0, out.length);
+      out.set(enc.encode(type).subarray(0, 4), 4);
+      out.set(body, 8);
+      return out;
+    };
+    const moov = box('moov', box('udta', box('xyz!', enc.encode('+37.3318-122.0312+010.000/'))));
+    const video = Uint8Array.from([...box('ftyp', enc.encode('isom')), ...moov, ...box('mdat', enc.encode('frames'))]);
+    const photo = await upload(a, conv, 'image', jpeg, 'image/jpeg');
+    const clip = await upload(a, conv, 'video', video, 'video/mp4', 4000);
+    const fake = await upload(a, conv, 'image', enc.encode('GIF89a not a jpeg'), 'image/jpeg');
+    const msg = await send(a, conv, 'from the hill', [photo.id, clip.id, fake.id]);
+
+    // Before the check, Bea gets no paths.
+    const before = await asUser(b, async (tx) => (await tx`select public.chat_sync(${conv}::uuid, 0) as r`)[0]!.r as { messages: Array<{ id: string; attachments: Array<{ path: string | null }> }> });
+    expect(before.messages.find((x) => x.id === msg.id)!.attachments.every((x) => x.path === null)).toBe(true);
+
+    await drain(ctx, 'chat-worker', 50, ['media']);
+    const rows = await ctx.sql`select id, status from public.chat_attachments where message_id = ${msg.id} order by position`;
+    expect(rows.map((r) => r.status)).toEqual(['ready', 'ready', 'rejected']);
+    expect(new TextDecoder('latin1').decode((await ctx.blobs.get(BUCKETS.chatMedia, photo.path))!)).not.toContain('Exif');
+    expect(new TextDecoder('latin1').decode((await ctx.blobs.get(BUCKETS.chatMedia, clip.path))!)).not.toContain('37.3318');
+    await drain(ctx, 'chat-worker', 50, ['media']);
+    expect(await ctx.blobs.get(BUCKETS.chatMedia, fake.path)).toBeNull();
+    const after = await asUser(b, async (tx) => (await tx`select public.chat_sync(${conv}::uuid, 0) as r`)[0]!.r as { messages: Array<{ id: string; attachments: Array<{ path: string | null; status: string }> }> });
+    expect(after.messages.find((x) => x.id === msg.id)!.attachments.map((x) => x.status)).toEqual(['ready', 'ready', 'rejected']);
+    expect(after.messages.find((x) => x.id === msg.id)!.attachments[0]!.path).toBe(photo.path);
+  });
+
+  it('closes the DM in the database when someone blocks, and account deletion removes DMs with their media', async () => {
+    const { a, b, conv } = await pair('chat_life');
     await asUser(b, (tx) => tx`select public.block_user(${a}::uuid)`);
-    await drain(ctx);
-    expect(ctx.integrations.calls.frozen).toContainEqual([conv.channelId, true]);
-    await expect(startConversation(ctx.sql, chat, a, b)).rejects.toMatchObject({ status: 403 });
+    const [frozen] = await ctx.sql`select frozen from public.conversations where id = ${conv}`;
+    expect(frozen!.frozen).toBe(true);
+    await expect(send(a, conv, 'hi?')).rejects.toMatchObject({ code: '42501' });
+    await asUser(b, (tx) => tx`select public.unblock_user(${a}::uuid)`);
+    const note = await upload(a, conv, 'image', Uint8Array.from([0xff, 0xd8, 0xff, 0xd9]), 'image/jpeg');
+    await send(a, conv, null, [note.id]);
+    await asUser(a, (tx) => tx`select public.request_account_deletion('DELETE')`);
+    await drain(ctx, 'chat-worker', 50, ['account', 'media']);
+    const [gone] = await ctx.sql`select count(*)::int as n from public.conversations where id = ${conv}`;
+    expect(gone!.n).toBe(0);
+    expect(await ctx.blobs.get(BUCKETS.chatMedia, note.path)).toBeNull();
   });
 });
 
@@ -217,7 +246,6 @@ describe('account deletion (FR23) and consent withdrawal', () => {
     expect(after!.n).toBe(0);
     const [auth] = await ctx.sql`select count(*)::int as n from auth.users where id = ${u}`;
     expect(auth!.n).toBe(0);
-    expect(ctx.integrations.calls.deletedUsers).toContain(u);
     expect(ctx.integrations.calls.email.some((e) => e.tag === 'account_deleted')).toBe(true);
     expect(await ctx.blobs.list(BUCKETS.evidence, u)).toEqual([]);
   });

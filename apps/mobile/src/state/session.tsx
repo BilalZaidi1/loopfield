@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { identify, resetAnalytics, setAnalyticsConsent } from '@/lib/analytics';
 import { queryClient } from '@/lib/query';
 import { log } from '@/lib/log';
-import { disconnectChat } from '@/chat/client';
+import { clearChatOnPhone } from '@/chat/store';
 import { purchasesLogIn, purchasesLogOut } from '@/billing/purchases';
 import { clearHealthCache } from '@/health/cache';
 import { clearRunningToolsOnPhone } from '@/lib/runningCleanup';
@@ -52,6 +52,9 @@ export interface Settings {
   /** Running features (R2): counted in runners out right now (on), and live runs with friends (off). */
   running_now_counted?: boolean;
   friends_live_mode?: 'off' | 'chosen' | 'all';
+  /** Chat: share when you have read messages (and see others'), and when you are typing. */
+  chat_read_receipts?: boolean;
+  chat_typing?: boolean;
 }
 
 export { NO_STAFF, parseWhoAmI, type StaffAccess } from './staff';
@@ -158,7 +161,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   /** Sign-out clears every identity-bound client and the on-device health cache (FR51). */
   const signOut = useCallback(async () => {
     await unregisterPushToken().catch(() => {});
-    await disconnectChat().catch(() => {});
+    await clearChatOnPhone().catch(() => {});
     await purchasesLogOut().catch(() => {});
     await clearHealthCache().catch((e) => log.error('health cache clear failed', e));
     await clearRunningToolsOnPhone().catch(() => {});

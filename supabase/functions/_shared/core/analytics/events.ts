@@ -96,7 +96,10 @@ export const EVENT_SCHEMA = {
     audience_class: oneOf('only_me', 'followers', 'public', 'club', 'none'),
     outcome: oneOf('ok', 'failed', 'blocked_by_policy')
   },
-  message_action: { action: oneOf('conversation_started', 'message_sent', 'message_deleted', 'conversation_muted', 'reported'), outcome: oneOf('ok', 'failed', 'not_allowed') },
+  message_action: {
+    action: oneOf('conversation_started', 'message_sent', 'message_edited', 'message_deleted', 'reaction_added', 'media_sent', 'voice_sent', 'thread_reply_sent', 'conversation_muted', 'reported'),
+    outcome: oneOf('ok', 'failed', 'not_allowed')
+  },
   share_card: {
     action: oneOf('shared', 'saved', 'downloaded', 'link_created', 'link_shared', 'link_revoked'),
     format: oneOf('9:16', '4:5', '1:1'),

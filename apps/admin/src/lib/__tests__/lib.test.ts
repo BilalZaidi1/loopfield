@@ -200,3 +200,19 @@ describe('running tools', () => {
     expect(chosenWidgets(undefined, []).map((w) => w.id)).toEqual(expect.arrayContaining(['kpi_live_links', 'kpi_routes_waiting']));
   });
 });
+
+import { isMessageEvidence } from '../chat-evidence';
+
+describe('reported chat messages', () => {
+  it('tells message evidence from other evidence', () => {
+    const snap = {
+      conversation: { id: 'c', kind: 'dm', club_id: null },
+      reported: { id: 'm', sender_id: 'u', body: 'hi', created_at: '2026-12-02T09:00:00Z', edited_at: null, thread_root_id: null, earlier_text: null, attachments: [] },
+      context: []
+    };
+    expect(isMessageEvidence(snap)).toBe(true);
+    expect(isMessageEvidence({ samples: 3 })).toBe(false);
+    expect(isMessageEvidence(null)).toBe(false);
+    expect(isMessageEvidence('text')).toBe(false);
+  });
+});

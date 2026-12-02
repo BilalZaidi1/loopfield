@@ -9,6 +9,8 @@ const csp = [
   "script-src 'self' 'unsafe-inline'" + (process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ''),
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${supabaseOrigin} https://*.mapbox.com`,
+  // Reported chat videos and voice notes play from short-lived Supabase Storage links.
+  `media-src 'self' blob: ${supabaseOrigin}`,
   "font-src 'self' data:",
   `connect-src 'self' ${supabaseOrigin} ${supabaseOrigin.replace('https://', 'wss://')} https://*.mapbox.com https://events.mapbox.com`,
   "worker-src 'self' blob:",

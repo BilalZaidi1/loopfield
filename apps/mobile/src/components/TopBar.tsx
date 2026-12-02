@@ -9,6 +9,8 @@ import { Avatar, IconButton, Txt } from './ui';
 
 export interface BadgeCounts {
   notifications: number;
+  /** Chats with unread messages (chat is counted apart from the bell). */
+  messages: number;
   follow_requests: number;
   club_invites: number;
 }
@@ -36,7 +38,7 @@ export function TopBar({ title, subtitle, showSocial = true }: { title: string; 
       {showSocial ? (
         <>
           <IconButton icon="search" label="Discover runners and clubs" onPress={() => router.push('/discover')} />
-          <IconButton icon="chat" label="Messages" onPress={() => router.push('/inbox')} />
+          <IconButton icon="chat" label="Messages" count={badges.data?.messages ?? 0} onPress={() => router.push('/inbox')} />
           <IconButton icon="bell" label="Notifications" count={unread} onPress={() => router.push('/notifications')} />
         </>
       ) : null}

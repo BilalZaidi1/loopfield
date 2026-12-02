@@ -1,9 +1,8 @@
 import { BUCKETS } from '../blobs.ts';
-import { dmChannelId, inQuietHours, jpegDimensions, pushAllowed, safePushPreview, SOCIAL_RULES, stripJpegMetadata, UnsupportedImageError, type NotificationPrefs } from '../core/index.ts';
+import { chatPushPreview, inQuietHours, jpegDimensions, pushAllowed, safePushPreview, SOCIAL_RULES, stripJpegMetadata, UnsupportedImageError, type ChatPushData, type NotificationPrefs } from '../core/index.ts';
 import { clubInvitationEmail, sha256Hex } from '../email.ts';
 import { NonRetryableError, type JobHandler } from './context.ts';
 import { pgArray } from '../clients.ts';
-import { ensureStreamConfiguration, groupChannelId, streamServer } from '../stream.ts';
 
 /** Strip metadata, validate and publish processed derivatives; originals never reach viewers (FR39). */
 export const processPostMedia: JobHandler = async (payload, ctx) => {
@@ -66,13 +65,17 @@ function prefsFromRow(r: Record<string, unknown> | undefined): NotificationPrefs
   };
 }
 
-/** Deliver pending in-app notifications as safe pushes (no message text, health or route detail). */
+/**
+ * Deliver pending in-app notifications as safe pushes (no message text, health or route detail). Chat
+ * notifications carry their chat: a muted chat stays quiet unless the runner is mentioned, and a chat
+ * already read by the time the job runs is not pushed.
+ */
 export const pushPending: JobHandler = async (payload, ctx) => {
   const userId = String(payload.user_id ?? '');
   const [prefRow] = await ctx.sql`select * from public.notification_prefs where user_id = ${userId}`;
   const prefs = prefsFromRow(prefRow);
   const pending = await ctx.sql`
-    select n.id, n.category, n.kind, n.data, n.actor_id, a.display_name as actor_name
+    select n.id, n.category, n.kind, n.data, n.actor_id, n.read_at, a.display_name as actor_name
       from public.notifications n left join public.profiles a on a.id = n.actor_id and a.status = 'active'
      where n.user_id = ${userId} and n.push_state = 'pending' order by n.created_at limit 50`;
   if (!pending.length) return;
@@ -82,21 +85,29 @@ export const pushPending: JobHandler = async (payload, ctx) => {
     return;
   }
   const mutedConversations = new Set(
-    (await ctx.sql`select c.channel_id from public.conversation_prefs cp join public.conversations c on c.id = cp.conversation_id where cp.user_id = ${userId} and cp.muted`).map((r) => r.channel_id as string)
+    (await ctx.sql`select conversation_id from public.conversation_prefs where user_id = ${userId} and muted`).map((r) => r.conversation_id as string)
   );
   const tokens = await ctx.sql`select token from public.push_tokens where user_id = ${userId} and disabled_at is null`;
   const send: Array<{ id: string; title: string; body: string; data: Record<string, string> }> = [];
   const suppressed: string[] = [];
   for (const n of pending) {
     const category = n.category as 'social' | 'message' | 'club' | 'competitive' | 'system';
+    const data = (n.data ?? {}) as Record<string, unknown>;
+    const conversation = typeof data.conversation_id === 'string' ? data.conversation_id : null;
     const enabled = pushAllowed(prefs, category, n.kind as string);
-    const channel = (n.data as Record<string, string>)?.channel_id;
-    if (!enabled || (channel && mutedConversations.has(channel)) || tokens.length === 0) {
+    const muted = conversation !== null && mutedConversations.has(conversation) && n.kind !== 'chat_mention';
+    if (!enabled || muted || (category === 'message' && n.read_at) || tokens.length === 0) {
       suppressed.push(n.id);
       continue;
     }
-    const preview = safePushPreview(n.kind, n.actor_name ?? null);
-    send.push({ id: n.id, ...preview, data: { notification_id: n.id, kind: n.kind, ...(channel ? { channel_id: channel } : {}) } });
+    const preview = category === 'message'
+      ? chatPushPreview(n.kind as string, n.actor_name ?? null, {
+          count: typeof data.count === 'number' ? data.count : 1,
+          media: (data.media as ChatPushData['media']) ?? null,
+          group: typeof data.group === 'string' ? data.group : null
+        })
+      : safePushPreview(n.kind, n.actor_name ?? null);
+    send.push({ id: n.id, ...preview, data: { notification_id: n.id, kind: n.kind, ...(conversation ? { conversation_id: conversation } : {}) } });
   }
   if (suppressed.length) await ctx.sql`update public.notifications set push_state = 'suppressed' where id = any(${pgArray(suppressed)}::uuid[])`;
   if (!send.length) return;
@@ -165,43 +176,6 @@ export const clubInvitationEmailJob: JobHandler = async (payload, ctx, job) => {
   await ctx.sql`update internal.jobs set payload = payload - 'to' - 'token' where id = ${job.id}`;
 };
 
-/** Block/unblock: freeze or unfreeze the DM channel server-side (blocks stop new delivery, FR41). */
-export const syncBlock: JobHandler = async (payload, ctx) => {
-  const a = String(payload.a);
-  const b = String(payload.b);
-  const [conv] = await ctx.sql`select id, channel_id, frozen, frozen_reason from public.conversations where member_a = least(${a}::uuid, ${b}::uuid) and member_b = greatest(${a}::uuid, ${b}::uuid)`;
-  if (!conv) return;
-  const [blocked] = await ctx.sql`select authz.is_blocked(${a}::uuid, ${b}::uuid) as v`;
-  const shouldFreeze = Boolean(blocked?.v);
-  if (shouldFreeze === conv.frozen) return;
-  if (!ctx.integrations.chat) throw new Error('chat integration not configured');
-  await ctx.integrations.chat.setFrozen(conv.channel_id ?? dmChannelId(a, b), shouldFreeze);
-  await ctx.sql`update public.conversations set frozen = ${shouldFreeze}, frozen_reason = ${shouldFreeze ? 'block' : null} where id = ${conv.id}`;
-};
-
-export const deactivateChatUser: JobHandler = async (payload, ctx) => {
-  if (!ctx.integrations.chat) throw new Error('chat integration not configured');
-  await ctx.integrations.chat.deactivateUser(String(payload.user_id));
-};
-
-export const moderateMessage: JobHandler = async (payload, ctx) => {
-  if (!ctx.integrations.chat) throw new Error('chat integration not configured');
-  await ctx.integrations.chat.deleteMessage(String(payload.message_id));
-};
-
-/**
- * One-off, idempotent: applies the Stream channel type and app settings with the server's own Stream
- * credentials. Enqueue with: select internal.enqueue_job('chat', 'configure_stream', '{}', 'configure-stream');
- */
-export const configureStream: JobHandler = async (payload, ctx) => {
-  const webhookUrl = typeof payload.webhook_url === 'string' ? payload.webhook_url : `${ctx.env.SUPABASE_URL}/functions/v1/stream-webhook`;
-  const report = await ensureStreamConfiguration(streamServer(ctx.env), { apply: true, webhookUrl });
-  ctx.log('stream configuration applied', { ...report });
-  if (report.remaining.length) throw new NonRetryableError(`Stream configuration still differs: ${report.remaining.join('; ')}`);
-};
-
-
-/** Group chat membership follows the group: the backend adds and removes people (members cannot from the app). */
 /** A shared run or announcement whose publication delay has passed: tell friends or members now. */
 export const notifyPost: JobHandler = async (payload, ctx) => {
   const postId = String(payload.post_id ?? '');
@@ -209,30 +183,16 @@ export const notifyPost: JobHandler = async (payload, ctx) => {
   await ctx.sql`select internal.notify_post_published(${postId}::uuid)`;
 };
 
-export const syncGroupChat: JobHandler = async (payload, ctx) => {
-  const clubId = String(payload.club_id ?? '');
-  const [club] = await ctx.sql`select id, name, kind, status from public.clubs where id = ${clubId}`;
-  if (!club || club.kind !== 'group') return;
-  const chat = ctx.integrations.chat;
-  if (!chat) {
-    ctx.log('chat not configured; group chat membership not synced', { clubId });
-    return;
-  }
-  if (club.status !== 'active') {
-    await chat.deleteGroup(groupChannelId(clubId));
-    return;
-  }
-  const members = await ctx.sql`
-    select p.id, p.display_name from public.club_memberships m join public.profiles p on p.id = m.user_id
-     where m.club_id = ${clubId} and m.state = 'active' and p.status = 'active' order by m.created_at`;
-  await chat.syncGroup(groupChannelId(clubId), club.name as string, members.map((m) => ({ id: m.id as string, name: m.display_name as string })));
-};
-
-/** After a community or group is closed: its images are deleted and a group's chat is removed. */
+/** After a community or group is closed: its images are deleted, and a group's chat with its media. */
 export const closeClub: JobHandler = async (payload, ctx) => {
   const clubId = String(payload.club_id ?? '');
   if (!clubId) throw new NonRetryableError('payload.club_id missing');
   const files = await ctx.blobs.list(BUCKETS.clubMedia, `${clubId}/`);
   if (files.length) await ctx.blobs.remove(BUCKETS.clubMedia, files);
-  if (payload.kind === 'group' && ctx.integrations.chat) await ctx.integrations.chat.deleteGroup(groupChannelId(clubId));
+  if (payload.kind === 'group') {
+    // Deletes the conversation and returns its media files (files held for a moderation case stay).
+    const [row] = await ctx.sql`select internal.chat_close_group(${clubId}::uuid) as paths`;
+    const paths = (row?.paths ?? []) as string[];
+    if (paths.length) await ctx.blobs.remove(BUCKETS.chatMedia, paths);
+  }
 };
