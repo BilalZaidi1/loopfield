@@ -14,7 +14,7 @@ Source of truth: *Territory Running App Product Research and Requirements*, v1.2
 | Maps | Mapbox via `@rnmapbox/maps`; bounded viewport RPCs return published cells only | Rendering only — never ownership |
 | Messaging | In house on Supabase since 2 Dec 2026 (Stream Chat before): security-definer RPCs, private Realtime Broadcast signals, private `chat-media` bucket; app store with cache and outbox (`docs/CHAT.md`) | Delivery, membership, blocks and moderation in Postgres |
 | Billing | RevenueCat (`react-native-purchases`), authenticated webhook + REST reconciliation | `public.entitlements` written by service role only |
-| Analytics / errors | PostHog (allowlisted events, no autocapture/replay), Sentry (scrubbed, replay off) | — |
+| Analytics / errors | PostHog (allowlisted events, no autocapture/replay); errors in PostHog error tracking (scrubbed; Sentry until 2 Dec) | — |
 | Email | Resend via Supabase **Send Email Hook** (single path; SMTP not configured) + Resend delivery webhooks (Svix-signed) | — |
 | Health | HealthKit (`@kingstinct/react-native-healthkit`), Health Connect (`react-native-health-connect`); protected on-device SQLite cache excluded from backup | Device only — never uploaded |
 

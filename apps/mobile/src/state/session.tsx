@@ -3,7 +3,6 @@ import { AppState } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { identify, resetAnalytics, setAnalyticsConsent } from '@/lib/analytics';
-import { setMonitoringUser } from '@/lib/sentry';
 import { queryClient } from '@/lib/query';
 import { log } from '@/lib/log';
 import { clearChatOnPhone } from '@/chat/store';
@@ -117,7 +116,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const consent = Boolean((st.data as Settings | null)?.analytics_enabled);
     await setAnalyticsConsent(consent);
     if (consent) identify(s.user.id, { platform: 'mobile' });
-    setMonitoringUser(s.user.id);
     void purchasesLogIn(s.user.id);
   }, []);
 
@@ -168,7 +166,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await clearHealthCache().catch((e) => log.error('health cache clear failed', e));
     await clearRunningToolsOnPhone().catch(() => {});
     resetAnalytics();
-    setMonitoringUser(null);
     queryClient.clear();
     await supabase().auth.signOut();
   }, []);

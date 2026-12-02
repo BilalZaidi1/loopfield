@@ -31,7 +31,8 @@ const env = {
   SUPABASE_PUBLISHABLE_KEY: 'smoke-not-a-real-key',
   SUPABASE_DB_URL: dbUrl,
   ...secrets,
-  SENTRY_DSN_BACKEND: '',
+  POSTHOG_KEY: '', // no error reports leave a smoke run
+  ENVIRONMENT: 'test',
   RESEND_API_KEY: '' // deliberately unset: the auth hook must report "not configured", never pretend to send
 };
 

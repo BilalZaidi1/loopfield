@@ -5,6 +5,9 @@
 # and APP_ENV is part of the native fingerprint. scripts/check-pilot-env.mjs fails CI when they drift.
 # Tokens GitHub treats as secrets (the Mapbox token) are Expo environment variables in the `preview`
 # environment instead, which both the pilot build and this job load.
+# After publishing, the job uploads the update's Hermes source maps to PostHog error tracking, so crash reports
+# from this update show source files and lines. That step needs POSTHOG_CLI_API_KEY (a PostHog personal API key,
+# a secret Expo environment variable in `preview`); without it the update still goes out and the step fails.
 name: Publish pilot update
 
 jobs:
@@ -14,14 +17,18 @@ jobs:
     environment: preview
     env:
       APP_ENV: "preview"
-      SENTRY_DISABLE_AUTO_UPLOAD: "true"
       EXPO_PUBLIC_SUPABASE_URL: "https://xcykufhsjyhedkqginay.supabase.co"
       EXPO_PUBLIC_SUPABASE_ANON_KEY: "sb_publishable_O-myEhgfv34CkndeMh8FmA_REmzspyj"
       EXPO_PUBLIC_POSTHOG_KEY: "phc_C9jxLXfUuDokoD3w9dxtgGEGjhmxrwZpEa7YBDyE8QAZ"
       EXPO_PUBLIC_POSTHOG_HOST: "https://eu.i.posthog.com"
       EXPO_PUBLIC_DEFAULT_COMPETITION_ID: "00000000-0000-4000-8000-000000000031"
       EXPO_PUBLIC_DEFAULT_MAP_CENTER: "67.05,24.89"
+      POSTHOG_CLI_PROJECT_ID: "333912"
+      POSTHOG_CLI_HOST: "https://eu.posthog.com"
     params:
       channel: pilot
       platform: android
-      upload_sentry_sourcemaps: false # source maps go to Sentry only once a Sentry auth token exists
+    hooks:
+      after_update:
+        # Reads dist/, which `eas update` leaves on this worker (one platform, so no web bundle in it).
+        - uses: eas/posthog_upload_sourcemaps

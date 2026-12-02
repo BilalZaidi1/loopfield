@@ -1,7 +1,7 @@
 import Constants from 'expo-constants';
 
 /**
- * Client configuration. Every value here is public by design (publishable keys, public tokens, DSNs).
+ * Client configuration. Every value here is public by design (publishable keys, public tokens, project keys).
  * Missing optional integrations degrade to clearly labelled "not configured" states — never to mocks.
  */
 const v = (value: string | undefined) => (value && value.trim() ? value.trim() : undefined);
@@ -15,7 +15,6 @@ export const env = {
   mapboxStyleUrlDark: v(process.env.EXPO_PUBLIC_MAPBOX_STYLE_URL_DARK) ?? v(process.env.EXPO_PUBLIC_MAPBOX_STYLE_URL) ?? 'mapbox://styles/mapbox/dark-v11',
   posthogKey: v(process.env.EXPO_PUBLIC_POSTHOG_KEY),
   posthogHost: v(process.env.EXPO_PUBLIC_POSTHOG_HOST) ?? 'https://eu.i.posthog.com',
-  sentryDsn: v(process.env.EXPO_PUBLIC_SENTRY_DSN),
   revenueCatIosKey: v(process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY),
   revenueCatAndroidKey: v(process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY),
   defaultCompetitionId: v(process.env.EXPO_PUBLIC_DEFAULT_COMPETITION_ID),

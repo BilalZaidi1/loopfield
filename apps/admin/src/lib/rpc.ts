@@ -1,19 +1,28 @@
 import 'server-only';
 import { unstable_rethrow } from 'next/navigation';
 import { supabaseServer } from '@/lib/supabase/server';
-import { friendlyError, OpsError } from '@/lib/errors';
+import { friendlyError, isExpectedError, OpsError } from '@/lib/errors';
+import { reportAfterResponse } from '@/lib/error-tracking';
 import { fixture, fixturesEnabled } from '@/lib/fixtures';
 
 /** In fixture mode, CONSOLE_FIXTURES_FAIL=ops_metrics,ops_overview makes those calls fail, to check how pages degrade. */
 const failing = fixturesEnabled ? (process.env.CONSOLE_FIXTURES_FAIL ?? '').split(',').map((s) => s.trim()).filter(Boolean) : [];
 
-/** Calls a Postgres RPC as the signed-in staff member. Throws OpsError with the database error code. */
+/**
+ * Calls a Postgres RPC as the signed-in staff member. Throws OpsError with the database error code; a database
+ * fault (not a permission, rate-limit or validation message) is also reported to PostHog error tracking with the
+ * function's name, since pages and actions show it in place instead of failing.
+ */
 export async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   if (failing.includes(fn)) throw new OpsError('UPDATE requires a WHERE clause', '21000');
   if (fixturesEnabled) return fixture(fn) as T;
   const sb = await supabaseServer();
   const { data, error } = await sb.rpc(fn, args ?? {});
-  if (error) throw new OpsError(error.message, error.code);
+  if (error) {
+    const err = new OpsError(error.message, error.code);
+    if (!isExpectedError(err)) reportAfterResponse(err, { rpc: fn });
+    throw err;
+  }
   return data as T;
 }
 

@@ -20,8 +20,11 @@ export interface ServerEnv {
   SEND_EMAIL_HOOK_SECRET: string | undefined;
   JOBS_RUNNER_SECRET: string | undefined;
   EXPO_ACCESS_TOKEN: string | undefined;
-  SENTRY_DSN: string | undefined;
-  SENTRY_ENVIRONMENT: string;
+  /** PostHog project API key (phc_…, public) for error reports; without it errors are only logged. */
+  POSTHOG_KEY: string | undefined;
+  POSTHOG_HOST: string;
+  /** development, staging or production: tags every error report. */
+  ENVIRONMENT: string;
   APP_NAME: string;
   APP_SCHEME: string;
   APP_LINK_BASE: string;
@@ -77,8 +80,9 @@ export function readEnv(get: (key: string) => string | undefined): ServerEnv {
     SEND_EMAIL_HOOK_SECRET: optional('SEND_EMAIL_HOOK_SECRET'),
     JOBS_RUNNER_SECRET: optional('JOBS_RUNNER_SECRET'),
     EXPO_ACCESS_TOKEN: optional('EXPO_ACCESS_TOKEN'),
-    SENTRY_DSN: optional('SENTRY_DSN_BACKEND') ?? optional('SENTRY_DSN'),
-    SENTRY_ENVIRONMENT: optional('SENTRY_ENVIRONMENT') ?? 'development',
+    POSTHOG_KEY: optional('POSTHOG_KEY'),
+    POSTHOG_HOST: (optional('POSTHOG_HOST') ?? 'https://eu.i.posthog.com').replace(/\/+$/, ''),
+    ENVIRONMENT: optional('ENVIRONMENT') ?? 'development',
     APP_NAME: optional('APP_NAME') ?? 'Loopfield',
     APP_SCHEME: optional('APP_SCHEME') ?? 'loopfield',
     APP_LINK_BASE: optional('APP_LINK_BASE') ?? 'loopfield://',
