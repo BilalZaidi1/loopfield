@@ -80,6 +80,28 @@ export function lastSeq(state: MessageState): number {
   return max;
 }
 
+/**
+ * The runner deleted or cleared the chat up to `seq` (on this phone or another): everything up to it
+ * goes, timeline and thread replies alike, and once the loaded timeline reaches that point there is
+ * nothing older to page in. Messages still on their way stay, unless `pending` (deleting a chat drops
+ * those too). Returns the same state when nothing changes.
+ */
+export function dropThrough(state: MessageState, seq: number, opts: { pending?: boolean } = {}): MessageState {
+  if (seq <= 0 && !opts.pending) return state;
+  const byId: Record<string, ChatMessage> = {};
+  let removed = false;
+  for (const [k, m] of Object.entries(state.byId)) {
+    if (m.local ? opts.pending : m.seq <= seq) removed = true;
+    else byId[k] = m;
+  }
+  const reached = state.oldestSeq !== null && state.oldestSeq <= seq;
+  if (!removed && !(reached && state.hasOlder)) return state;
+  if (!reached) return { ...state, byId };
+  let oldest: number | null = null;
+  for (const m of Object.values(byId)) if (!m.local && m.thread_root_id === null && (oldest === null || m.seq < oldest)) oldest = m.seq;
+  return { ...state, byId, oldestSeq: oldest, hasOlder: false };
+}
+
 /** Optimistic local message, shown at once while the server works. */
 export function localMessage(p: {
   clientId: string;

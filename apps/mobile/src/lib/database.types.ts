@@ -972,6 +972,8 @@ export type Database = {
       }
       conversation_prefs: {
         Row: {
+          archived: boolean
+          cleared_seq: number
           conversation_id: string
           hidden: boolean
           last_read_at: string | null
@@ -982,6 +984,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived?: boolean
+          cleared_seq?: number
           conversation_id: string
           hidden?: boolean
           last_read_at?: string | null
@@ -991,6 +995,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          archived?: boolean
+          cleared_seq?: number
           conversation_id?: string
           hidden?: boolean
           last_read_at?: string | null
@@ -3254,6 +3260,7 @@ export type Database = {
         Returns: undefined
       }
       cancel_event: { Args: { p_event: string }; Returns: undefined }
+      chat_clear: { Args: { p_conversation: string }; Returns: number }
       chat_conversation: { Args: { p_conversation: string }; Returns: Json }
       chat_delete: { Args: { p_message: string }; Returns: Json }
       chat_edit: { Args: { p_body: string; p_message: string }; Returns: Json }
@@ -3310,6 +3317,10 @@ export type Database = {
           p_thread_root?: string
         }
         Returns: Json
+      }
+      chat_set_archived: {
+        Args: { p_archived: boolean; p_conversation: string }
+        Returns: undefined
       }
       chat_set_muted: {
         Args: { p_conversation: string; p_muted: boolean }

@@ -104,6 +104,8 @@ export interface InboxItem {
   mentioned: boolean;
   muted: boolean;
   closed: boolean;
+  /** In Archived: stays there when new messages arrive, until moved back (absent from older servers). */
+  archived?: boolean;
   last_at: string;
 }
 
@@ -127,6 +129,9 @@ export interface ConversationInfo {
   group: { id: string; name: string; avatar_path: string | null; tone: string | null; status: string; my_role: string | null } | null;
   members: { id: string; name: string; handle: string | null; avatar_path: string | null; role: string | null }[];
   muted: boolean;
+  archived?: boolean;
+  /** Everything up to here was deleted or cleared by this runner (0 when never). */
+  cleared_seq?: number;
   last_read_seq: number;
   send_block: SendBlock;
   read_receipts: boolean;

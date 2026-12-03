@@ -12,7 +12,7 @@ Written 2 Dec 2026 against `enhancements` at `234c1e1` and the live `loopfield-d
 | Read receipts and typing | Each has a personal switch in Privacy (on by default). Read receipts are reciprocal: turning them off also hides other people's. The PRD's earlier default (off) changes here at the owner's request. |
 | Push previews | Unchanged rule: no message text in pushes. "Ali sent you a photo", "3 new messages in Morning Crew". Mentions reach you even in a muted group. |
 | Media privacy | Photos are re-encoded on the phone (location removed) and again on the server before anyone else sees them. Videos have location metadata blanked on the server before they are shown. Voice notes are recorded in the app. All media sit in a private bucket and are reached only through short-lived signed links by people in the chat. No link previews. |
-| History | Stream history is not migrated (the dev database has 1 DM and no group chats). The existing DM row is kept, so it reopens empty. New group members see the group's earlier messages. |
+| History | Stream history is not migrated (the dev database has 1 DM and no group chats). The existing DM row is kept, so it reopens empty; since 3 Dec it is not listed until someone writes in it (section 14). New group members see the group's earlier messages. |
 | Switches | `messaging_enabled` becomes the master chat switch (DMs and groups; it used to cover DMs only). Conversations stay readable while it is off. New: `chat_media_enabled` (photos and videos) and `chat_voice_enabled`. Photos also follow `photo_uploads_enabled`. |
 | Retention | Messages stay until deleted. Media of deleted messages is removed within minutes, unless held for a moderation case (held until 90 days after the case closes). Edit history: 90 days. |
 | Account deletion | Removes the person's messages, reactions, media and their DM conversations (both sides), as Stream did. In groups, a deleted runner's message that others replied to in a thread becomes "Message deleted" so the thread survives. |
@@ -65,7 +65,7 @@ Phone (Expo)                                   Supabase (ap-south-1)
 
 | RPC | Purpose |
 |---|---|
-| `chat_inbox()` | Chats with title, picture, last message preview, unread count, unread mention, muted, closed. |
+| `chat_inbox()` | Chats with title, picture, last message preview, unread count, unread mention, muted, archived, closed. A DM is listed only once it has a message after the runner's cleared point (3 Dec). |
 | `chat_open_dm(target)` | Finds or creates the DM after the recipient rule; replaces `POST /chat/conversations`. |
 | `chat_open_group(club)` | The group's conversation for an active member; replaces `POST /chat/group`. |
 | `chat_conversation(id)` | Header and state: title, people (groups), permissions (can send, why not), mute, read state allowed by privacy. |
@@ -76,6 +76,8 @@ Phone (Expo)                                   Supabase (ap-south-1)
 | `chat_edit(message, body)`, `chat_delete(message)`, `chat_react(message, emoji)` | Own edits within the window, delete for everyone, set or clear a reaction. |
 | `chat_mark_read(id, seq)` | Read state; also marks that chat's notifications read. |
 | `chat_set_muted(id, muted)` | Mute a chat (mentions still come through). |
+| `chat_set_archived(id, archived)` | Move a chat to or from Archived (3 Dec). |
+| `chat_clear(id)` | "Delete chat" (DM) or "Clear messages" (group) for the caller only; returns the cleared point (3 Dec). |
 | `chat_prepare_upload(id, kind, mime, bytes, duration_ms, width, height, waveform)` | Reserves an attachment and returns its path (and poster path for video). |
 | `chat_report(message, category, details)` | Report with the message and 2 before and after as restricted evidence; holds its media. |
 | `chat_search(id, query)` | Search text within one chat. |
@@ -156,3 +158,14 @@ Built on `feat/in-house-chat` (database, server, app, console, docs, then fixes 
 **Merged and deployed** (2 Dec): PR #13 merged into `enhancements` (`49f029c`); Deploy backend applied the migration to loopfield-dev and deployed the functions. On 3 Dec the deploy step's fix (PR #14) and the chat back office (PR #15) were merged, and Deploy backend run 47029347788 applied `20261203100000_backoffice_chat` and deleted the retired `chat` and `stream-webhook` functions; every check passed. The owner reports Realtime's public access off and Stream's keys and app removed (A6 steps 2 and 4). Build 6 finished on 2 Dec (0.1.0 (6), runtime `0b91a2c…`). On 3 Dec the server side ran end to end on loopfield-dev in a rolled-back transaction (`MANUAL_STEPS.md` B17); database signals wait for the first Realtime client, which makes `realtime.messages`' daily partitions. **Back office** (3 Dec): see section 9. **Privacy text and store labels:** `docs/PRIVACY_DISCLOSURES.md`.
 
 **Verified here** (after merging `enhancements` with PR #12): pgTAP `21_chat.sql` (93 assertions) with the whole database suite (851 in 21 files), worker 60, core 175, app jest 279 (14 for chat), console tests and `next build`, edge `deno check` and smoke, lint, generated types and client queries, and a visual check of the screens on the web build with sample data (`docs/VERIFICATION.md`, 2 Dec). **Not verified:** the migration on `loopfield-dev`, real Realtime private channels, anything on a phone, the console's media player with real held files.
+
+## 14. Archiving and deleting chats (3 Dec)
+
+Asked on 3 Dec: the DM kept from the Stream days showed the other runner in Messages although it had no messages (history was not moved), and there was no way to delete or archive a chat. Migration `20261203120000_chat_list_actions.sql`, branch `feat/chat-list-actions`, PR #17.
+
+- **Empty DMs are not listed.** A DM shows in Messages once it has a message after the runner's cleared point; opening a DM from a profile no longer adds it to the list. Groups are listed for their members as before.
+- **Archive.** `conversation_prefs.archived`. Archived chats sit behind an *Archived* row at the top of Messages (with how many have new messages) and stay there when new messages arrive, until moved back. They still count in the Messages badge and still notify unless muted. Search in Messages looks through archived chats too.
+- **Delete chat (DM) and Clear messages (group).** `conversation_prefs.cleared_seq`: everything up to the chat's newest message is hidden for that runner only, in the list, the chat, thread replies (a thread's first message stays as its heading) and search; the chat's notifications are marked read and it leaves the unread count. The other runner, or the rest of the group, keeps every message. A deleted DM leaves the list (and Archived) and comes back with the next message, showing only what came after. A group can only be cleared: the runner stays in the group, and leaving it is how it goes away. Quotes in new replies to old messages still show, as part of the new message.
+- **On the phone.** Swipe a chat left for *Archive* and *Delete* (*Clear* in a group); press and hold it for *Mark as read*, *Archive* or *Move out of Archived*, *Mute*/*Unmute*, *Chat details*, and *Delete chat* or *Clear messages*; the same choices are actions for screen readers. Chat details has *Archive chat* and *Delete chat*/*Clear messages* too. Deleting and clearing ask first. The list changes at once and is put back if the server refuses. Deleting removes the chat's cached messages and unsent text from the phone; another phone drops them the next time the chat is opened (its header carries the cleared point), and a sync that started before the delete cannot bring them back.
+- **Older builds** keep working: the server hides the messages and the empty DM, and the new keys are extra. The actions themselves need the app update.
+- **Tests.** pgTAP `23_chat_list.sql` (33); jest in `chat.test.ts`: dropping messages up to a point, the list's rules (Archived, options by kind, the list after each action) and the store (memory, cache and outbox emptied, a late sync kept out, a chat deleted while closed).
