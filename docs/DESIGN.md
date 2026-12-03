@@ -54,7 +54,7 @@ Health screens use a calmer figure: the sans face (Figtree ExtraBold, 48 px) rat
 
 ## Layout and navigation
 
-Phones: bottom tab bar (Home, Map, Record, Progress, Clubs) with Record as a raised round button. ≥ 1024 px: a sidebar with the same tabs plus Start a run, Messages, Notifications and your profile. Content is centred at a reading width on tablets and desktops; Home and Clubs switch to two columns at ≥ 700 px. Pushed screens use one header with a Back button and the screen title.
+Phones: bottom tab bar (Home, Progress, Go, Map, Messages) with Go as a raised round button that opens the recorder; Messages carries the unread badge. The routes keep their names (`home`, `progress`, `record`, `map`, `inbox`), so links, invitations and pushes keep working. Home's header holds Search (people only), Groups (with invitations) and Notifications, then your picture (profile and settings); no header carries a chat button. Home starts with the stories row; the running cards live on Progress. ≥ 1024 px: a sidebar with Start a run, the same five tabs, Notifications and your profile. Content is centred at a reading width on tablets and desktops. Pushed screens use one header with a Back button and the screen title; stories (making and viewing) open full screen on black.
 
 ## States
 

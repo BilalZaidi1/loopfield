@@ -77,13 +77,17 @@ export function fixture(fn: string): unknown {
         configRow('premium_features', [], 'Premium features', 'monetization', 'string_array'),
         configRow('rules_status', 'proposed', 'Rules status', 'system', 'string', { allowed: ['proposed', 'validated'] }),
         configRow('comments_enabled', true, 'Comments', 'switch', 'boolean', { help: 'Off stops new comments. Existing comments stay visible.' }),
-        configRow('club_creation_enabled', true, 'Club creation', 'switch', 'boolean', { help: 'Off stops new clubs from being created.' }),
+        configRow('club_creation_enabled', true, 'Group creation', 'switch', 'boolean', { help: 'Off stops new groups from being created.' }),
+        configRow('stories_enabled', true, 'Stories', 'switch', 'boolean', { help: 'Off stops new stories and story replies at once. Stories already up stay until they end; moderators can still remove any. Stories also stop while Photo uploads is off.' }),
         configRow('share_map_min_distance_m', 600, 'Shortest run with a map on share cards (m)', 'sharing', 'integer', { min_value: 300, max_value: 20000, help: 'Shorter runs get a share card without a map. Never below three times the hidden distance, so something is left to draw.' }),
         configRow('share_route_trim_m', 200, 'Hidden at the start and finish (m)', 'sharing', 'integer', { min_value: 100, max_value: 2000, help: 'Metres hidden at each end of a shared route. Lower values reveal more.' }),
         configRow('share_street_map_enabled', true, 'Street map under shared routes', 'sharing', 'boolean', { help: 'Off draws the route on its own. Also a way to cut Mapbox costs.' }),
         configRow('season_late_upload_hours', 24, 'Late uploads accepted for (hours)', 'season', 'integer', { min_value: 1, max_value: 168, help: 'Runs uploaded later than this after they end don’t count. Applies to seasons created after the change.' }),
         configRow('post_max_photos', 5, 'Photos per post', 'limits', 'integer', { min_value: 0, max_value: 10, help: 'Most photos on one post. 0 allows text-only posts.' }),
-        configRow('rate_limits', { post: 8 }, 'Anti-spam limits', 'limits', 'object', { allowed: ['post', 'comment', 'follow', 'report', 'route_proposal', 'support_ticket', 'support_message', 'club_create', 'create_event', 'join_event', 'club_invite', 'club_email_invite', 'activity_link', 'reclaim', 'export'], help: 'Most actions per runner in each window. Empty fields use the built-in limit.' }),
+        configRow('story_hours', 24, 'Story lifetime (hours)', 'limits', 'integer', { min_value: 1, max_value: 48, help: 'How long a new story stays up. Stories already up keep their time.' }),
+        configRow('stories_per_day', 20, 'Stories per runner per day', 'limits', 'integer', { min_value: 1, max_value: 100, help: 'Most stories one runner can post in 24 hours.' }),
+        configRow('story_caption_max', 200, 'Story caption length (characters)', 'limits', 'integer', { min_value: 20, max_value: 500 }),
+        configRow('rate_limits', { post: 8 }, 'Anti-spam limits', 'limits', 'object', { allowed: ['post', 'comment', 'follow', 'report', 'route_proposal', 'support_ticket', 'support_message', 'club_create', 'create_event', 'join_event', 'club_invite', 'club_email_invite', 'activity_link', 'reclaim', 'export', 'story_reply'], help: 'Most actions per runner in each window. Empty fields use the built-in limit.' }),
         configRow('integrity_overrides', { liveWarnSeconds: 45 }, 'Cheat-detection tuning', 'tunable', 'object', { allowed: ['version', 'envelopeMargin', 'isolatedSpikeMaxFixes', 'smoothingFixes', 'liveWarnSeconds', 'liveImpossiblePauseSeconds', 'liveVehiclePauseSeconds', 'liveWindowSeconds', 'stepsMinSpeedMetersPerSecond', 'stepsMinCadence', 'stepsFlagSeconds', 'stepsPauseSeconds'], help: 'Fine-tuning for the speed envelope, live warnings and the step-cadence check. Empty fields use the built-in value.' }),
         configRow('analytics_time_zone', 'Asia/Karachi', 'Reporting time zone', 'system', 'string', { help: 'Analytics days start at midnight in this time zone, for example Asia/Karachi or UTC.' })
       ];
@@ -92,7 +96,8 @@ export function fixture(fn: string): unknown {
     case 'ops_moderation_queue':
       return [
         { id: '9f1c2d3e-0000-4000-8000-000000000001', object_type: 'post', object_id: '5a1b2c3d-0000-4000-8000-000000000001', priority: 'urgent', status: 'open', report_count: 3, created_at: ago(95), categories: ['harassment'] },
-        { id: '9f1c2d3e-0000-4000-8000-000000000002', object_type: 'profile', object_id: '5a1b2c3d-0000-4000-8000-000000000002', priority: 'normal', status: 'open', report_count: 1, created_at: ago(40), categories: ['impersonation'] }
+        { id: '9f1c2d3e-0000-4000-8000-000000000002', object_type: 'profile', object_id: '5a1b2c3d-0000-4000-8000-000000000002', priority: 'normal', status: 'open', report_count: 1, created_at: ago(40), categories: ['impersonation'] },
+        { id: '9f1c2d3e-0000-4000-8000-000000000003', object_type: 'story', object_id: '5a1b2c3d-0000-4000-8000-000000000003', priority: 'normal', status: 'open', report_count: 2, created_at: ago(25), categories: ['privacy'] }
       ];
     case 'ops_moderation_case':
       return {

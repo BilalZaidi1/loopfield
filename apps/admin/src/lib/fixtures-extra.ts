@@ -110,8 +110,8 @@ export function extraFixture(fn: string): unknown {
         rate_limits: [
           ['post', 'Posts', 10, 3600], ['comment', 'Comments', 60, 3600], ['follow', 'Follow requests', 60, 3600], ['report', 'Reports', 20, 86400],
           ['route_proposal', 'Route proposals', 5, 86400], ['support_ticket', 'Support conversations', 12, 3600], ['support_message', 'Support replies', 60, 3600],
-          ['club_create', 'New clubs', 3, 86400], ['create_event', 'New events', 10, 86400], ['join_event', 'Event joins', 30, 3600], ['club_invite', 'Club invites', 100, 86400],
-          ['club_email_invite', 'Club email invites', 50, 86400], ['activity_link', 'Share links', 20, 86400], ['reclaim', 'Reclaims', 30, 3600], ['export', 'Data exports', 3, 86400]
+          ['club_create', 'New groups', 3, 86400], ['create_event', 'New events', 10, 86400], ['join_event', 'Event joins', 30, 3600], ['club_invite', 'Group invites', 100, 86400],
+          ['club_email_invite', 'Group email invites', 50, 86400], ['story_reply', 'Story replies', 60, 3600], ['activity_link', 'Share links', 20, 86400], ['reclaim', 'Reclaims', 30, 3600], ['export', 'Data exports', 3, 86400]
         ].map(([action, label, d, w]) => ({ action, label, default: d, window_seconds: w })),
         can_edit: true,
         can_apply: true
@@ -197,22 +197,26 @@ export function extraFixture(fn: string): unknown {
         // Chat: in house since 2 Dec, so only the last two days have figures.
         chat_messages: wave(n, 1800, 400, 1), chat_senders: wave(n, 240, 50, 2), chat_dms_started: wave(n, 60, 18, 3), chat_photos: wave(n, 160, 40, 4),
         chat_videos: wave(n, 14, 5, 5), chat_voice_notes: wave(n, 55, 15, 6), chat_media_mb: wave(n, 420, 90, 7), chat_media_rejected: wave(n, 2, 1, 8),
-        chat_reactions: wave(n, 640, 120, 9), chat_messages_reported: wave(n, 3, 2, 1), chat_messages_removed: wave(n, 1, 1, 2)
+        chat_reactions: wave(n, 640, 120, 9), chat_messages_reported: wave(n, 3, 2, 1), chat_messages_removed: wave(n, 1, 1, 2),
+        // Stories and the group counts: new with the navigation change, so only the last day has figures.
+        stories_posted: wave(n, 120, 30, 3), story_views: wave(n, 1900, 400, 4), story_replies: wave(n, 85, 20, 5), stories_reported: wave(n, 1, 1, 6),
+        groups_public: wave(n, 64, 2, 7), groups_private: wave(n, 210, 4, 8), group_posts_waiting: wave(n, 6, 3, 9)
       };
       series.chat_group_messages = series.chat_messages!.map((v) => Math.round(v * 0.35));
       for (const k of RUNNING_TOOLS) series[k] = series[k]!.map((v, i) => (i < n - 8 ? 0 : v));
       for (const [k] of CHAT) series[k] = series[k]!.map((v, i) => (i < n - 2 ? 0 : v));
+      for (const k of ['stories_posted', 'story_views', 'story_replies', 'stories_reported', 'groups_public', 'groups_private', 'group_posts_waiting']) series[k] = series[k]!.map((v, i) => (i < n - 1 ? 0 : v));
       const sum = (a: number[]) => a.reduce((s, v) => s + v, 0);
       const average = (a: number[]) => { const d = a.filter((v) => v > 0); return d.length ? sum(d) / d.length : 0; };
       const totals = Object.fromEntries(Object.entries(series).map(([k, v]) => [k,
-        k === 'support_first_response_min' || k === 'route_review_hours_median' ? average(v) : k === 'running_now_peak' ? Math.max(...v) : k === 'active_runners' ? 1840 : k === 'chat_senders' ? 410 : sum(v)]));
+        k === 'support_first_response_min' || k === 'route_review_hours_median' ? average(v) : k === 'running_now_peak' || k === 'groups_public' || k === 'groups_private' || k === 'group_posts_waiting' ? Math.max(...v) : k === 'active_runners' ? 1840 : k === 'chat_senders' ? 410 : sum(v)]));
       const previous = Object.fromEntries(Object.entries(totals).map(([k, v]) => [k, Math.round(Number(v) * 0.88)]));
       const catalogRows = [
         ['active_runners', 'Active runners', 'runners', 'distinct', 'Running'], ['runs', 'Runs', 'runs', 'sum', 'Running'], ['distance_km', 'Distance', 'km', 'sum', 'Running'],
         ['moving_hours', 'Time moving', 'h', 'sum', 'Running'], ['loops_claimed', 'Loops that claimed land', 'loops', 'sum', 'Territory'], ['loops_rejected', 'Loops not counted', 'loops', 'sum', 'Territory'],
         ['land_cells', 'Land cells captured', 'cells', 'sum', 'Territory'], ['land_km2', 'Land captured', 'km²', 'sum', 'Territory'], ['signups', 'Sign-ups', 'runners', 'sum', 'Growth'],
-        ['onboarded', 'Finished onboarding', 'runners', 'sum', 'Growth'], ['posts', 'Posts', 'posts', 'sum', 'Community'], ['comments', 'Comments', 'comments', 'sum', 'Community'],
-        ['follows', 'New follows', 'follows', 'sum', 'Community'], ['club_joins', 'Club joins', 'joins', 'sum', 'Community'], ['reports', 'Reports', 'reports', 'sum', 'Trust & safety'],
+        ['onboarded', 'Finished onboarding', 'runners', 'sum', 'Growth'], ['posts', 'Posts', 'posts', 'sum', 'Social'], ['comments', 'Comments', 'comments', 'sum', 'Social'],
+        ['follows', 'New follows', 'follows', 'sum', 'Social'], ['club_joins', 'Group joins', 'joins', 'sum', 'Social'], ['reports', 'Reports', 'reports', 'sum', 'Trust & safety'],
         ['moderation_resolved', 'Moderation cases resolved', 'cases', 'sum', 'Trust & safety'], ['integrity_opened', 'Integrity cases opened', 'cases', 'sum', 'Trust & safety'],
         ['route_proposals', 'Route proposals', 'proposals', 'sum', 'Trust & safety'], ['support_opened', 'Support conversations', 'conversations', 'sum', 'Support'],
         ['support_solved', 'Support solved', 'conversations', 'sum', 'Support'], ['support_first_response_min', 'First response (median)', 'min', 'median', 'Support'],
@@ -223,7 +227,11 @@ export function extraFixture(fn: string): unknown {
         ['route_proposals_stretch', 'Proposals from part of a run', 'proposals', 'sum', 'Running tools'], ['route_proposals_a_to_b', 'Start-to-finish proposals', 'proposals', 'sum', 'Running tools'],
         ['route_review_hours_median', 'Route review time (median)', 'h', 'median', 'Running tools'], ['gear_added', 'Pairs of shoes added', 'pairs', 'sum', 'Running tools'],
         ['runs_with_gear', 'Runs with shoes', 'runs', 'sum', 'Running tools'], ['gear_reminders_sent', 'Shoe reminders sent', 'reminders', 'sum', 'Running tools'],
-        ...CHAT.map(([key, label, unit, agg]) => [key, label, unit, agg, 'Chat'])
+        ...CHAT.map(([key, label, unit, agg]) => [key, label, unit, agg, 'Chat']),
+        ['stories_posted', 'Stories posted', 'stories', 'sum', 'Stories'], ['story_views', 'Story views', 'views', 'sum', 'Stories'],
+        ['story_replies', 'Story replies', 'replies', 'sum', 'Stories'], ['stories_reported', 'Stories reported', 'reports', 'sum', 'Stories'],
+        ['groups_public', 'Public groups', 'groups', 'max', 'Groups'], ['groups_private', 'Private groups', 'groups', 'max', 'Groups'],
+        ['group_posts_waiting', 'Posts waiting for approval', 'posts', 'max', 'Groups']
       ].map(([key, label, unit, agg, group]) => ({ key, label, unit, agg, group }));
       return { time_zone: 'Asia/Karachi', from: days[0], to: days[n - 1], previous_from: day(2 * n - 1), previous_to: day(n), refreshed_at: ago(3), catalog: catalogRows, days, series, totals, previous };
     }

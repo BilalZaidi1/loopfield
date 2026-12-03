@@ -170,6 +170,20 @@ describe('chat text', () => {
     expect(inboxLine(item(null, 'group'), ME)).toBe('Say hello to the group');
   });
 
+  it('message requests wait under Requests; story replies say so in the list', () => {
+    const incoming = { ...item({ story_reply: true, body: '🔥' }), id: 'r1', request: 'incoming' as const, unread: 1 };
+    const outgoing = { ...item({ story_reply: true, sender_id: ME, body: 'Nice loop' }), id: 'r2', request: 'outgoing' as const };
+    const archivedRequest = { ...item({}), id: 'r3', request: 'incoming' as const, archived: true };
+    const { main, requests, requestsUnread, archived } = splitInbox([incoming, outgoing, archivedRequest]);
+    // A request you sent stays in your list; one waiting for you sits under Requests even if archived.
+    expect(main.map((c) => c.id)).toEqual(['r2']);
+    expect(requests.map((c) => c.id)).toEqual(['r1', 'r3']);
+    expect(requestsUnread).toBe(1);
+    expect(archived).toEqual([]);
+    expect(inboxLine(incoming, ME)).toBe('Replied to your story: 🔥');
+    expect(inboxLine(outgoing, ME)).toBe('You replied to their story: Nice loop');
+  });
+
   it('the chat list: Archived apart, options by kind, and the list right after an action', () => {
     const dm = { ...item({}), unread: 2, mentioned: true };
     const archivedDm = { ...item({}), id: 'c2', archived: true, unread: 1 };

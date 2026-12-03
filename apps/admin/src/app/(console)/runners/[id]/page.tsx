@@ -79,7 +79,7 @@ export default async function RunnerPage({ params }: { params: Promise<{ id: str
             ['Land cells', count(s.land_cells), `${count(s.movement_points)} movement points`],
             ['Time moving', hours(s.moving_ms), s.first_run_at ? `Since ${relativeTime(s.first_run_at)}` : 'No runs yet'],
             ['Followers', count(s.followers), `Follows ${count(s.following)}`],
-            ['Clubs and posts', `${count(s.clubs)} · ${count(s.posts)}`, 'Clubs · published posts'],
+            ['Groups and posts', `${count(s.clubs)} · ${count(s.posts)}`, 'Groups · published posts'],
             ['Reports', count(s.reports_against), `Against them · ${count(s.reports_filed)} filed`]
           ].map(([label, value, note]) => (
             <div key={label} className="rounded-lg bg-surface p-4 flex flex-col gap-1 h-full min-w-0">

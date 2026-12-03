@@ -133,11 +133,11 @@ Requested on 11 Nov in a 15-section brief, outside PRD v1.2. Traced as EN1–EN1
 
 **Shared runs (sections 4 and 9, "recommended" route privacy)**
 - **What a share shows.** The route minus its first and last 200 m (`share_route_trim_m`), minus any protected area (buffered 50 m), simplified; published no earlier than the 30-minute delay. Time and pace are shown, as requested, because they say how quickly the area was covered.
-- **Heart rate.** Average heart rate and energy can be added to an exported image only. They are read from the phone at export time and drawn into the image on the phone; they are never uploaded, stored on a post or sent to Supabase or PostHog. A post shows no health values.
+- **Heart rate.** Average heart rate goes into two kinds of picture only: an exported share image (with energy) and, since 3 Dec, a story picture when the runner switches it on for that story. It is read from the phone when the picture is made and drawn into it on the phone; it is never uploaded or stored as a value, never put on a post and never sent to Supabase or PostHog. A story picture that shows it is uploaded like any story picture and deleted when the story ends, unless a moderation case holds it. A post shows no health values.
 - **Links and QR codes.** A public run page (`/a/<token>`) shows exactly what the card shows and stops working the moment the runner turns the link off. Tokens are random and unguessable; pages are not searchable.
 - **Formats.** 9:16, 4:5 and 1:1 images at 1080 px wide, saved or handed to the system share sheet. Direct Instagram Stories needs a Meta app ID (manual step A12); video export is not built.
 
-**Communities and groups (sections 6–8)**
+**Communities and groups (sections 6–8)** (superseded on 3 Dec: there is one kind of group, see "Navigation, stories and groups")
 - **Two products.** A *group* is a private crew of at most 100 people (`group_max_members`), joined only by invitation, with a group chat that follows membership (members cannot add themselves; joins and leaves show in the chat, and new members see earlier messages). A *community* is public or members-only, with requests, admins, rules, announcements, a members' race and challenges.
 - **Roles.** Owner, admin (stored as `organizer`) and member. Only the owner changes admins. Admins approve requests, invite, remove members and moderate.
 - **Hand-over.** Ownership moves only when the chosen member accepts (offers expire after 7 days); the previous owner stays on as an admin. An owner with members cannot leave without handing over (section 8 step 1). If an owner disappears (account deleted or removed), the longest-serving admin takes over, otherwise the longest-serving member; with nobody left the club closes.
@@ -300,3 +300,31 @@ Asked on 3 Dec after the Stream-era DM (no messages, history not moved) still sh
 - **A deleted DM comes back with the next message**, showing only what came after, and back in the main list even if it had been archived.
 - **Archived stays archived** when new messages arrive (like WhatsApp's "keep chats archived"), but still counts in the badge and still notifies unless muted, so nothing is missed silently; the Archived row shows how many have new messages.
 - **Deleting also drops unsent text** for that chat on the phone, so a retry cannot bring the chat back for both runners.
+
+## Navigation, stories and groups (3 Dec)
+
+Decided by the owner in chat on 3 Dec (project doc *navigation-plan*; migration `20261203160000_navigation_stories_groups`; `docs/STORIES.md`).
+
+**Navigation**
+- **Five tabs: Home · Progress · Go · Map · Messages.** Go is the raised middle button (the old Record) and opens the recorder; its big button says *Start* instead of *GO!*. Messages takes Community's place, with the unread badge. Groups, Search (people only) and Notifications sit in Home's header with your picture. The route names stay (`record`, `inbox`, `/clubs`, `/club/…`, `/map`), so links, invitations and pushes keep working.
+- **Running cards move to Progress**, each opening its own page, in this order: This week, Your ground, Badges and rank, Leaderboard (All-time or Season), Movement points, Season history, Goals and trends; then the range chart, training, personal bests and Activity history. Running now stays on the Map.
+- **New runners start on Discover** while they follow nobody and belong to no group; their own choice wins after that. An empty Following offers Discover, Search and Groups.
+- **Map key.** The map's controls sit just above the In view panel on phones instead of being placed from the top; when the panel leaves no room (a 640 pt phone, or the panel expanded), Map key moves into the panel's header and the other controls step aside until the panel shrinks.
+
+**Stories**
+- **Posted by hand only**, never automatically: a photo with an optional run sticker and caption, for all followers or My list, chosen per story. They last `story_hours` (24) and you see who viewed them.
+- **Stories don't wait** for the publication delay: they go out once the server has checked the picture. Runs and land keep their delay; the sticker shows only land already published.
+- **My list holds followers only.** Pending follow requests don't count, and someone who stops following stays listed but sees nothing.
+- **A story-only mute** (`story_mutes`) beside the existing mute, so someone's stories can leave your row without muting them everywhere.
+- **Replies arrive in Messages.** When the DM rule would refuse the chat, the reply opens a message request: the replier can't send more until the author replies or accepts, and isn't told whether it was read. Replies are off only when the author takes no messages at all and there is no chat yet. Blocks always win.
+- **Retention.** Pictures are deleted when a story ends unless a case holds them (released 90 days after the case closes, as chat media); story rows are purged 30 days after they end.
+
+**Groups**
+- **One kind.** Communities are folded into groups: public or private, joined openly (public only), by request or by invitation, with no member limit (`group_max_members` stays for old builds and is hidden in the console). Converted communities keep their visibility, joining and posting rules; their new chat starts admins-only.
+- **Posting:** right away, admin approval or admins only. A post waiting for approval is seen only by its author and the group's admins; admins get at most one *Posts waiting* notice per group every three hours, and a declined post's author is told, with the reason if one is given.
+- **Chat:** every group has one; admins choose whether everyone writes or only admins. Changing it posts no note in the chat, because older app builds would show it as a blank line.
+- **Discover** adds posts made in public groups after the change, from groups in the runner's city or country, by authors who appear in Discover. Older group posts stay members-only, and a group that turns private takes its posts back to members only. People outside a public group can open and react to those posts.
+- **Words.** "Groups" everywhere people see it: app, tour, notifications, emails and the console.
+
+**Back office**
+- Story cases show the picture through a short-lived link signed with the moderator's own session; the queue can be filtered by what was reported. Settings gain the stories switch and limits; Analytics gains *Stories and groups* (stories posted, viewed, replied to and reported per day; public and private groups; posts waiting). PostHog events carry no values: `story_posted`, `story_viewed`, `story_replied`, `story_reported`, `group_post_decided`.

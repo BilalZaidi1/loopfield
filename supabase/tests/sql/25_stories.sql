@@ -2,7 +2,7 @@
 -- suspension, expiry, deletion), views and viewers, replies as DMs or message requests, reports, holds and
 -- moderation, switches and limits, the clean-ups, account erasure and the daily metrics.
 begin;
-select plan(101);
+select plan(103);
 
 insert into auth.users (id, email) values
   ('f1000000-0000-4000-8000-000000000001', 'asha@example.test'),
@@ -334,6 +334,14 @@ select ok(not ((select media_path from public.stories where id = (select s4 from
           'deleting an account deletes its pictures, except those held for a case');
 select is((select count(*)::int from public.stories where author_id = 'f1000000-0000-4000-8000-000000000001'), 0, 'and its stories');
 select is((select count(*)::int from public.story_list_members where owner_id = 'f1000000-0000-4000-8000-000000000001'), 0, 'and its list');
+
+-- What the SQL editor cannot read ---------------------------------------------------------------------------
+select is((select coalesce(string_agg(tbl, ', '), '') from unnest(array['public.stories', 'public.story_views', 'public.story_list_members',
+            'public.story_mutes', 'internal.story_held_media']) tbl
+            where has_table_privilege('loopfield_sql_reader', tbl, 'select')), '', 'the SQL editor role cannot read stories, views, lists, mutes or held pictures');
+select is((select count(*)::int from information_schema.view_table_usage where view_schema = 'ops_sql'
+            and table_name in ('stories', 'story_views', 'story_list_members', 'story_mutes', 'story_held_media')), 0,
+          'and no curated view is built on them');
 
 select * from finish();
 rollback;
