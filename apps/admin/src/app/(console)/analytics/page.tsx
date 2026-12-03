@@ -10,6 +10,7 @@ import { Banner, BannerAction, buttonClass, Card, cx, inputClass, PageHeader, Se
 import { Icon } from '@/components/icons';
 import { bandSpans } from '@/lib/widgets';
 import { RUNNING_TOOLS_DASHBOARD_URL } from '@/lib/running';
+import { CHAT_DASHBOARD_URL } from '@/lib/chat';
 
 export const metadata: Metadata = { title: 'Analytics' };
 
@@ -138,6 +139,22 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         {(['posts', 'comments', 'follows', 'club_joins'] as const).map((k) => <Chart key={k} title={label(k)} compact total={m?.totals[k]}>{cols(k, 150)}</Chart>)}
       </Group>
 
+      <Group title="Chat" id="chat"
+        action={CHAT_DASHBOARD_URL
+          ? <a href={CHAT_DASHBOARD_URL} target="_blank" rel="noreferrer" className={buttonClass('secondary', 'sm')}>PostHog dashboard <Icon name="arrow-right" size={14} /></a>
+          : <span className="type-caption text-muted">PostHog dashboard not linked yet</span>}>
+        <p className="col-span-12 type-caption text-muted -mt-1">
+          Counts only. What runners write, who writes to whom, and their photos, videos and voice notes never reach these figures; a reported message is seen only on its moderation case.
+        </p>
+        <Chart title={label('chat_messages')} note={m ? groupNote(m.totals.chat_group_messages, m.totals.chat_messages) : 'Messages sent in DMs and group chats'}>{cols('chat_messages')}</Chart>
+        <Chart title={label('chat_senders')} note="Runners who sent at least one message each day. The total counts each runner once.">{line('chat_senders')}</Chart>
+        <Chart title={label('chat_media_mb')} note={m ? mediaNote(m.totals.chat_photos, m.totals.chat_videos, m.totals.chat_voice_notes) : 'Megabytes of photos, videos and voice notes sent, as stored'}>{line('chat_media_mb')}</Chart>
+        <Chart title={label('chat_messages_reported')} note={m ? reportNote(m.totals.chat_messages_reported, m.totals.chat_messages) : 'Reports of messages, sent to the moderation queue'}>{cols('chat_messages_reported')}</Chart>
+        {(['chat_dms_started', 'chat_group_messages', 'chat_reactions', 'chat_photos', 'chat_videos', 'chat_voice_notes', 'chat_media_rejected', 'chat_messages_removed'] as const).map((k, i, all) => (
+          <Chart key={k} title={label(k)} compact span={bandSpans(all.length, 4, 2)[i]} total={m?.totals[k]}>{cols(k, 150)}</Chart>
+        ))}
+      </Group>
+
       <Group title="Running tools" id="running-tools"
         action={RUNNING_TOOLS_DASHBOARD_URL
           ? <a href={RUNNING_TOOLS_DASHBOARD_URL} target="_blank" rel="noreferrer" className={buttonClass('secondary', 'sm')}>PostHog dashboard <Icon name="arrow-right" size={14} /></a>
@@ -225,6 +242,25 @@ function Group({ title, children, id, action }: { title: string; children: React
 function openedNote(opened: number | null | undefined, started: number | null | undefined): string {
   if (!started) return 'Live links made for one run or as a standing link';
   return `${num(opened ?? 0)} of ${num(started)} opened at least once (${Math.round((100 * (opened ?? 0)) / started)}%)`;
+}
+
+/** "38% in group chats". */
+function groupNote(group: number | null | undefined, all: number | null | undefined): string {
+  if (!all) return 'No messages in this period';
+  return `Messages sent in DMs and group chats · ${Math.round((100 * (group ?? 0)) / all)}% in group chats`;
+}
+
+/** "Megabytes as stored · 120 photos, 8 videos and 31 voice notes in this period". */
+function mediaNote(photos: number | null | undefined, videos: number | null | undefined, voice: number | null | undefined): string {
+  const n = (v: number | null | undefined, one: string, many: string) => `${num(v ?? 0)} ${v === 1 ? one : many}`;
+  return `Megabytes as stored · ${n(photos, 'photo', 'photos')}, ${n(videos, 'video', 'videos')} and ${n(voice, 'voice note', 'voice notes')} in this period`;
+}
+
+/** "1.2 per 1,000 messages". */
+function reportNote(reported: number | null | undefined, messages: number | null | undefined): string {
+  if (!messages) return 'Reports of messages, sent to the moderation queue';
+  const rate = (1000 * (reported ?? 0)) / messages;
+  return `${rate >= 10 ? Math.round(rate) : Math.round(rate * 10) / 10} per 1,000 messages sent, sent to the moderation queue`;
 }
 
 function shareNote(part: number | null | undefined, whole: number | null | undefined, what: string): string {

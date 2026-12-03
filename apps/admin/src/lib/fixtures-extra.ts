@@ -29,6 +29,13 @@ const PERMS: [string, string, string, string][] = [
 const ALL = PERMS.map((p) => p[0]);
 const RUNNING_TOOLS = ['planned_routes_created', 'route_snap_requests', 'live_links_started', 'live_links_opened', 'running_now_peak', 'friends_live_runs',
   'route_proposals_stretch', 'route_proposals_a_to_b', 'route_review_hours_median', 'gear_added', 'runs_with_gear', 'gear_reminders_sent'];
+const CHAT: [string, string, string, string][] = [
+  ['chat_messages', 'Messages sent', 'messages', 'sum'], ['chat_senders', 'Runners who sent a message', 'runners', 'distinct'],
+  ['chat_group_messages', 'Messages in group chats', 'messages', 'sum'], ['chat_dms_started', 'DMs started', 'chats', 'sum'],
+  ['chat_photos', 'Photos sent', 'photos', 'sum'], ['chat_videos', 'Videos sent', 'videos', 'sum'], ['chat_voice_notes', 'Voice notes sent', 'notes', 'sum'],
+  ['chat_media_mb', 'Media sent', 'MB', 'sum'], ['chat_media_rejected', 'Media turned away', 'files', 'sum'], ['chat_reactions', 'Reactions', 'reactions', 'sum'],
+  ['chat_messages_reported', 'Messages reported', 'reports', 'sum'], ['chat_messages_removed', 'Messages removed by moderators', 'messages', 'sum']
+];
 
 const RULES: [string, string, string, string, string, number, number, number, number, string][] = [
   ['territory', 'minLoopLengthMeters', 'Minimum loop length', 'Shortest run that can claim land.', 'm', 1000, 200, 10000, 50, 'Loop'],
@@ -134,6 +141,8 @@ export function extraFixture(fn: string): unknown {
         roles: [],
         staff_actions: [{ id: 301, action: 'user_signed_out', object_type: 'profile', created_at: ago(60 * 24), reason: 'Reported a lost phone', actor: 'ayesha.k' }],
         sharing: { live_links: 1, friends_sharing: true, live_links_enabled: true, friends_live_enabled: true },
+        chat: { enabled: true, media_enabled: true, voice_enabled: true, messages_from: 'mutual', read_receipts: true, typing: false,
+          dms: 6, groups: 2, messages_24h: 14, messages_7d: 96, media_30d: 11, messages_reported: 1, messages_removed: 0, blocked_by: 0 },
         can_manage: true,
         is_self: false
       };
@@ -156,7 +165,8 @@ export function extraFixture(fn: string): unknown {
       return {
         ticket: { id: 't2', user_id: 'c2', category: 'competition', subject: 'Loop not counted near the flyover', status: 'open', priority: 'normal', assigned_to: null, app_version: '1.4.0', platform: 'ios', device: 'Apple iPhone 15 OS 19.1', context: {}, created_at: ago(60 * 5), last_message_at: ago(42), first_response_at: ago(60 * 4), solved_at: null },
         runner: { id: 'c2', handle: 'trailhawk', display_name: 'Hamza Ali', status: 'active', joined_at: ago(60 * 24 * 35), avatar_kind: 'style', runs: 88, last_run_at: ago(2), tickets: 2,
-          sharing: { live_links: 2, friends_sharing: true, live_links_enabled: true, friends_live_enabled: true } },
+          sharing: { live_links: 2, friends_sharing: true, live_links_enabled: true, friends_live_enabled: true },
+          chat: { enabled: true, media_enabled: false, voice_enabled: true, messages_from: 'followers', read_receipts: false, typing: true } },
         assignee: null,
         messages: [
           { id: 'm1', from: 'runner', body: 'I ran the Sea View loop this morning but it says "not counted". The tunnel under the flyover has no GPS, is that why?', internal: false, at: ago(60 * 5), author: null },
@@ -183,13 +193,19 @@ export function extraFixture(fn: string): unknown {
         planned_routes_created: wave(n, 34, 10, 2), route_snap_requests: wave(n, 1300, 300, 3), live_links_started: wave(n, 46, 12, 4),
         live_links_opened: wave(n, 31, 9, 4), running_now_peak: wave(n, 52, 14, 5), friends_live_runs: wave(n, 70, 18, 6),
         route_proposals_stretch: wave(n, 2, 1, 7), route_proposals_a_to_b: wave(n, 1, 1, 8), route_review_hours_median: wave(n, 22, 9, 9),
-        gear_added: wave(n, 9, 4, 1), runs_with_gear: runs.map((r) => Math.round(r * 0.34)), gear_reminders_sent: wave(n, 3, 2, 2)
+        gear_added: wave(n, 9, 4, 1), runs_with_gear: runs.map((r) => Math.round(r * 0.34)), gear_reminders_sent: wave(n, 3, 2, 2),
+        // Chat: in house since 2 Dec, so only the last two days have figures.
+        chat_messages: wave(n, 1800, 400, 1), chat_senders: wave(n, 240, 50, 2), chat_dms_started: wave(n, 60, 18, 3), chat_photos: wave(n, 160, 40, 4),
+        chat_videos: wave(n, 14, 5, 5), chat_voice_notes: wave(n, 55, 15, 6), chat_media_mb: wave(n, 420, 90, 7), chat_media_rejected: wave(n, 2, 1, 8),
+        chat_reactions: wave(n, 640, 120, 9), chat_messages_reported: wave(n, 3, 2, 1), chat_messages_removed: wave(n, 1, 1, 2)
       };
+      series.chat_group_messages = series.chat_messages!.map((v) => Math.round(v * 0.35));
       for (const k of RUNNING_TOOLS) series[k] = series[k]!.map((v, i) => (i < n - 8 ? 0 : v));
+      for (const [k] of CHAT) series[k] = series[k]!.map((v, i) => (i < n - 2 ? 0 : v));
       const sum = (a: number[]) => a.reduce((s, v) => s + v, 0);
       const average = (a: number[]) => { const d = a.filter((v) => v > 0); return d.length ? sum(d) / d.length : 0; };
       const totals = Object.fromEntries(Object.entries(series).map(([k, v]) => [k,
-        k === 'support_first_response_min' || k === 'route_review_hours_median' ? average(v) : k === 'running_now_peak' ? Math.max(...v) : k === 'active_runners' ? 1840 : sum(v)]));
+        k === 'support_first_response_min' || k === 'route_review_hours_median' ? average(v) : k === 'running_now_peak' ? Math.max(...v) : k === 'active_runners' ? 1840 : k === 'chat_senders' ? 410 : sum(v)]));
       const previous = Object.fromEntries(Object.entries(totals).map(([k, v]) => [k, Math.round(Number(v) * 0.88)]));
       const catalogRows = [
         ['active_runners', 'Active runners', 'runners', 'distinct', 'Running'], ['runs', 'Runs', 'runs', 'sum', 'Running'], ['distance_km', 'Distance', 'km', 'sum', 'Running'],
@@ -206,7 +222,8 @@ export function extraFixture(fn: string): unknown {
         ['running_now_peak', 'Most runners out at once', 'runners', 'max', 'Running tools'], ['friends_live_runs', 'Runs shared live with friends', 'runs', 'sum', 'Running tools'],
         ['route_proposals_stretch', 'Proposals from part of a run', 'proposals', 'sum', 'Running tools'], ['route_proposals_a_to_b', 'Start-to-finish proposals', 'proposals', 'sum', 'Running tools'],
         ['route_review_hours_median', 'Route review time (median)', 'h', 'median', 'Running tools'], ['gear_added', 'Pairs of shoes added', 'pairs', 'sum', 'Running tools'],
-        ['runs_with_gear', 'Runs with shoes', 'runs', 'sum', 'Running tools'], ['gear_reminders_sent', 'Shoe reminders sent', 'reminders', 'sum', 'Running tools']
+        ['runs_with_gear', 'Runs with shoes', 'runs', 'sum', 'Running tools'], ['gear_reminders_sent', 'Shoe reminders sent', 'reminders', 'sum', 'Running tools'],
+        ...CHAT.map(([key, label, unit, agg]) => [key, label, unit, agg, 'Chat'])
       ].map(([key, label, unit, agg, group]) => ({ key, label, unit, agg, group }));
       return { time_zone: 'Asia/Karachi', from: days[0], to: days[n - 1], previous_from: day(2 * n - 1), previous_to: day(n), refreshed_at: ago(3), catalog: catalogRows, days, series, totals, previous };
     }
