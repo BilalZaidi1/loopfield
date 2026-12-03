@@ -182,7 +182,7 @@ async function render(
       return clubOwnershipEmail(o.app, { clubName: c.name, kind: c.kind, from: await person(str(data.actor_id)), links: o.links(`/club/${objectId}`) });
     }
     case 'club_closed':
-      return clubClosedEmail(o.app, { clubName: str(data.club_name) ?? 'A community', kind: kindOf(data.kind), links: o.links('/clubs') });
+      return clubClosedEmail(o.app, { clubName: str(data.club_name) ?? 'A group', kind: kindOf(data.kind), links: o.links('/clubs') });
     case 'event_registered':
     case 'event_reminder': {
       const eventId = str(data.event_id) ?? objectId;

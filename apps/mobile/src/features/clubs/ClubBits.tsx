@@ -6,7 +6,7 @@ import { Badge, Card, Txt } from '@/components/ui';
 import { Icon } from '@/components/icons';
 import { useSignedUrl } from '@/features/social/media';
 import { radius, spacing, useTheme, type BlockTone } from '@/theme/tokens';
-import { kindLabel, roleLabel, type ClubArtwork, type ClubTone, type MyClub } from './api';
+import { roleLabel, type ClubArtwork, type ClubTone, type MyClub } from './api';
 
 const TONES: BlockTone[] = ['violet', 'blue', 'green', 'orange'];
 
@@ -19,7 +19,7 @@ export const CLUB_TONES: { id: ClubTone; label: string }[] = [
   { id: 'ink', label: 'Ink' }
 ];
 
-/** A community's or group's colour: the one its owner chose, otherwise a stable one derived from its id. */
+/** A group's colour: the one its owner chose, otherwise a stable one derived from its id. */
 export function clubTone(club: { id: string; tone?: ClubTone | null }): BlockTone {
   if (club.tone) return club.tone;
   let h = 0;
@@ -166,11 +166,11 @@ export function ClubHeaderArt({ club, width, height, ring, logoSize = 72, previe
   );
 }
 
-/** Colour-block card for one of your communities or groups. */
+/** Colour-block card for one of your groups. */
 export function ClubCard({ club, width }: { club: MyClub; width?: number }) {
   const tone = clubTone(club);
   return (
-    <Card tone={tone} onPress={() => router.push({ pathname: '/club/[id]', params: { id: club.id } })} accessibilityLabel={`${club.name}, ${kindLabel(club.kind)}, ${club.member_count} members`} style={{ width, minHeight: 168, justifyContent: 'space-between' }}>
+    <Card tone={tone} onPress={() => router.push({ pathname: '/club/[id]', params: { id: club.id } })} accessibilityLabel={`${club.name}, ${club.visibility === 'private' ? 'private' : 'public'} group, ${club.member_count} members`} style={{ width, minHeight: 168, justifyContent: 'space-between' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <ClubLogo club={club} size={44} inverted />
         {club.role !== 'member' ? <Badge label={roleLabel(club.role)} /> : null}
@@ -178,8 +178,8 @@ export function ClubCard({ club, width }: { club: MyClub; width?: number }) {
       <View style={{ gap: spacing.xs }}>
         <Txt variant="headline" numberOfLines={2}>{club.name}</Txt>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-          <Icon name={club.kind === 'group' ? 'chat' : 'clubs'} color={tone === 'orange' || tone === 'green' ? '#121318' : '#FFFFFF'} size={16} />
-          <Txt variant="label" color="textMuted">{`${club.member_count} members · ${kindLabel(club.kind)}`}</Txt>
+          <Icon name={club.visibility === 'private' ? 'lock' : 'clubs'} color={tone === 'orange' || tone === 'green' ? '#121318' : '#FFFFFF'} size={16} />
+          <Txt variant="label" color="textMuted">{`${club.member_count} members · ${club.visibility === 'private' ? 'Private' : 'Public'}`}</Txt>
         </View>
       </View>
     </Card>

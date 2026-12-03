@@ -36,7 +36,7 @@ describe('notification centre', () => {
     expect(contested.body).toMatch(/^3 runners have taken cells from you this week/);
   });
 
-  it('names the community, the season result and the friend', () => {
+  it('names the group, the season result and the friend', () => {
     expect(presentNotification(n('club_member_joined', { category: 'club', actor: { display_name: 'Sana' }, data: { club_name: 'Harbour Striders', kind: 'community' } }), 'metric').title)
       .toBe('Sana joined Harbour Striders');
     expect(presentNotification(n('season_finished', { data: { name: 'Karachi race', season: 3, rank: 2, runners: 41, area_m2: 25_000 } }), 'metric').body)

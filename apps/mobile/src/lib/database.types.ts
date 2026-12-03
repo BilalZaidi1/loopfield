@@ -477,6 +477,7 @@ export type Database = {
           reply_to_id: string | null
           sender_id: string | null
           seq: number
+          story_id: string | null
           system_event: Json | null
           thread_root_id: string | null
           version: number
@@ -498,6 +499,7 @@ export type Database = {
           reply_to_id?: string | null
           sender_id?: string | null
           seq: number
+          story_id?: string | null
           system_event?: Json | null
           thread_root_id?: string | null
           version: number
@@ -518,6 +520,7 @@ export type Database = {
           reply_to_id?: string | null
           sender_id?: string | null
           seq?: number
+          story_id?: string | null
           system_event?: Json | null
           thread_root_id?: string | null
           version?: number
@@ -701,6 +704,7 @@ export type Database = {
         Row: {
           artwork: string | null
           avatar_path: string | null
+          chat_policy: string
           city_label: string | null
           country_code: string | null
           cover_path: string | null
@@ -725,6 +729,7 @@ export type Database = {
         Insert: {
           artwork?: string | null
           avatar_path?: string | null
+          chat_policy?: string
           city_label?: string | null
           country_code?: string | null
           cover_path?: string | null
@@ -748,6 +753,7 @@ export type Database = {
         Update: {
           artwork?: string | null
           avatar_path?: string | null
+          chat_policy?: string
           city_label?: string | null
           country_code?: string | null
           cover_path?: string | null
@@ -1037,6 +1043,7 @@ export type Database = {
           last_version: number
           member_a: string | null
           member_b: string | null
+          request_from: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -1054,6 +1061,7 @@ export type Database = {
           last_version?: number
           member_a?: string | null
           member_b?: string | null
+          request_from?: string | null
           updated_at?: string
         }
         Update: {
@@ -1070,6 +1078,7 @@ export type Database = {
           last_version?: number
           member_a?: string | null
           member_b?: string | null
+          request_from?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -1097,6 +1106,13 @@ export type Database = {
           {
             foreignKeyName: "conversations_member_b_fkey"
             columns: ["member_b"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_request_from_fkey"
+            columns: ["request_from"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -2286,6 +2302,7 @@ export type Database = {
           edited_at: string | null
           id: string
           is_announcement: boolean
+          needs_approval: boolean
           publish_after: string
           published_at: string | null
           removed_reason: string | null
@@ -2295,6 +2312,7 @@ export type Database = {
           shared_summary: Json | null
           status: string
           updated_at: string
+          visible_outside: boolean
         }
         ComputedFields: never
         Insert: {
@@ -2308,6 +2326,7 @@ export type Database = {
           edited_at?: string | null
           id?: string
           is_announcement?: boolean
+          needs_approval?: boolean
           publish_after?: string
           published_at?: string | null
           removed_reason?: string | null
@@ -2317,6 +2336,7 @@ export type Database = {
           shared_summary?: Json | null
           status?: string
           updated_at?: string
+          visible_outside?: boolean
         }
         Update: {
           activity_id?: string | null
@@ -2329,6 +2349,7 @@ export type Database = {
           edited_at?: string | null
           id?: string
           is_announcement?: boolean
+          needs_approval?: boolean
           publish_after?: string
           published_at?: string | null
           removed_reason?: string | null
@@ -2338,6 +2359,7 @@ export type Database = {
           shared_summary?: Json | null
           status?: string
           updated_at?: string
+          visible_outside?: boolean
         }
         Relationships: [
           {
@@ -2973,6 +2995,188 @@ export type Database = {
           },
         ]
       }
+      stories: {
+        Row: {
+          activity_id: string | null
+          audience: string
+          author_id: string
+          caption: string | null
+          created_at: string
+          expires_at: string
+          has_heart_rate: boolean
+          height: number | null
+          held_case_id: string | null
+          id: string
+          media_path: string
+          published_at: string | null
+          status: string
+          uploaded_at: string | null
+          view_count: number
+          width: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          activity_id?: string | null
+          audience: string
+          author_id: string
+          caption?: string | null
+          created_at?: string
+          expires_at: string
+          has_heart_rate?: boolean
+          height?: number | null
+          held_case_id?: string | null
+          id?: string
+          media_path: string
+          published_at?: string | null
+          status?: string
+          uploaded_at?: string | null
+          view_count?: number
+          width?: number | null
+        }
+        Update: {
+          activity_id?: string | null
+          audience?: string
+          author_id?: string
+          caption?: string | null
+          created_at?: string
+          expires_at?: string
+          has_heart_rate?: boolean
+          height?: number | null
+          held_case_id?: string | null
+          id?: string
+          media_path?: string
+          published_at?: string | null
+          status?: string
+          uploaded_at?: string | null
+          view_count?: number
+          width?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stories_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "activities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stories_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stories_held_case_id_fkey"
+            columns: ["held_case_id"]
+            isOneToOne: false
+            referencedRelation: "moderation_cases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      story_list_members: {
+        Row: {
+          created_at: string
+          member_id: string
+          owner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          member_id: string
+          owner_id: string
+        }
+        Update: {
+          created_at?: string
+          member_id?: string
+          owner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "story_list_members_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "story_list_members_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      story_mutes: {
+        Row: {
+          created_at: string
+          muted_id: string
+          muter_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          muted_id: string
+          muter_id: string
+        }
+        Update: {
+          created_at?: string
+          muted_id?: string
+          muter_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "story_mutes_muted_id_fkey"
+            columns: ["muted_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "story_mutes_muter_id_fkey"
+            columns: ["muter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      story_views: {
+        Row: {
+          story_id: string
+          viewed_at: string
+          viewer_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          story_id: string
+          viewed_at?: string
+          viewer_id: string
+        }
+        Update: {
+          story_id?: string
+          viewed_at?: string
+          viewer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "story_views_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "story_views_viewer_id_fkey"
+            columns: ["viewer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       support_messages: {
         Row: {
           author_id: string | null
@@ -3260,6 +3464,10 @@ export type Database = {
         Returns: undefined
       }
       cancel_event: { Args: { p_event: string }; Returns: undefined }
+      chat_accept_request: {
+        Args: { p_conversation: string }
+        Returns: undefined
+      }
       chat_clear: { Args: { p_conversation: string }; Returns: number }
       chat_conversation: { Args: { p_conversation: string }; Returns: Json }
       chat_delete: { Args: { p_message: string }; Returns: Json }
@@ -3353,6 +3561,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      club_pending_posts: { Args: { p_club: string }; Returns: Json[] }
       club_remove_post: {
         Args: { p_club: string; p_post: string; p_reason: string }
         Returns: undefined
@@ -3380,6 +3589,7 @@ export type Database = {
       }
       create_club: {
         Args: {
+          p_chat_policy?: string
           p_city_label?: string
           p_description?: string
           p_district?: string
@@ -3429,6 +3639,10 @@ export type Database = {
           status: string
           timezone: string
         }[]
+      }
+      decide_club_post: {
+        Args: { p_approve: boolean; p_post: string; p_reason?: string }
+        Returns: undefined
       }
       decide_join_request: {
         Args: { p_approve: boolean; p_club: string; p_user: string }
@@ -4257,6 +4471,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_club_chat_policy: {
+        Args: { p_club: string; p_policy: string }
+        Returns: undefined
+      }
       set_club_role: {
         Args: { p_club: string; p_role: string; p_user: string }
         Returns: undefined
@@ -4312,6 +4530,71 @@ export type Database = {
           path_geojson: Json
           start_bearing: number
           status: string
+        }[]
+      }
+      stories_of: { Args: { p_author: string }; Returns: Json }
+      stories_row: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          author_id: string
+          avatar_path: string
+          display_name: string
+          handle: string
+          is_me: boolean
+          newest_at: string
+          story_count: number
+          unseen_count: number
+        }[]
+      }
+      story_delete: { Args: { p_story: string }; Returns: undefined }
+      story_list: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          added_at: string
+          avatar_path: string
+          display_name: string
+          follows_me: boolean
+          handle: string
+          user_id: string
+        }[]
+      }
+      story_list_set: {
+        Args: { p_on: boolean; p_user: string }
+        Returns: undefined
+      }
+      story_mute_set: {
+        Args: { p_muted: boolean; p_user: string }
+        Returns: undefined
+      }
+      story_prepare_upload: {
+        Args: {
+          p_activity_id?: string
+          p_audience: string
+          p_caption?: string
+          p_has_heart_rate?: boolean
+          p_height?: number
+          p_width?: number
+        }
+        Returns: Json
+      }
+      story_publish: { Args: { p_story: string }; Returns: Json }
+      story_reply: {
+        Args: { p_body: string; p_client_id: string; p_story: string }
+        Returns: Json
+      }
+      story_report: {
+        Args: { p_category: string; p_details?: string; p_story: string }
+        Returns: string
+      }
+      story_view: { Args: { p_story: string }; Returns: undefined }
+      story_viewers: {
+        Args: { p_story: string }
+        Returns: {
+          avatar_path: string
+          display_name: string
+          handle: string
+          user_id: string
+          viewed_at: string
         }[]
       }
       submit_appeal: {

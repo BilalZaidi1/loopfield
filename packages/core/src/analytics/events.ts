@@ -120,6 +120,12 @@ export const EVENT_SCHEMA = {
     visibility: oneOf('public', 'private')
   },
   feed_viewed: { feed: oneOf('following', 'discover', 'club'), page: smallInt },
+  // Stories: never the picture, the caption, a heart-rate value or who viewed or replied.
+  story_posted: { with_run: bool, with_heart_rate: bool, audience: oneOf('followers', 'list') },
+  story_viewed: { own: bool },
+  story_replied: { kind: oneOf('text', 'emoji'), request: bool },
+  story_reported: {},
+  group_post_decided: { decision: oneOf('approved', 'declined') },
   health_viewed: { screen: oneOf('dashboard', 'metric_detail', 'zones', 'connections', 'goals'), session_count: smallInt },
   health_sync_status: { connector: oneOf('healthkit', 'health_connect'), result: oneOf('ok', 'partial', 'no_data', 'unavailable', 'error'), failure_category: oneOf('none', 'permission', 'platform_unavailable', 'timeout', 'unknown') },
   notification_opened: { category: oneOf('social', 'message', 'club', 'competitive', 'system') },

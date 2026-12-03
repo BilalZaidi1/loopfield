@@ -23,7 +23,7 @@ import { useFeature } from '@/lib/appConfig';
 import { shoesSubtitle, useMyGear } from '@/features/gear/api';
 import { spacing, usePalette } from '@/theme/tokens';
 
-/** S35 My profile — identity, followers/following, own posts, land and titles, clubs, season history and settings. */
+/** S35 My profile — identity, followers/following, own posts, land and titles, groups, season history and settings. */
 export default function MyProfile() {
   const p = usePalette();
   const { gutter, contentMax } = useLayout();
@@ -76,7 +76,7 @@ export default function MyProfile() {
         <View style={{ width: 1, backgroundColor: p.border }} />
         <Pressable style={styles.count} onPress={() => router.push('/clubs')} accessibilityRole="button" accessibilityLabel={`${activeClubs.length} clubs`}>
           <Txt variant="metric" style={{ fontSize: 26, lineHeight: 30 }}>{String(activeClubs.length)}</Txt>
-          <Txt variant="caption">Clubs</Txt>
+          <Txt variant="caption">Groups</Txt>
         </Pressable>
       </Card>
       <Section title="Achievements" icon="medal" onSeeAll={() => router.push('/achievements')} seeAllLabel="Challenges">
@@ -127,7 +127,7 @@ export default function MyProfile() {
           </ListGroup>
         ) : <Txt color="textMuted">You hold no route titles right now.</Txt>}
       </Section>
-      <Section title="Clubs and communities" icon="clubs">
+      <Section title="Groups" icon="clubs">
         {activeClubs.length ? (
           <ListGroup>
             {activeClubs.map((c) => <Row key={c.id} leading={<ClubLogo club={c} size={40} />} title={c.name} subtitle={`${kindLabel(c.kind)} · ${c.role !== 'member' ? roleLabel(c.role) : `${c.member_count} members`}`} onPress={() => router.push({ pathname: '/club/[id]', params: { id: c.id } })} />)}

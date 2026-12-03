@@ -55,7 +55,8 @@ export const exportData: JobHandler = async (payload, ctx) => {
     generated_at: new Date().toISOString(),
     notes: [
       'Imported health data is stored only on your phone and is not part of this export.',
-      'Chat: the messages you sent are included (text and times). Photos, videos and voice notes are listed, not attached. Messages from other people are not included.'
+      'Chat: the messages you sent are included (text and times). Photos, videos and voice notes are listed, not attached. Messages from other people are not included.',
+      'Stories: the stories still kept (up to 30 days after they end) are listed with their times and captions. Pictures are not attached, and heart rate is never stored.'
     ],
     profile: (await ctx.sql`select id, handle, display_name, bio, city_label, visibility, discoverable, created_at from public.profiles where id = ${userId}`)[0],
     settings: (await ctx.sql`select * from public.user_settings where user_id = ${userId}`)[0],
@@ -90,6 +91,13 @@ export const exportData: JobHandler = async (payload, ctx) => {
         from public.chat_messages m join public.conversations c on c.id = m.conversation_id
        where m.sender_id = ${userId} and m.deleted_at is null and m.kind = 'user' order by m.created_at`,
     chat_reactions: await ctx.sql`select message_id, emoji, created_at from public.chat_reactions where user_id = ${userId} order by created_at`,
+    // Stories: times, audience and caption; the picture only as a yes (pictures are deleted when stories end).
+    stories: await ctx.sql`
+      select id, audience, caption, status, activity_id is not null as with_run, coalesce(published_at, created_at) as posted_at, expires_at, view_count,
+             status in ('processing', 'published') as has_picture
+        from public.stories where author_id = ${userId} and uploaded_at is not null order by created_at`,
+    story_list: await ctx.sql`select member_id, created_at from public.story_list_members where owner_id = ${userId} order by created_at`,
+    story_mutes: await ctx.sql`select muted_id, created_at from public.story_mutes where muter_id = ${userId} order by created_at`,
     reports: await ctx.sql`select object_type, category, status, created_at from public.reports where reporter_id = ${userId}`,
     appeals: await ctx.sql`select object_type, status, response, created_at from public.appeals where user_id = ${userId}`,
     entitlements: await ctx.sql`select entitlement, status, product_id, store, expires_at from public.entitlements where user_id = ${userId}`
@@ -100,8 +108,8 @@ export const exportData: JobHandler = async (payload, ctx) => {
   await ctx.sql`select internal.notify(${userId}::uuid, 'system', 'export_ready', null, 'data_export', ${exportId}, '{}'::jsonb, ${'export:' + exportId})`;
 };
 
-type Step = 'results' | 'courses' | 'social' | 'chat' | 'billing' | 'storage' | 'auth';
-const STEPS: Step[] = ['results', 'courses', 'social', 'chat', 'billing', 'storage', 'auth'];
+type Step = 'results' | 'courses' | 'social' | 'chat' | 'stories' | 'billing' | 'storage' | 'auth';
+const STEPS: Step[] = ['results', 'courses', 'social', 'chat', 'stories', 'billing', 'storage', 'auth'];
 
 /**
  * Account deletion (FR23): checkpointed, idempotent steps so a retried job continues where it stopped.
@@ -154,6 +162,13 @@ export const deleteAccount: JobHandler = async (payload, ctx) => {
         const [row] = await ctx.sql`select internal.chat_erase_user(${userId}::uuid) as paths`;
         const paths = (row?.paths ?? []) as string[];
         if (paths.length) await ctx.blobs.remove(BUCKETS.chatMedia, paths);
+        break;
+      }
+      case 'stories': {
+        // Stories, their views, the runner's list and mutes go; pictures held for a moderation case stay.
+        const [row] = await ctx.sql`select internal.story_erase_user(${userId}::uuid) as paths`;
+        const paths = (row?.paths ?? []) as string[];
+        if (paths.length) await ctx.blobs.remove(BUCKETS.storyMedia, paths);
         break;
       }
       case 'billing':

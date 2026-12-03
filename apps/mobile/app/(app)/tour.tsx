@@ -11,7 +11,7 @@ import { fmtRuleDistance } from '@/lib/format';
 import { useLayout } from '@/theme/layout';
 import { radius, spacing, usePalette } from '@/theme/tokens';
 
-/** First-run walkthrough of the whole app: how land, rivals, titles, progress and clubs fit together. */
+/** First-run walkthrough of the whole app: how land, rivals, titles, progress and groups fit together. */
 const SLIDES: { title: string; body: string; art: (h: number) => ReactNode }[] = [
   {
     title: 'Run a loop, claim the ground',
@@ -35,7 +35,7 @@ const SLIDES: { title: string; body: string; art: (h: number) => ReactNode }[] =
   },
   {
     title: 'Run with your people',
-    body: 'Follow runners, join clubs, chat and share runs with exactly the audience you choose. Start from the Clubs tab or Discover.',
+    body: 'Follow runners, join groups, post stories, chat and share runs with exactly the audience you choose. Find people and groups from the top of Home.',
     art: (h) => <CommunityArt height={h} />
   }
 ];

@@ -126,7 +126,7 @@ function Widget({ w, env }: { w: WidgetDef; env: Env }) {
       const c = env.support?.counts;
       return <Tile icon="chat" label={w.label} value={count(c?.open ?? 0)} note={c ? `${c.unassigned} unassigned · ${c.urgent} urgent` : 'Not available'} href="/support" />;
     }
-    if (w.id === 'kpi_runners') return <Tile icon="users" label={w.label} value={count(o.totals.runners)} note={`${count(o.totals.suspended)} suspended · ${count(o.totals.clubs)} clubs`} href="/runners" />;
+    if (w.id === 'kpi_runners') return <Tile icon="users" label={w.label} value={count(o.totals.runners)} note={`${count(o.totals.suspended)} suspended · ${count(o.totals.clubs)} groups`} href="/runners" />;
     if (RUNNING_TILES.has(w.id)) return <RunningTile w={w} env={env} />;
     if (!m) return <Tile icon={KPI_ICON[w.id] ?? 'pulse'} label={w.label} value="–" note={<NotLoadedNote error={env.metricsError} />} href={analyticsHref(w.metric)} />;
     const s = m.series[w.metric!] ?? [];

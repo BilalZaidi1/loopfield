@@ -14,19 +14,25 @@ export function chatItemName(c: Pick<InboxItem, 'kind' | 'group' | 'other'>): st
 }
 
 /** Archived chats stay apart, whatever arrives, until moved back. */
-export function splitInbox(items: InboxItem[]): { main: InboxItem[]; archived: InboxItem[]; archivedUnread: number } {
+export function splitInbox(items: InboxItem[]): { main: InboxItem[]; archived: InboxItem[]; archivedUnread: number; requests: InboxItem[]; requestsUnread: number } {
   const main: InboxItem[] = [];
   const archived: InboxItem[] = [];
+  const requests: InboxItem[] = [];
   let archivedUnread = 0;
+  let requestsUnread = 0;
   for (const c of items) {
-    if (c.archived) {
+    // Message requests waiting for you sit behind the Requests row until you accept or reply.
+    if (c.request === 'incoming') {
+      requests.push(c);
+      if (c.unread > 0) requestsUnread++;
+    } else if (c.archived) {
       archived.push(c);
       if (c.unread > 0) archivedUnread++;
     } else {
       main.push(c);
     }
   }
-  return { main, archived, archivedUnread };
+  return { main, archived, archivedUnread, requests, requestsUnread };
 }
 
 /** Matches a chat's name or the other runner's handle. */

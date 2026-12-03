@@ -48,7 +48,7 @@ const BLOCKED: Record<'account' | 'compete' | 'post' | 'message' | 'comment' | '
   post: 'Posting is paused while your account is suspended.',
   comment: 'Commenting is paused while your account is suspended.',
   message: 'Messaging is paused while your account is suspended.',
-  club: 'Creating and managing clubs is paused while your account is suspended.'
+  club: 'Creating and managing groups is paused while your account is suspended.'
 };
 
 /** Opens the request for a review of the runner's own suspension (one per suspension). */

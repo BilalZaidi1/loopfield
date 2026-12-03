@@ -87,6 +87,8 @@ export function routeForNotification(n: { kind: string; object_type: string | nu
   const id = n.object_id ?? '';
   if (n.kind === 'follow_request') return '/connections';
   if (n.kind === 'club_join_request') return { pathname: '/club/[id]/organizer', params: { id } };
+  // Posts waiting for approval open the queue in Manage group; a declined post opens the group.
+  if (n.kind === 'club_post_pending') return { pathname: '/club/[id]/organizer', params: { id } };
   if (n.kind === 'territory_digest') return '/map';
   if (n.kind === 'season_finished') return '/seasons';
   if (n.kind === 'club_deleted') return '/clubs';

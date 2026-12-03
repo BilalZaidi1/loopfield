@@ -20,7 +20,7 @@ export interface PostJson {
   body: string | null;
   status: string;
   author: { id: string; handle: string; display_name: string; avatar_path: string | null };
-  club: { id: string; name: string; kind: string; avatar_path?: string | null; tone?: import('@/features/clubs/api').ClubTone | null } | null;
+  club: { id: string; name: string; kind: string; visibility?: 'public' | 'private'; avatar_path?: string | null; tone?: import('@/features/clubs/api').ClubTone | null } | null;
   shared_summary: {
     distance_m?: number;
     elapsed_ms?: number;
@@ -58,7 +58,7 @@ export interface SharedLand {
   rivals: number;
 }
 
-export const AUDIENCE_LABEL: Record<PostJson['audience'], string> = { only_me: 'Only me', followers: 'Followers', public: 'Public', club: 'Club members' };
+export const AUDIENCE_LABEL: Record<PostJson['audience'], string> = { only_me: 'Only me', followers: 'Followers', public: 'Public', club: 'Group members' };
 
 type FeedFn = 'feed_following' | 'feed_discover' | 'club_feed' | 'profile_posts';
 
@@ -224,7 +224,7 @@ export function PostCard({ post, onOpen = true }: { post: PostJson; onOpen?: boo
         <View style={{ flex: 1, gap: 1 }}>
           <Txt variant="bodyStrong" numberOfLines={1}>{post.author.display_name}</Txt>
           <Txt variant="caption" numberOfLines={1}>
-            {`@${post.author.handle} · ${fmtRelative(post.published_at)} · ${post.club ? (post.club.kind === 'group' ? 'Group' : 'Community') : AUDIENCE_LABEL[post.audience]}${post.edited_at ? ' · edited' : ''}`}
+            {`@${post.author.handle} · ${fmtRelative(post.published_at)} · ${post.club ? (post.club.visibility === 'public' ? 'Public group' : 'Group') : AUDIENCE_LABEL[post.audience]}${post.edited_at ? ' · edited' : ''}`}
           </Txt>
         </View>
         <IconButton icon="more" label="Post options" onPress={() => menu()} color={p.textMuted} />
@@ -236,10 +236,11 @@ export function PostCard({ post, onOpen = true }: { post: PostJson; onOpen?: boo
           <Txt variant="label" numberOfLines={1} style={{ flexShrink: 1 }}>{post.club.name}</Txt>
         </Pressable>
       ) : null}
-      {post.is_announcement || post.status === 'processing' ? (
+      {post.is_announcement || post.status === 'processing' || post.status === 'pending' ? (
         <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
           {post.is_announcement ? <Badge tone="info" icon="bell" label="Announcement" /> : null}
           {post.status === 'processing' ? <Badge tone="muted" label="Publishing after photos are processed" /> : null}
+          {post.status === 'pending' ? <Badge tone="warning" icon="clock" label="Waiting for an admin to approve it" /> : null}
         </View>
       ) : null}
       {post.body ? <BodyText text={post.body} /> : null}

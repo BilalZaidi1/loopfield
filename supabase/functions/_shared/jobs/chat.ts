@@ -1,7 +1,7 @@
 import { BUCKETS } from '../blobs.ts';
 import { isJpeg, jpegDimensions, scrubVideoLocation, stripJpegMetadata, UnsupportedImageError, UnsupportedVideoError } from '../core/index.ts';
 import { pgArray } from '../clients.ts';
-import type { JobHandler } from './context.ts';
+import { NonRetryableError, type JobHandler } from './context.ts';
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
@@ -78,4 +78,20 @@ export const deleteChatMedia: JobHandler = async (payload, ctx) => {
   const held = new Set((await ctx.sql`select path from internal.chat_held_media where path = any(${pgArray(paths)}::text[])`).map((r) => r.path as string));
   const remove = paths.filter((p) => !held.has(p));
   if (remove.length) await ctx.blobs.remove(BUCKETS.chatMedia, remove);
+};
+
+/**
+ * Notifications for one message in a big group, in batches of 500 members (the send only queues this job).
+ * A very big group continues in a fresh job after 50 batches, so no single run takes too long.
+ */
+export const chatFanout: JobHandler = async (payload, ctx) => {
+  const messageId = String(payload.message_id ?? '');
+  if (!messageId) throw new NonRetryableError('payload.message_id missing');
+  let after: string | null = typeof payload.after === 'string' ? payload.after : null;
+  for (let batch = 0; batch < 50; batch++) {
+    const [row] = await ctx.sql`select internal.chat_fanout_batch(${messageId}::uuid, ${after}::uuid, 500) as last`;
+    after = (row?.last as string | null) ?? null;
+    if (!after) return;
+  }
+  await ctx.sql`select internal.enqueue_job('notifications', 'chat_fanout', ${ctx.sql.json({ message_id: messageId, after })}::jsonb, null, now())`;
 };

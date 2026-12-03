@@ -12,7 +12,7 @@ import { useClubAdmin, type ClubArtwork, type ClubDetail, type ClubTone } from '
 /**
  * Look: the logo (or a group's picture) and the cover, which is a photo (communities) or the chosen colour
  * with a design. Previewed exactly as members will see it, with the logo ringed as on the page, and saved
- * only on confirm. The colour also tints the monogram and the community's cards.
+ * only on confirm. The colour also tints the monogram and the group's cards.
  */
 export function BrandingEditor({ club }: { club: ClubDetail }) {
   const p = usePalette();
@@ -26,7 +26,6 @@ export function BrandingEditor({ club }: { club: ClubDetail }) {
   const [tone, setTone] = useState<ClubTone | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const community = club.kind === 'community';
   const dirty = Boolean(logo || cover || removePhoto || artwork || tone);
   const coverWidth = Math.min(contentMax, width) - gutter * 2;
   // A design replaces the cover photo (the photo would hide it).
@@ -74,9 +73,9 @@ export function BrandingEditor({ club }: { club: ClubDetail }) {
   };
   return (
     <Section title="Look" icon="image">
-      <ClubHeaderArt club={club} width={coverWidth} height={community ? 148 : 104} ring={p.bg} logoUri={logo?.uri ?? null}
+      <ClubHeaderArt club={club} width={coverWidth} height={148} ring={p.bg} logoUri={logo?.uri ?? null}
         preview={{ photoUri: cover?.uri ?? null, removePhoto: dropsPhoto, artwork, tone }} />
-      <Button label={community ? 'Choose logo' : 'Choose picture'} size="sm" variant="secondary" icon="camera" style={{ alignSelf: 'flex-start' }}
+      <Button label="Choose logo" size="sm" variant="secondary" icon="camera" style={{ alignSelf: 'flex-start' }}
         onPress={() => void pick([1, 1]).then((uri) => uri && setLogo({ uri }))} />
       <View style={{ gap: spacing.sm }}>
         <Txt variant="label">Colour</Txt>
@@ -85,13 +84,11 @@ export function BrandingEditor({ club }: { club: ClubDetail }) {
       <ChipGroup<ClubArtwork | 'plain'> label="Cover design" value={artwork ?? club.artwork ?? 'plain'} scroll
         onChange={(v) => { setArtwork(v); setCover(null); }}
         options={[{ value: 'plain', label: 'Plain' }, ...ARTWORKS.map((a) => ({ value: a.id, label: a.label }))]} />
-      {community ? (
-        <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
-          <Button label={hasPhoto ? 'Change cover photo' : 'Use a cover photo'} size="sm" variant="secondary" icon="image"
-            onPress={() => void pick([5, 2]).then((uri) => { if (uri) { setCover({ uri }); setRemovePhoto(false); setArtwork(null); } })} />
-          {hasPhoto ? <Button label="Remove photo" size="sm" variant="ghost" onPress={() => { setCover(null); setRemovePhoto(true); }} /> : null}
-        </View>
-      ) : null}
+      <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
+        <Button label={hasPhoto ? 'Change cover photo' : 'Use a cover photo'} size="sm" variant="secondary" icon="image"
+          onPress={() => void pick([5, 2]).then((uri) => { if (uri) { setCover({ uri }); setRemovePhoto(false); setArtwork(null); } })} />
+        {hasPhoto ? <Button label="Remove photo" size="sm" variant="ghost" onPress={() => { setCover(null); setRemovePhoto(true); }} /> : null}
+      </View>
       {club.cover_path && dropsPhoto && !cover ? <Txt variant="caption">Saving replaces the cover photo with the colour and design shown.</Txt> : null}
       {error ? <Banner tone="danger" text={error} /> : null}
       {dirty ? (

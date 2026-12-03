@@ -39,7 +39,8 @@ export const SWITCH_KEYS = [
   'friends_live_enabled',
   'ble_sensors_enabled',
   'gear_enabled',
-  'replay_enabled'
+  'replay_enabled',
+  'stories_enabled'
 ] as const;
 export type SwitchKey = (typeof SWITCH_KEYS)[number];
 
@@ -88,6 +89,9 @@ export interface AppSettings {
   /** Running tools (R4): start-to-finish speed routes (off until decided) and shoes. */
   routeProposalsAToB: boolean;
   gearMaxItems: number;
+  /** Stories: longest caption and how long a story stays up (hours). */
+  storyCaptionMax: number;
+  storyHours: number;
   gearReminderDefaultKm: number;
 }
 
@@ -174,6 +178,8 @@ export function parseAppConfig(raw: AppConfigRaw | null | undefined): AppSetting
     friendsLiveMaxPeople: Math.min(Math.max(count(r.friends_live_max_people, 50), 1), 200),
     routeProposalsAToB: bool(r.route_proposals_a_to_b, false),
     gearMaxItems: Math.min(count(r.gear_max_items, 20), 100),
+    storyCaptionMax: Math.min(Math.max(count(r.story_caption_max, 200), 20), 500),
+    storyHours: Math.min(Math.max(count(r.story_hours, 24), 1), 48),
     gearReminderDefaultKm: Math.min(Math.max(count(r.gear_reminder_default_km, 700), 300), 1500)
   };
 }
@@ -249,7 +255,7 @@ export const PAUSED_TEXT: Record<SwitchKey, string> = {
   reclaim_enabled: 'Reclaiming land with points is paused for now.',
   comments_enabled: 'Comments are paused for now.',
   avatar_uploads_enabled: 'New profile photos are paused for now. You can still make a drawn avatar, and your current picture stays.',
-  club_creation_enabled: 'Creating clubs is paused for now.',
+  club_creation_enabled: 'Creating groups is paused for now.',
   route_proposals_enabled: 'Proposing routes is paused for now.',
   route_builder_enabled: 'Planning new routes is paused for now. You can still follow the routes you saved.',
   route_snapping_enabled: 'Following paths is paused for now, so new legs are drawn as straight lines.',
@@ -260,5 +266,6 @@ export const PAUSED_TEXT: Record<SwitchKey, string> = {
   friends_live_enabled: 'Live runs with friends are paused for now. Nothing is shared while it is off.',
   ble_sensors_enabled: 'Heart-rate straps are paused for now. Your strap is not connected during runs; heart rate from your health app still counts.',
   gear_enabled: 'Shoes are paused for now. New runs count towards no pair until this is back; your shoes and their distances are kept.',
-  replay_enabled: 'Replay is paused for now.'
+  replay_enabled: 'Replay is paused for now.',
+  stories_enabled: 'Posting stories is paused for now. Stories already up stay until they end.'
 };

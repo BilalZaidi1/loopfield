@@ -8,7 +8,7 @@ import { useSession } from '@/state/session';
 import { spacing } from '@/theme/tokens';
 
 /**
- * Events: weekend territory challenges, city takeovers, distance months and club-against-club races.
+ * Events: weekend territory challenges, city takeovers, distance months and group-against-group races.
  * Each has its own standings; none of them ever changes the all-time map or a season race.
  */
 export default function Events() {
@@ -35,7 +35,7 @@ export default function Events() {
         <EmptyState
           icon="flag"
           title={scope === 'current' ? 'No events right now' : 'No finished events yet'}
-          body={scope === 'current' ? 'New challenges appear here. Your clubs can run their own too.' : 'Final standings of past events stay here.'}
+          body={scope === 'current' ? 'New challenges appear here. Your groups can run their own too.' : 'Final standings of past events stay here.'}
         />
       )}
       {operator ? <Button label="Create an event" variant="secondary" icon="plus" onPress={() => router.push('/events/new')} /> : null}

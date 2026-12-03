@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
 import * as Location from 'expo-location';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { COMPETITION_CONSENT_VERSION } from '@/config/env';
 import { friendlyError, rpc } from '@/lib/api';
@@ -11,6 +11,7 @@ import { supabase } from '@/lib/supabase';
 import { Banner, Button, Card, ChipGroup, ListGroup, Row, Screen, Section, Segmented, TextField, Toggle, Txt } from '@/components/ui';
 import { LiveLinksSettings } from '@/features/live/LiveLinksSettings';
 import { FriendsLiveSettings } from '@/features/friends/FriendsLiveSettings';
+import { useStoryList } from '@/features/stories/api';
 import { useSession } from '@/state/session';
 
 interface ProtectedArea {
@@ -24,6 +25,7 @@ interface ProtectedArea {
 export default function Privacy() {
   const { userId, profile, settings, refresh } = useSession();
   const qc = useQueryClient();
+  const storyList = useStoryList();
   const [label, setLabel] = useState('Home');
   const [radius, setRadius] = useState<'200' | '500' | '1000'>('500');
   const areas = useQuery({
@@ -113,6 +115,12 @@ export default function Privacy() {
         </ListGroup>
         <Txt variant="caption">Online status and last seen are never shown, and notification previews never include message text.</Txt>
       </Section>
+      <Section title="Stories" icon="camera">
+        <ListGroup>
+          <Row icon="clubs" title="My list" subtitle={storyList.data ? `${storyList.data.length} ${storyList.data.length === 1 ? 'person' : 'people'}` : 'The followers who see stories you share with My list'} onPress={() => router.push('/settings/story-list')} />
+        </ListGroup>
+        <Txt variant="caption">Each story goes to all your followers or only to My list, chosen when you post it. Stories last a day and you see who viewed them. Replies arrive in Messages; someone who can’t message you sends a message request.</Txt>
+      </Section>
       <Section title="Protected areas" icon="shield">
         <Txt variant="caption">Competitive results that touch a protected area (for example around your home) are withheld, so your routine is not revealed on the map. Your private history still records the run.</Txt>
         {areas.data?.length ? (
@@ -134,7 +142,7 @@ export default function Privacy() {
         </ListGroup>
       </Section>
       <Section title="Health data" icon="heart">
-        <Banner text="Imported health data and health summaries stay on this phone. They are never uploaded to our servers, shared with other runners, sent to analytics or crash reporting, or used for competition." />
+        <Banner text="Imported health data and health summaries stay on this phone. They are never uploaded to our servers, shared with other runners, sent to analytics or crash reporting, or used for competition, unless you add your average heart rate to a story: it is then drawn into the story\u2019s picture, never stored as a number." />
       </Section>
     </Screen>
   );

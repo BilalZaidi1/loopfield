@@ -135,8 +135,21 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         </Chart>
       </Group>
 
-      <Group title="Community">
+      <Group title="Social">
         {(['posts', 'comments', 'follows', 'club_joins'] as const).map((k) => <Chart key={k} title={label(k)} compact total={m?.totals[k]}>{cols(k, 150)}</Chart>)}
+      </Group>
+
+      <Group title="Stories and groups" id="stories">
+        <p className="col-span-12 type-caption text-muted -mt-1">
+          Counts only. Story pictures, captions, who watched whom and what replies say never reach these figures; a reported story is seen only on its moderation case.
+        </p>
+        <Chart title={label('stories_posted')} note="Stories that went up each day">{cols('stories_posted')}</Chart>
+        <Chart title={label('story_views')} note={m ? perNote(m.totals.story_views, m.totals.stories_posted, 'views a story') : 'Views of the stories posted each day'}>{line('story_views')}</Chart>
+        <Chart title={label('story_replies')} note="Replies sent to stories, emoji included. Each one is a message in Messages.">{cols('story_replies')}</Chart>
+        <Chart title={label('stories_reported')} note={m ? reportNote(m.totals.stories_reported, m.totals.stories_posted, 'stories posted') : 'Reports of stories, sent to the moderation queue'}>{cols('stories_reported')}</Chart>
+        {(['groups_public', 'groups_private', 'group_posts_waiting'] as const).map((k, i, all) => (
+          <Chart key={k} title={label(k)} compact span={bandSpans(all.length, 3, 2)[i]} total={m?.totals[k]}>{line(k)}</Chart>
+        ))}
       </Group>
 
       <Group title="Chat" id="chat"
@@ -256,11 +269,19 @@ function mediaNote(photos: number | null | undefined, videos: number | null | un
   return `Megabytes as stored · ${n(photos, 'photo', 'photos')}, ${n(videos, 'video', 'videos')} and ${n(voice, 'voice note', 'voice notes')} in this period`;
 }
 
-/** "1.2 per 1,000 messages". */
-function reportNote(reported: number | null | undefined, messages: number | null | undefined): string {
-  if (!messages) return 'Reports of messages, sent to the moderation queue';
-  const rate = (1000 * (reported ?? 0)) / messages;
-  return `${rate >= 10 ? Math.round(rate) : Math.round(rate * 10) / 10} per 1,000 messages sent, sent to the moderation queue`;
+/** "1.2 per 1,000 messages sent" (or stories posted). */
+function reportNote(reported: number | null | undefined, total: number | null | undefined, things: 'messages sent' | 'stories posted' = 'messages sent'): string {
+  const what = things === 'messages sent' ? 'messages' : 'stories';
+  if (!total) return `Reports of ${what}, sent to the moderation queue`;
+  const rate = (1000 * (reported ?? 0)) / total;
+  return `${rate >= 10 ? Math.round(rate) : Math.round(rate * 10) / 10} per 1,000 ${things}, sent to the moderation queue`;
+}
+
+/** "12.4 views a story on average". */
+function perNote(part: number | null | undefined, whole: number | null | undefined, what: string): string {
+  if (!whole) return 'No stories in this period';
+  const v = (part ?? 0) / whole;
+  return `${v >= 10 ? Math.round(v) : Math.round(v * 10) / 10} ${what} on average`;
 }
 
 function shareNote(part: number | null | undefined, whole: number | null | undefined, what: string): string {

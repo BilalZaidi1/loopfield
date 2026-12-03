@@ -39,6 +39,8 @@ export const chatApi = {
   setArchived: (id: string, archived: boolean) => rpc<null>('chat_set_archived', { p_conversation: id, p_archived: archived }),
   /** "Delete chat" (DM) or "Clear messages" (group), for this runner only; returns the cleared point. */
   clear: (id: string) => rpc<number>('chat_clear', { p_conversation: id }),
+  /** Accept a message request waiting for you (replying also accepts it). */
+  acceptRequest: (id: string) => rpc<null>('chat_accept_request', { p_conversation: id }),
   prepareUpload: (
     id: string,
     a: { kind: ChatAttachment['kind']; mime: string; bytes: number; durationMs?: number | null; width?: number | null; height?: number | null; waveform?: number[] | null }

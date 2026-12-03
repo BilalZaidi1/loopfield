@@ -9,7 +9,7 @@ import { useAppConfig } from '@/lib/appConfig';
 import { PausedNote, SuspendedNotice, useSuspended } from '@/components/Notices';
 import { Banner, Button, Chip, EmptyState, IconButton, ListGroup, LoadingState, Screen, TextField, Toggle, Txt } from '@/components/ui';
 import { Icon, type IconName } from '@/components/icons';
-import { useMyClubs } from '@/features/clubs/api';
+import { useClub, useMyClubs } from '@/features/clubs/api';
 import { AUDIENCE_LABEL, type PostJson } from '@/features/social/PostCard';
 import { publishPost } from '@/features/social/publish';
 import { useSession } from '@/state/session';
@@ -21,7 +21,7 @@ const AUDIENCE_HELP: Record<Audience, string> = {
   only_me: 'Only you can see this post.',
   followers: 'Your approved followers can see this post.',
   public: 'Anyone signed in can see this post.',
-  club: 'Active members of the selected group can see this post.'
+  club: 'Members of the selected group can see this post.'
 };
 
 /** S08 Post composer — text, bounded photos with alt text, route attachment, audience preview and publish. */
@@ -57,6 +57,12 @@ function ComposeForm({ params, editing }: { params: { edit?: string; club?: stri
   const activeClubs = (clubs.data ?? []).filter((c) => c.state === 'active');
   const selectedClub = activeClubs.find((c) => c.id === clubId);
   const organizer = selectedClub && selectedClub.role !== 'member';
+  // The group's own rules: who may post, whether an admin approves posts first, and whether it is public.
+  const groupDetail = useClub(audience === 'club' && clubId ? clubId : undefined);
+  const posting = groupDetail.data?.posting_policy ?? 'members';
+  const adminsOnly = audience === 'club' && posting === 'organizers' && !organizer;
+  const needsApproval = audience === 'club' && posting === 'approval' && !organizer && !params.edit;
+  const publicGroup = audience === 'club' && (groupDetail.data?.visibility ?? selectedClub?.visibility) === 'public';
 
   const addPhotos = async () => {
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: Math.max(1, maxPhotos - photos.length), quality: 0.9, exif: false });
@@ -74,6 +80,8 @@ function ComposeForm({ params, editing }: { params: { edit?: string; club?: stri
         await publishPost({ audience, body, clubId, routeCourseId: params.route ?? null, commentsEnabled: comments, isAnnouncement: announce, photos }, setProgress);
       }
       void qc.invalidateQueries({ queryKey: ['feed'] });
+      if (clubId) void qc.invalidateQueries({ queryKey: ['club', clubId] });
+      if (needsApproval) Alert.alert('Waiting for approval', `An admin of ${selectedClub?.name ?? 'the group'} approves posts before members see them. You can find yours on the group page until then.`);
       router.back();
     } catch (e) {
       setError(friendlyError(e));
@@ -95,7 +103,7 @@ function ComposeForm({ params, editing }: { params: { edit?: string; club?: stri
       footer={
         <View style={{ flexDirection: 'row', gap: spacing.sm }}>
           <Button variant="ghost" label="Cancel" onPress={() => (body || photos.length ? Alert.alert('Discard this post?', undefined, [{ text: 'Keep editing', style: 'cancel' }, { text: 'Discard', style: 'destructive', onPress: () => router.back() }]) : router.back())} />
-          <Button label={params.edit ? 'Save changes' : 'Publish'} icon="send" arrow onPress={() => void submit()} loading={busy} disabled={busy || empty || suspended || (audience === 'club' && !clubId) || (!photosOn && photos.length > 0)} style={{ flex: 1 }} />
+          <Button label={params.edit ? 'Save changes' : 'Publish'} icon="send" arrow onPress={() => void submit()} loading={busy} disabled={busy || empty || suspended || adminsOnly || (audience === 'club' && !clubId) || (!photosOn && photos.length > 0)} style={{ flex: 1 }} />
         </View>
       }>
       {suspended ? <SuspendedNotice what="post" /> : null}
@@ -148,9 +156,11 @@ function ComposeForm({ params, editing }: { params: { edit?: string; club?: stri
         <Icon name="eye" color={p.textMuted} size={20} />
         <View style={{ flex: 1, gap: 2 }}>
           <Txt variant="label">{`Visible to: ${audience === 'club' && selectedClub ? selectedClub.name : AUDIENCE_LABEL[audience]}`}</Txt>
-          <Txt variant="caption">{AUDIENCE_HELP[audience]} Mentions never widen the audience.</Txt>
+          <Txt variant="caption">{publicGroup ? 'Anyone can see posts in this public group.' : AUDIENCE_HELP[audience]} Mentions never widen the audience.</Txt>
         </View>
       </View>
+      {adminsOnly ? <Banner tone="info" text="Only admins post in this group. You can still comment, react and chat if the group allows it." /> : null}
+      {needsApproval ? <Banner tone="info" text="An admin approves posts in this group before members see them." /> : null}
       <ListGroup>
         <Toggle label="Allow comments" description={cfg.enabled.comments_enabled ? undefined : 'Comments are paused for now everywhere; this applies once they are back.'} value={comments} onChange={setComments} />
         {audience === 'club' && organizer && !params.edit ? <Toggle label="Post as an announcement" value={announce} onChange={setAnnounce} /> : null}

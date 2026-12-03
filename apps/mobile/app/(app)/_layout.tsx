@@ -22,6 +22,8 @@ export default function AppLayout() {
       <Stack.Screen name="tour" options={{ headerShown: false, presentation: 'fullScreenModal', animation: reduce ? 'fade' : 'slide_from_bottom' }} />
       <Stack.Screen name="run/active" options={{ headerShown: false, gestureEnabled: false, animation: reduce ? 'fade' : 'slide_from_bottom' }} />
       <Stack.Screen name="inbox/media" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
+      <Stack.Screen name="stories/new" options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false, contentStyle: { backgroundColor: '#000000' }, animation: reduce ? 'fade' : 'slide_from_bottom' }} />
+      <Stack.Screen name="stories/[author]" options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false, contentStyle: { backgroundColor: '#000000' }, animation: 'fade' }} />
     </Stack>
   );
 }

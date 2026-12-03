@@ -255,11 +255,12 @@ export function accountDeletedEmail(appName: string): RenderedEmail {
 }
 
 /** Invitation sent to an email address (the person may not have an account yet). */
-export function clubInvitationEmail(appName: string, clubName: string, inviter: string, url: string, kind: 'community' | 'group' = 'community'): RenderedEmail {
+/** `kind` is kept for older callers: communities are groups now, so every email says group. */
+export function clubInvitationEmail(appName: string, clubName: string, inviter: string, url: string, _kind: 'community' | 'group' = 'group'): RenderedEmail {
   const subject = `${inviter} invited you to ${clubName}`;
   return renderEmail(`${subject} — ${appName}`, {
-    appName, preheader: `Join the ${kind} on ${appName}.`, accent: 'violet', title: subject,
-    paragraphs: [`${inviter} invited you to join the ${kind} ${clubName} on ${appName}. Joining is optional and you can leave at any time.`, 'The invitation link expires. Ignore this email if you are not interested.'],
+    appName, preheader: `Join the group on ${appName}.`, accent: 'violet', title: subject,
+    paragraphs: [`${inviter} invited you to join the group ${clubName} on ${appName}. Joining is optional and you can leave at any time.`, 'The invitation link expires. Ignore this email if you are not interested.'],
     cta: { label: 'View invitation', url },
     reason: `Someone typed this address into an invitation on ${appName}. We do not keep it unless you join.`
   });
@@ -274,7 +275,7 @@ export interface EmailLinks {
   unsubscribe?: string;
 }
 
-const CATEGORY_LABEL = { runs: 'run summary', territory: 'daily land', clubs: 'community and group', events: 'event' } as const;
+const CATEGORY_LABEL = { runs: 'run summary', territory: 'daily land', clubs: 'group', events: 'event' } as const;
 type OptionalCategory = keyof typeof CATEGORY_LABEL;
 const manage = (links: EmailLinks, category: OptionalCategory) => ({ settingsUrl: links.settings, unsubscribeUrl: links.unsubscribe, categoryLabel: CATEGORY_LABEL[category] });
 
@@ -304,7 +305,7 @@ export function welcomeEmail(appName: string, links: EmailLinks): RenderedEmail 
     appName, preheader: 'Run a loop, claim the land inside it.', accent: 'violet', title: `Welcome to ${appName}`,
     paragraphs: [
       'Every run counts towards your distance, badges and the places you have explored.',
-      'Close a loop and the land inside it becomes yours on the all-time map, until another runner takes it. Season races start fresh every few weeks, and events and community challenges have their own standings.',
+      'Close a loop and the land inside it becomes yours on the all-time map, until another runner takes it. Season races start fresh every few weeks, and events and group challenges have their own standings.',
       'You choose who sees your runs. Your first and last 200 m are never shown on shared maps, and you can compete privately or not at all.'
     ],
     cta: { label: `Open ${appName}`, url: links.open },
@@ -343,26 +344,26 @@ export function territoryDailyEmail(appName: string, d: { gained: number; lost: 
 export function clubInviteEmail(appName: string, d: { clubName: string; kind: 'community' | 'group'; inviter: string; links: EmailLinks }): RenderedEmail {
   const subject = `${d.inviter} invited you to ${d.clubName}`;
   return renderEmail(`${subject} — ${appName}`, {
-    appName, preheader: `Join the ${d.kind} on ${appName}.`, accent: 'violet', title: subject,
-    paragraphs: [`${d.inviter} invited you to the ${d.kind} ${d.clubName}.`, d.kind === 'group' ? 'Groups are private: only the people in it see its posts and chat.' : 'Joining is optional and you can leave at any time.'],
+    appName, preheader: `Join the group on ${appName}.`, accent: 'violet', title: subject,
+    paragraphs: [`${d.inviter} invited you to the group ${d.clubName}.`, 'Joining is optional and you can leave at any time.'],
     cta: { label: 'See the invitation', url: d.links.open },
-    reason: 'You get invitation emails because community and group emails are on.', manage: manage(d.links, 'clubs')
+    reason: 'You get invitation emails because group emails are on.', manage: manage(d.links, 'clubs')
   });
 }
 
 export function clubApprovedEmail(appName: string, d: { clubName: string; kind: 'community' | 'group'; links: EmailLinks }): RenderedEmail {
   return renderEmail(`You are in: ${d.clubName} — ${appName}`, {
     appName, preheader: 'Your request to join was approved.', accent: 'violet', title: `You are in ${d.clubName}`,
-    paragraphs: [`An admin approved your request to join the ${d.kind}. Its posts, members' race and challenges are open to you now.`],
-    cta: { label: `Open the ${d.kind}`, url: d.links.open },
-    reason: 'You asked to join this community.', manage: manage(d.links, 'clubs')
+    paragraphs: ['An admin approved your request to join the group. Its posts, chat, members\' race and challenges are open to you now.'],
+    cta: { label: 'Open the group', url: d.links.open },
+    reason: 'You asked to join this group.', manage: manage(d.links, 'clubs')
   });
 }
 
 export function clubOwnershipEmail(appName: string, d: { clubName: string; kind: 'community' | 'group'; from: string; links: EmailLinks }): RenderedEmail {
   return renderEmail(`${d.from} asked you to take over ${d.clubName} — ${appName}`, {
     appName, preheader: 'Accept or decline in the app.', accent: 'violet', title: `Take over ${d.clubName}?`,
-    paragraphs: [`${d.from} offered you ownership of the ${d.kind}. Nothing changes until you accept; ${d.from} would stay on as an admin.`, 'The offer expires after 7 days.'],
+    paragraphs: [`${d.from} offered you ownership of the group. Nothing changes until you accept; ${d.from} would stay on as an admin.`, 'The offer expires after 7 days.'],
     cta: { label: 'Accept or decline', url: d.links.open },
     reason: 'The owner chose you.', manage: manage(d.links, 'clubs')
   });
@@ -370,8 +371,8 @@ export function clubOwnershipEmail(appName: string, d: { clubName: string; kind:
 
 export function clubClosedEmail(appName: string, d: { clubName: string; kind: 'community' | 'group'; links: EmailLinks }): RenderedEmail {
   return renderEmail(`${d.clubName} was deleted — ${appName}`, {
-    appName, preheader: `The ${d.kind} no longer exists.`, accent: 'orange', title: `${d.clubName} was deleted`,
-    paragraphs: [`The owner deleted the ${d.kind}. Its posts, members' race and running challenges are gone. Your runs, your land on the all-time map and your posts elsewhere are not affected.`],
+    appName, preheader: 'The group no longer exists.', accent: 'orange', title: `${d.clubName} was deleted`,
+    paragraphs: ['The owner deleted the group. Its posts, chat, members\' race and running challenges are gone. Your runs, your land on the all-time map and your posts elsewhere are not affected.'],
     reason: 'You were a member.', manage: manage(d.links, 'clubs')
   });
 }

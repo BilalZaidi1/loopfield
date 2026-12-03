@@ -17,7 +17,7 @@ const when = (iso: string) => fmtDate(iso, { weekday: 'short', day: 'numeric', m
 
 /** How an event is scored, in plain words (shown before anyone joins). */
 function rulesText(e: EventRow): string {
-  const team = e.team_mode === 'club' ? ' You run for one of your clubs; clubs are ranked by their runners\' combined total.' : '';
+  const team = e.team_mode === 'club' ? ' You run for one of your groups; groups are ranked by their runners\' combined total.' : '';
   if (e.event_type === 'territory') {
     return `Land taken by the loops you run for the public race in ${e.region_name ?? 'this region'}, from runs you start after joining. Event land is separate: it never changes the all-time map or the season race.${team}`;
   }
@@ -40,7 +40,7 @@ export default function EventDetail() {
   const [pickClub, setPickClub] = useState(false);
   if (event.isLoading) return <Screen><Stack.Screen options={{ title: 'Event' }} /><LoadingState variant="cards" /></Screen>;
   if (event.error) return <Screen><Stack.Screen options={{ title: 'Event' }} /><ErrorState error={event.error} onRetry={() => void event.refetch()} /></Screen>;
-  if (!e) return <Screen><Stack.Screen options={{ title: 'Event' }} /><EmptyState icon="flag" title="Event not found" body="It may be for club members only, or it was removed." /></Screen>;
+  if (!e) return <Screen><Stack.Screen options={{ title: 'Event' }} /><EmptyState icon="flag" title="Event not found" body="It may be for group members only, or it was removed." /></Screen>;
 
   const open = e.phase === 'upcoming' || e.phase === 'live';
   const valueText = (v: number) => (e.event_type === 'territory' ? fmtArea(v, units) : fmtDistance(v, units, 1));
@@ -70,7 +70,7 @@ export default function EventDetail() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
           <Badge icon={e.phase === 'live' ? 'pulse' : 'calendar'} label={phaseText(e)} />
           <Badge icon="user" label={`${e.participants} taking part`} />
-          {e.team_mode === 'club' ? <Badge icon="clubs" label="Club against club" /> : null}
+          {e.team_mode === 'club' ? <Badge icon="clubs" label="Group against group" /> : null}
           {e.joined ? <Badge icon="check" label="You joined" /> : null}
         </View>
         {e.target_m && e.event_type === 'distance' && mine ? (
@@ -106,9 +106,9 @@ export default function EventDetail() {
           ) : needsTerritory ? (
             <Banner tone="info" text="Turn on territory in Privacy settings to join territory events." action={{ label: 'Privacy', onPress: () => router.push('/settings/privacy') }} />
           ) : (
-            <Button label={e.team_mode === 'club' ? 'Join for one of your clubs' : 'Join the event'} size="lg" arrow loading={join.isPending}
+            <Button label={e.team_mode === 'club' ? 'Join for one of your groups' : 'Join the event'} size="lg" arrow loading={join.isPending}
               disabled={e.team_mode === 'club' && !myClubs.length}
-              hint={e.team_mode === 'club' && !myClubs.length ? 'Join a club first to take part' : undefined}
+              hint={e.team_mode === 'club' && !myClubs.length ? 'Join a group first to take part' : undefined}
               onPress={() => (e.team_mode === 'club' ? setPickClub(true) : doJoin(null))} />
           )}
           {e.event_type === 'territory' && e.phase === 'live' && !e.joined ? (
@@ -134,8 +134,8 @@ export default function EventDetail() {
       ) : null}
       {cancel.error ? <Banner tone="danger" text={friendlyError(cancel.error)} /> : null}
 
-      <Sheet visible={pickClub} title="Run for which club?" onClose={() => setPickClub(false)}>
-        <Txt color="textMuted">You run for the same club until the event ends.</Txt>
+      <Sheet visible={pickClub} title="Run for which group?" onClose={() => setPickClub(false)}>
+        <Txt color="textMuted">You run for the same group until the event ends.</Txt>
         <ListGroup>
           {myClubs.map((c) => <Row key={c.id} icon="clubs" title={c.name} subtitle={`${c.member_count} members`} onPress={() => doJoin(c.id)} />)}
         </ListGroup>
@@ -146,7 +146,7 @@ export default function EventDetail() {
 }
 
 function StandingLine({ row: r, value }: { row: StandingRow; value: string }) {
-  const title = r.is_me ? (r.entrant_kind === 'club' ? `${r.display_name} (your club)` : 'You') : r.display_name;
+  const title = r.is_me ? (r.entrant_kind === 'club' ? `${r.display_name} (your group)` : 'You') : r.display_name;
   return (
     <Row
       rank={r.rank}

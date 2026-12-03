@@ -74,9 +74,23 @@ export interface ChatMessage {
   mentions: string[];
   attachments: ChatAttachment[];
   reactions: ChatReaction[];
+  /** A reply to a story: a preview while the viewer may still see the story (absent from older servers). */
+  story?: StoryRef | null;
   /** Only on the sender's phone, before the server has the message. */
   local?: { state: 'sending' | 'failed'; error?: string; progress?: number };
 }
+
+export interface StoryRef {
+  id: string;
+  author_id: string | null;
+  /** False once the story has ended, was taken down, or the viewer may no longer see it. */
+  available: boolean;
+  /** The story's picture (story-media) while available. */
+  path: string | null;
+}
+
+/** A DM opened by a story reply the DM rule would not have allowed: 'incoming' waits for you, 'outgoing' for them. */
+export type ChatRequest = 'incoming' | 'outgoing';
 
 export interface ChatPage {
   messages: ChatMessage[];
@@ -99,6 +113,8 @@ export interface InboxItem {
     hidden: boolean;
     system: SystemEvent | null;
     created_at: string;
+    /** The last message answers a story. */
+    story_reply?: boolean;
   } | null;
   unread: number;
   mentioned: boolean;
@@ -106,6 +122,8 @@ export interface InboxItem {
   closed: boolean;
   /** In Archived: stays there when new messages arrive, until moved back (absent from older servers). */
   archived?: boolean;
+  /** A message request (absent from older servers). */
+  request?: ChatRequest | null;
   last_at: string;
 }
 
@@ -118,7 +136,7 @@ export interface ChatLimits {
   voice_seconds: number;
 }
 
-export type SendBlock = 'forbidden' | 'messaging_suspended' | 'blocked' | 'closed' | 'unavailable' | null;
+export type SendBlock = 'forbidden' | 'messaging_suspended' | 'blocked' | 'closed' | 'unavailable' | 'request_pending' | 'admins_only' | null;
 
 export interface ConversationInfo {
   id: string;
@@ -126,7 +144,7 @@ export interface ConversationInfo {
   last_seq: number;
   version: number;
   other: { id: string; name: string; handle: string | null; avatar_path: string | null; active: boolean; blocked_by_me: boolean } | null;
-  group: { id: string; name: string; avatar_path: string | null; tone: string | null; status: string; my_role: string | null } | null;
+  group: { id: string; name: string; avatar_path: string | null; tone: string | null; status: string; my_role: string | null; chat_policy?: 'everyone' | 'organizers' } | null;
   members: { id: string; name: string; handle: string | null; avatar_path: string | null; role: string | null }[];
   muted: boolean;
   archived?: boolean;
@@ -134,6 +152,8 @@ export interface ConversationInfo {
   cleared_seq?: number;
   last_read_seq: number;
   send_block: SendBlock;
+  /** A message request: 'incoming' (accept, delete or block) or 'outgoing' (waiting for them). */
+  request?: ChatRequest | null;
   read_receipts: boolean;
   typing: boolean;
   reads: { user_id: string; seq: number }[];

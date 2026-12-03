@@ -1,4 +1,4 @@
--- Communities and groups: kinds, group limits, branding, ownership offers, succession, deletion, group chat.
+-- Groups (communities folded in since 3 Dec): kinds, no member limit, branding, ownership offers, succession, deletion, group chat.
 begin;
 select plan(30);
 
@@ -22,8 +22,8 @@ update k set community = public.create_club('community', 'Harbour Striders', 'pu
 reset role;
 
 -- Kinds
-select is((select visibility || '/' || join_policy from public.clubs where id = (select grp from k)), 'private/invite_only', 'groups are always private and by invitation');
-select is((select kind from public.clubs where id = (select legacy from k)), 'community', 'older app builds asking for a "club" get a community');
+select is((select visibility || '/' || join_policy from public.clubs where id = (select grp from k)), 'public/open', 'a group keeps the visibility and joining it was made with');
+select is((select string_agg(distinct kind, ',') from public.clubs where id in ((select legacy from k), (select community from k))), 'group', 'older app builds asking for a "club" or a "community" get a group');
 select is((select count(*)::int from public.competitions where club_id = (select community from k) and kind = 'club'), 1, 'a community with an area gets its own race');
 
 -- Members and admins
@@ -34,8 +34,8 @@ insert into public.club_memberships (club_id, user_id, role, state, created_at) 
 select ok(exists (select 1 from public.chat_messages m join public.conversations c on c.id = m.conversation_id
                   where c.club_id = (select grp from k) and m.system_event ->> 'event' = 'joined'), 'joining a group posts a note in its chat (no sync job)');
 update public.app_config set value = '2'::jsonb where key = 'group_max_members';
-select throws_ok($$insert into public.club_memberships (club_id, user_id, role, state) values ((select grp from k), 'a9200000-0000-4000-8000-000000000002', 'member', 'active')$$,
-                 'P0409', null, 'a full group refuses new members');
+select lives_ok($$insert into public.club_memberships (club_id, user_id, role, state) values ((select grp from k), 'a9200000-0000-4000-8000-000000000002', 'member', 'active')$$,
+                'groups have no member limit (the old setting is no longer enforced)');
 update public.app_config set value = '100'::jsonb where key = 'group_max_members';
 
 -- Branding
@@ -63,8 +63,8 @@ select pg_temp.as_user('a9200000-0000-4000-8000-000000000002');
 select public.set_club_branding((select community from k), p_clear_artwork => true);
 reset role;
 select is((select coalesce(artwork, 'plain') || ' ' || tone from public.clubs where id = (select community from k)), 'plain green', 'a plain cover keeps the colour and drops the artwork');
-select ok(exists (select 1 from public.discover_clubs() where id = (select community from k)) and not exists (select 1 from public.discover_clubs() where id = (select grp from k)),
-          'communities can be discovered; groups never are');
+select ok(exists (select 1 from public.discover_clubs() where id = (select community from k)) and exists (select 1 from public.discover_clubs() where id = (select grp from k)),
+          'public groups can be discovered, whatever they were made as');
 
 -- Ownership moves only when the new owner accepts
 set local role authenticated;

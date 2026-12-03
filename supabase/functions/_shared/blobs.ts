@@ -90,7 +90,8 @@ export const BUCKETS = {
   clubMedia: 'club-media',
   exports: 'exports',
   gearPhotos: 'gear-photos',
-  chatMedia: 'chat-media'
+  chatMedia: 'chat-media',
+  storyMedia: 'story-media'
 } as const;
 
 export const evidenceChunkPath = (userId: string, activityId: string, idx: number) => `${userId}/${activityId}/${String(idx).padStart(5, '0')}.txt`;

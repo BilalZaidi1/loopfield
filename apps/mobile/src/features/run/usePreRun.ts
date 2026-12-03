@@ -79,7 +79,7 @@ export function gpsColor(gps: Gps): string {
 
 /** Where a competitive run counts, in one sentence (the server decides the result after upload). */
 export function countsFor(c: Competition, season: Season | null, territory: boolean, landEvents: EventRow[]): string {
-  if (c.kind === 'club') return `Counts in ${c.name} only: club races stay inside the club.`;
+  if (c.kind === 'club') return `Counts in ${c.name} only: group races stay inside the group.`;
   const race = season ? `the season ${season.number} race` : 'the season race';
   if (!territory) return `Route titles count in ${race}.`;
   const events = landEvents.length ? (landEvents.length === 1 ? ` and in ${landEvents[0]!.name}` : ` and in ${landEvents.length} events you joined`) : '';

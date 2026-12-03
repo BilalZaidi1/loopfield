@@ -1,49 +1,53 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
-import { Badge, BigNumber, Button, Card, EmptyState, ErrorState, ListGroup, LoadingState, Medal, ProgressRing, Row, Screen, Section, Segmented, Txt } from '@/components/ui';
+import { Badge, BigNumber, Button, Card, EmptyState, ErrorState, ListGroup, LoadingState, Medal, Row, Screen, Section, Segmented, Txt } from '@/components/ui';
 import { Icon } from '@/components/icons';
 import { BarChart } from '@/components/charts';
 import { TopBar } from '@/components/TopBar';
 import { fmtDate, fmtDay, fmtDistance, fmtDuration, fmtPace, splitValue } from '@/lib/format';
 import { personalBests, useActivities, weeklyTotals } from '@/features/results/useActivities';
-import { getGoals } from '@/health/cache';
 import { TrainingCard } from '@/features/training/TrainingCard';
+import { PROGRESS_CARDS, type ProgressCardKey } from '@/features/progress/cards';
+import { BadgesCard, GoalsCard, GroundCard, LeaderboardCard, PointsCard, SeasonCard, WeekCard } from '@/features/progress/ProgressCards';
 import { PLATFORM_LABEL, STALE_AFTER_MS, UNAVAILABLE_BADGE } from '@/health/sync';
 import { useHealthAvailability, useHealthConnection } from '@/health/useHealth';
 import { useNow } from '@/lib/useNow';
 import { useUnits } from '@/state/session';
-import { spacing, usePalette } from '@/theme/tokens';
+import { spacing } from '@/theme/tokens';
 
-/** S36 Progress overview — Activities and Health views, date range, goals, running trends and personal bests. */
+/**
+ * S36 Progress — the Activities view: cards that each open their own page (this week, your ground, badges and
+ * rank, the leaderboard, movement points, season history, goals and trends), then the range chart, training,
+ * personal bests and every run. The Health view is the private health dashboard's door.
+ */
 export default function Progress() {
-  const p = usePalette();
   const units = useUnits();
   const [view, setView] = useState<'activities' | 'health'>('activities');
   const [range, setRange] = useState<'28' | '90' | '365'>('90');
   const acts = useActivities(Number(range));
+  const week = useActivities(90);
   const health = useHealthConnection();
   const availability = useHealthAvailability();
   const healthAvailable = availability !== 'unavailable';
   const now = useNow();
-  const goals = getGoals();
   const weeks = range === '28' ? 4 : range === '90' ? 13 : 52;
   const weekly = useMemo(() => weeklyTotals(acts.data ?? [], weeks), [acts.data, weeks]);
   const pbs = useMemo(() => personalBests(acts.data ?? []), [acts.data]);
   const totals = useMemo(() => (acts.data ?? []).reduce((t, r) => ({ runs: t.runs + 1, d: t.d + (r.distance_m ?? 0), ms: t.ms + (r.moving_ms ?? r.elapsed_ms ?? 0) }), { runs: 0, d: 0, ms: 0 }), [acts.data]);
-  const thisWeek = weekly[weekly.length - 1];
   const factor = units === 'metric' ? 1000 : 1609.344;
-
   const dist = splitValue(fmtDistance(totals.d, units, 1));
-  const goalRuns = goals.weeklyRuns ?? 0;
-  const runsThisWeek = thisWeek?.runs ?? 0;
+  const card = (key: ProgressCardKey) =>
+    key === 'week' ? <WeekCard key={key} acts={week} /> : key === 'ground' ? <GroundCard key={key} /> : key === 'badges' ? <BadgesCard key={key} />
+      : key === 'leaderboard' ? <LeaderboardCard key={key} /> : key === 'points' ? <PointsCard key={key} /> : key === 'seasons' ? <SeasonCard key={key} /> : <GoalsCard key={key} />;
 
   return (
-    <Screen onRefresh={() => void acts.refetch()} refreshing={acts.isRefetching}>
-      <TopBar title="Progress" showSocial={false} />
+    <Screen onRefresh={() => { void acts.refetch(); void week.refetch(); }} refreshing={acts.isRefetching}>
+      <TopBar title="Progress" />
       <Segmented label="Progress view" value={view} onChange={setView} options={[{ value: 'activities', label: 'Activities' }, { value: 'health', label: 'Health' }]} />
       {view === 'activities' ? (
         <>
+          {PROGRESS_CARDS.map((c) => card(c.key))}
           <Segmented label="Date range" value={range} onChange={setRange} options={[{ value: '28', label: '4 weeks' }, { value: '90', label: '3 months' }, { value: '365', label: '1 year' }]} />
           {acts.isLoading ? <LoadingState variant="cards" /> : acts.error ? <ErrorState error={acts.error} onRetry={() => void acts.refetch()} /> : (
             <>
@@ -63,21 +67,6 @@ export default function Progress() {
                   table={{ period: 'Week of', series: units === 'metric' ? 'Distance (km)' : 'Distance (mi)', currentTag: 'This week', total: true }}
                 />
               </Card>
-              <Card onPress={() => router.push('/goals')} accessibilityLabel={`Weekly goal: ${runsThisWeek} of ${goalRuns || 'no'} runs. Open goals and trends`}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
-                  <ProgressRing value={goalRuns ? runsThisWeek / goalRuns : 0} size={76} tone="green" label="Weekly run goal">
-                    <Txt variant="metric" style={{ fontSize: 22, lineHeight: 26 }}>{goalRuns ? `${runsThisWeek}/${goalRuns}` : String(runsThisWeek)}</Txt>
-                  </ProgressRing>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Txt variant="headline">This week</Txt>
-                    <Txt color="textMuted">
-                      {goalRuns ? `${runsThisWeek} of ${goalRuns} runs` : `${runsThisWeek} runs · no goal set`}
-                      {goals.weeklyDistanceM ? ` · ${fmtDistance(thisWeek?.distanceM ?? 0, units, 1)} of ${fmtDistance(goals.weeklyDistanceM, units, 0)}` : ''}
-                    </Txt>
-                  </View>
-                  <Icon name="chevron-right" color={p.textSubtle} size={22} />
-                </View>
-              </Card>
               <TrainingCard />
               <Section title="Personal bests" icon="medal">
                 {totals.runs === 0 ? (
@@ -91,12 +80,7 @@ export default function Progress() {
                 )}
               </Section>
               <ListGroup>
-                <Row icon="trophy" title="Challenges and badges" subtitle="Progress toward every badge" onPress={() => router.push('/achievements')} />
-                <Row icon="medal" title="Global ranking" subtitle="Ranked by badges, never by points" onPress={() => router.push('/achievements/ranking')} />
-                <Row icon="bolt" title="Movement points" subtitle="Earned on every verified run; reclaim lost ground" onPress={() => router.push('/points')} />
                 <Row icon="record" title="Activity history" subtitle="Every run, month by month" onPress={() => router.push('/activities')} />
-                <Row icon="calendar" title="Season history" subtitle="Past standings and route titles" onPress={() => router.push('/seasons')} />
-                <Row icon="target" title="Goals and trends" subtitle="Weekly goals and 12-week trends" onPress={() => router.push('/goals')} />
               </ListGroup>
             </>
           )}
@@ -110,7 +94,7 @@ export default function Progress() {
               <Badge label={!healthAvailable ? UNAVAILABLE_BADGE : health.connected ? (health.lastSyncAt && now - health.lastSyncAt > STALE_AFTER_MS ? 'Stale' : 'Connected') : 'Not connected'} tone={health.connected ? 'success' : 'muted'} />
             </View>
             <Txt variant="headline">{health.connected ? 'Your private health dashboard' : 'Heart rate, sleep and steps, privately'}</Txt>
-            <Txt color="textMuted">Health data stays on this phone. It is never uploaded, shared or used for competition.</Txt>
+            <Txt color="textMuted">Health data stays on this phone. It is never uploaded, shared or used for competition, unless you add your average heart rate to a story.</Txt>
             {health.connected ? <Button label="Open health dashboard" arrow onPress={() => router.push('/health')} /> : <Button label={healthAvailable ? `Connect ${PLATFORM_LABEL}` : 'How health data works'} arrow onPress={() => router.push('/health/connections')} />}
           </Card>
           <ListGroup>

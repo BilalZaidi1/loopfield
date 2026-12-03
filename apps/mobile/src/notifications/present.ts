@@ -17,7 +17,7 @@ export const FILTERS: { value: NotificationFilter; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'land', label: 'Land' },
   { value: 'social', label: 'Social' },
-  { value: 'clubs', label: 'Communities' },
+  { value: 'clubs', label: 'Groups' },
   { value: 'events', label: 'Events' },
   { value: 'milestones', label: 'Milestones' },
   { value: 'account', label: 'Account' }
@@ -56,7 +56,7 @@ function layerSentence(layers: Layer[], verbCells: (l: Layer) => string): string
 
 /**
  * What a notification row says in the app. Pushes use the content-free preview from core; the list can
- * name the badge, event, community or area (never the other runner in a land change).
+ * name the badge, event, group or area (never the other runner in a land change).
  */
 export function presentNotification(n: NotificationLike, units: 'metric' | 'imperial'): { title: string; body: string; icon: IconName } {
   const base = safePushPreview(n.kind, n.actor?.display_name ?? null);
@@ -91,11 +91,17 @@ export function presentNotification(n: NotificationLike, units: 'metric' | 'impe
     case 'friend_run':
       return { icon: 'route', title: `${who} shared a run`, body: 'Open it to cheer or comment.' };
     case 'club_member_joined':
-      return { icon: 'clubs', title: `${who} joined ${club ?? 'your community'}`, body: d.kind === 'group' ? 'They can see the group and its chat now.' : 'Say hello in the community feed.' };
+      return { icon: 'clubs', title: `${who} joined ${club ?? 'your group'}`, body: 'They can see the group and its chat now.' };
     case 'club_announcement':
-      return { icon: 'bell', title: `Announcement in ${club ?? 'your community'}`, body: `${who} posted an announcement.` };
+      return { icon: 'bell', title: `Announcement in ${club ?? 'your group'}`, body: `${who} posted an announcement.` };
+    case 'club_post_pending':
+      return { icon: 'clubs', title: club ? `Posts waiting in ${club}` : base.title, body: 'Members\u2019 posts are waiting for an admin to approve them.' };
+    case 'club_post_declined': {
+      const reason = typeof d.reason === 'string' && d.reason.trim() ? d.reason.trim() : null;
+      return { icon: 'clubs', title: base.title, body: `${club ? `An admin of ${club}` : 'An admin'} didn\u2019t approve your post${reason ? `: ${reason}` : '.'}` };
+    }
     case 'club_deleted':
-      return { icon: 'clubs', title: `${club ?? 'A community'} was deleted`, body: 'Its posts, race and challenges are gone. Your runs and land are not affected.' };
+      return { icon: 'clubs', title: `${club ?? 'A group'} was deleted`, body: 'Its posts, chat, race and challenges are gone. Your runs and land are not affected.' };
     case 'season_finished': {
       const rank = typeof d.rank === 'number' ? d.rank : null;
       const runners = typeof d.runners === 'number' ? d.runners : null;
@@ -117,7 +123,7 @@ export function presentNotification(n: NotificationLike, units: 'metric' | 'impe
       const rank = typeof d.rank === 'number' ? d.rank : null;
       const clubRank = typeof d.club_rank === 'number' ? d.club_rank : null;
       return name
-        ? { icon: 'flag', title: `${name}: results`, body: rank ? `You finished ${ordinal(rank)}${clubRank ? `; your club finished ${ordinal(clubRank)}` : ''}.` : 'The event has finished. See the final standings.' }
+        ? { icon: 'flag', title: `${name}: results`, body: rank ? `You finished ${ordinal(rank)}${clubRank ? `; your group finished ${ordinal(clubRank)}` : ''}.` : 'The event has finished. See the final standings.' }
         : { icon: 'flag', ...base };
     }
     case 'event_starting':
