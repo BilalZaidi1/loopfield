@@ -1,14 +1,20 @@
-import { Pressable, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Pressable, View } from 'react-native';
+import { router } from 'expo-router';
+import { Image } from 'expo-image';
 import { useQueryClient } from '@tanstack/react-query';
-import { Avatar, Banner, Txt } from '@/components/ui';
+import { Avatar, Banner, Button, Card, confirm, Txt } from '@/components/ui';
+import { Icon } from '@/components/icons';
+import { chatApi } from '@/chat/api';
 import { PausedNote, SuspendedNotice } from '@/components/Notices';
 import { ClubLogo } from '@/features/clubs/ClubBits';
 import type { ClubTone } from '@/features/clubs/api';
 import { useSignedUrl } from '@/features/social/media';
 import { useAppConfig } from '@/lib/appConfig';
-import { rpc } from '@/lib/api';
-import type { ChatPerson, ConversationInfo, InboxItem } from '@/chat/types';
-import { spacing, usePalette } from '@/theme/tokens';
+import { friendlyError, rpc } from '@/lib/api';
+import { track } from '@/lib/analytics';
+import type { ChatPerson, ConversationInfo, InboxItem, StoryRef } from '@/chat/types';
+import { radius, spacing, usePalette } from '@/theme/tokens';
 
 /** A chat's picture: the other runner, or the group's logo. */
 export function ChatAvatar({ item, size = 48, ring }: { item: Pick<InboxItem, 'kind' | 'other' | 'group'>; size?: number; ring?: boolean }) {
@@ -80,6 +86,10 @@ export function SendBlockNote({ info, suspended }: { info: ConversationInfo; sus
       return <Banner tone="info" text="This runner’s account is not available, so messages cannot be sent." />;
     case 'forbidden':
       return <Banner tone="info" text="You are no longer in this chat." />;
+    case 'admins_only':
+      return <Banner tone="info" text="Only admins can send messages in this group. You can still read, react and open threads." />;
+    case 'request_pending':
+      return <Banner tone="info" text={`Your reply went to ${info.other?.name ?? 'them'} as a message request. You can send more once they accept it or reply.`} />;
     default:
       return null;
   }
@@ -119,3 +129,68 @@ export function UnreadDivider() {
     </View>
   );
 }
+
+/**
+ * A message request waiting for you (someone replied to your story and the DM rule would not have let them
+ * message you): accept it, delete it or block them. Replying also accepts it. They aren't told you read it.
+ */
+export function RequestCard({ info }: { info: ConversationInfo }) {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const name = info.other?.name ?? 'This runner';
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: ['chat_conversation', info.id] });
+    void qc.invalidateQueries({ queryKey: ['chat_inbox'] });
+    void qc.invalidateQueries({ queryKey: ['badge_counts'] });
+  };
+  const run = async (fn: () => Promise<unknown>, leave = false) => {
+    setBusy(true);
+    try {
+      await fn();
+      refresh();
+      if (leave && router.canGoBack()) router.back();
+    } catch (e) {
+      Alert.alert('Not changed', friendlyError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card tone="soft" accessibilityLabel={`Message request from ${name}`}>
+      <Txt variant="headline">{`${name} replied to your story`}</Txt>
+      <Txt color="textMuted">{'They can’t send more until you accept or reply. They aren’t told that you’ve read this.'}</Txt>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+        <Button label="Accept" size="sm" loading={busy} onPress={() => void run(() => chatApi.acceptRequest(info.id))} />
+        <Button label="Delete" size="sm" variant="secondary" disabled={busy}
+          onPress={() => confirm('Delete this request?', `${name} isn’t told. They can’t send more unless you message them.`, 'Delete', () => void run(() => chatApi.clear(info.id), true))} />
+        {info.other ? (
+          <Button label="Block" size="sm" variant="ghost" disabled={busy}
+            onPress={() => confirm(`Block ${name}?`, 'They can’t message you, see your stories or find your posts. They aren’t told.', 'Block', () => void run(() => rpc('block_user', { p_target: info.other!.id }), true))} />
+        ) : null}
+      </View>
+    </Card>
+  );
+}
+
+/** The story a message answers: its picture while it lasts, then a note that it is gone. */
+export function StoryReplyPreview({ story, mine, onDark }: { story: StoryRef; mine: boolean; onDark?: boolean }) {
+  const p = usePalette();
+  const url = useSignedUrl('story-media', story.available ? story.path : null);
+  const label = mine ? 'You replied to their story' : 'Replied to your story';
+  return (
+    <View style={{ gap: 4 }} accessible accessibilityLabel={story.available ? label : `${label}. The story is no longer available`}>
+      <Txt variant="micro" style={{ color: onDark ? 'rgba(255,255,255,0.85)' : p.textMuted }}>{label}</Txt>
+      {story.available && url.data ? (
+        <Image source={{ uri: url.data }} style={{ width: 72, height: 128, borderRadius: radius.sm, backgroundColor: p.surfaceSunken }} contentFit="cover" />
+      ) : (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 }}>
+          <Icon name="image" size={14} color={onDark ? '#FFFFFF' : p.textSubtle} />
+          <Txt variant="micro" style={{ color: onDark ? 'rgba(255,255,255,0.85)' : p.textSubtle }}>{story.available ? 'Loading the story…' : 'Story no longer available'}</Txt>
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** Track a story reply's outcome (no text, no names). */
+export const trackStoryReply = (kind: 'text' | 'emoji', request: boolean) => track('story_replied', { kind, request });

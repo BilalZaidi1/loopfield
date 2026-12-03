@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { router, useIsFocused } from 'expo-router';
 import * as Location from 'expo-location';
 import Animated, { LinearTransition } from 'react-native-reanimated';
@@ -10,6 +10,7 @@ import { fmtArea, fmtCount, fmtDate, fmtDistance, fmtDuration } from '@/lib/form
 import { friendlyError } from '@/lib/api';
 import { livePositionNow, retryLivePosition } from '@/lib/livePosition';
 import { Avatar, Badge, Banner, Button, IconButton, OfflineBanner, PressableScale, Row, Sheet, Skeleton, Txt } from '@/components/ui';
+import { controlsLayout } from '@/features/map/controlsLayout';
 import { Icon, type IconName } from '@/components/icons';
 import { MapCanvas, mapAvailability, type MapHandle } from '@/features/map/MapCanvas';
 import { useInitialCenter } from '@/features/map/useInitialCenter';
@@ -63,6 +64,11 @@ export default function TerritoryMap() {
   const [expanded, setExpanded] = useState(false);
   const [sheet, setSheet] = useState<'legend' | 'competition' | null>(null);
   const [sheetH, setSheetH] = useState(240);
+  const { height: windowH } = useWindowDimensions();
+  // The screen's own height (the window less the tab bar), measured; the window until then.
+  const [screenH, setScreenH] = useState<number | null>(null);
+  // The control column sits just above the In view panel on phones; Map key moves into the panel when there's no room.
+  const controls = controlsLayout({ screenH: screenH ?? windowH, insetTop: insets.top, sheetH, buttons: available ? 4 : 1, wide: isWide });
   const [reclaiming, setReclaiming] = useState(false);
   // App control: reclaiming needs both its own switch and land capture; publication can be held back.
   const { settings: cfg } = useAppConfig();
@@ -165,7 +171,7 @@ export default function TerritoryMap() {
   const a11ySummary = `Territory map. ${summary.mine} of your cells, ${summary.others} cells held by other runners and ${summary.unavailable} unavailable cells in view. The panel below lists the same information.`;
 
   return (
-    <View style={{ flex: 1, backgroundColor: p.bg }}>
+    <View style={{ flex: 1, backgroundColor: p.bg }} onLayout={(e) => setScreenH(Math.round(e.nativeEvent.layout.height))}>
       {marker.maker}
       {center === undefined ? (
         <Skeleton height={'100%' as unknown as number} round={0} />
@@ -228,13 +234,15 @@ export default function TerritoryMap() {
         </View>
       </View>
 
-      <View pointerEvents="box-none" style={[styles.controls, { top: insets.top + 88 }]}>
-        {available ? <IconButton icon="locate" label="Show my location" variant="surface" onPress={() => void recenter()} /> : null}
-        <IconButton icon="route" label={showRoutes ? 'Hide speed routes' : 'Show speed routes'} variant="surface" color={showRoutes ? p.primary : p.textSubtle} onPress={() => setShowRoutes(!showRoutes)} />
-        {available ? <IconButton icon="hexagon" label={showGrid ? 'Hide the grid' : 'Show the grid'} variant="surface" color={showGrid ? p.primary : p.textSubtle} onPress={() => setShowGrid(!showGrid)} /> : null}
-        {available ? <IconButton icon="mountain" label={threeD ? 'Switch to flat map' : 'Switch to 3D map'} variant="surface" color={threeD ? p.primary : p.textSubtle} onPress={() => setThreeD(!threeD)} /> : null}
-        <IconButton icon="info" label="Map key" variant="surface" onPress={() => setSheet('legend')} />
-      </View>
+      {controls.showColumn ? (
+        <View pointerEvents="box-none" style={[styles.controls, controls.top != null ? { top: controls.top } : { bottom: controls.bottom ?? 0 }]}>
+          {available ? <IconButton icon="locate" label="Show my location" variant="surface" onPress={() => void recenter()} /> : null}
+          <IconButton icon="route" label={showRoutes ? 'Hide speed routes' : 'Show speed routes'} variant="surface" color={showRoutes ? p.primary : p.textSubtle} onPress={() => setShowRoutes(!showRoutes)} />
+          {available ? <IconButton icon="hexagon" label={showGrid ? 'Hide the grid' : 'Show the grid'} variant="surface" color={showGrid ? p.primary : p.textSubtle} onPress={() => setShowGrid(!showGrid)} /> : null}
+          {available ? <IconButton icon="mountain" label={threeD ? 'Switch to flat map' : 'Switch to 3D map'} variant="surface" color={threeD ? p.primary : p.textSubtle} onPress={() => setThreeD(!threeD)} /> : null}
+          {controls.keyInPanel ? null : <IconButton icon="info" label="Map key" variant="surface" onPress={() => setSheet('legend')} />}
+        </View>
+      ) : null}
 
       <Animated.View
         layout={LinearTransition.springify().damping(24).stiffness(240)}
@@ -283,7 +291,7 @@ export default function TerritoryMap() {
           <RoutePanel route={selectedRoute} onClose={() => setSelected(null)} />
         ) : (
           <>
-            <InView summary={summary} loading={cells.isFetching && !cells.data} available={available} expanded={expanded} onToggle={() => setExpanded(!expanded)} />
+            <InView summary={summary} loading={cells.isFetching && !cells.data} available={available} expanded={expanded} onToggle={() => setExpanded(!expanded)} onKey={controls.keyInPanel ? () => setSheet('legend') : undefined} />
             {publicationPaused ? <PausedNote feature="public_publication_enabled" /> : null}
             {lost.data?.length ? (
               <LostCallout count={lost.data.length} reclaimable={reclaimPaused ? 0 : reclaimable} paused={reclaimPaused} cost={lost.data.find((c) => c.reclaimable)?.cost ?? null} balance={movement.data?.balance ?? null} scope={available ? 'in view' : layer?.kind === 'permanent' ? 'so far' : 'this season'} onPress={() => startReclaim()} />
@@ -358,7 +366,7 @@ export default function TerritoryMap() {
         ) : (
           <Txt color="textMuted">No competition is available in your area yet. You can still record private runs.</Txt>
         )}
-        <Txt variant="caption">Every loop you run for the public race counts on the all-time map, in this season&apos;s race and in territory events you joined. Club races stay inside their club.</Txt>
+        <Txt variant="caption">Every loop you run for the public race counts on the all-time map, in this season&apos;s race and in territory events you joined. Group races stay inside their group.</Txt>
         <View style={{ flexDirection: 'row', gap: spacing.sm }}>
           <Button label="Events" variant="secondary" icon="flag" style={{ flex: 1 }} onPress={() => { setSheet(null); router.push('/events'); }} />
           <Button label="Seasons" variant="secondary" icon="calendar" style={{ flex: 1 }} onPress={() => { setSheet(null); router.push('/seasons'); }} />
@@ -437,7 +445,8 @@ function Scoreboard({ summary }: { summary: ReturnType<typeof summarizeCells> })
   );
 }
 
-function InView({ summary, loading, available, expanded, onToggle }: { summary: ReturnType<typeof summarizeCells>; loading: boolean; available: boolean; expanded: boolean; onToggle: () => void }) {
+/** The panel's resting state. `onKey`: Map key sits here when the control column has no room for it. */
+function InView({ summary, loading, available, expanded, onToggle, onKey }: { summary: ReturnType<typeof summarizeCells>; loading: boolean; available: boolean; expanded: boolean; onToggle: () => void; onKey?: () => void }) {
   return (
     <View style={{ gap: spacing.md }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
@@ -445,6 +454,7 @@ function InView({ summary, loading, available, expanded, onToggle }: { summary: 
           <Txt variant="headline">{available ? 'In view' : 'Around your area'}</Txt>
           <Txt variant="caption">{loading ? 'Loading territory…' : available ? 'Pan and zoom to explore who holds what.' : 'About 2.5 km around your last known start point.'}</Txt>
         </View>
+        {onKey ? <IconButton icon="info" label="Map key" onPress={onKey} /> : null}
         <Button label={expanded ? 'Less' : 'More'} size="sm" variant="secondary" icon={expanded ? 'chevron-down' : 'chevron-up'} onPress={onToggle} accessibilityLabel={expanded ? 'Show less' : 'Show more about this area'} />
       </View>
       <Scoreboard summary={summary} />

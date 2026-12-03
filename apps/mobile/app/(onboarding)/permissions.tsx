@@ -105,7 +105,7 @@ export default function PermissionsSetup() {
       </Card>
       <Card>
         <PermissionHead icon="bell" title="Notifications" badge={notif === 'granted' ? { label: 'On', tone: 'success' } : notif === 'denied' ? { label: 'Off', tone: 'danger' } : { label: 'Optional', tone: 'muted' }} />
-        <Txt color="textMuted">Follow requests, messages, club updates and one daily territory digest. Previews never include message text.</Txt>
+        <Txt color="textMuted">Follow requests, messages, group updates and one daily territory digest. Previews never include message text.</Txt>
         {notif === 'granted' ? null : notif === 'denied' ? <Button variant="ghost" label="Open settings" onPress={() => void Linking.openSettings()} /> : <Button variant="secondary" label="Allow notifications" icon="bell" onPress={() => void requestNotificationPermission().then(read)} />}
       </Card>
       <Card>

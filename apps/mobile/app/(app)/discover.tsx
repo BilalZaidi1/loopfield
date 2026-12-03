@@ -5,8 +5,6 @@ import { useQuery } from '@tanstack/react-query';
 import { rpc } from '@/lib/api';
 import { Avatar, Badge, Banner, Button, Chip, EmptyState, ErrorState, ListGroup, LoadingState, Row, Screen, Section, TextField, Txt } from '@/components/ui';
 import { spacing } from '@/theme/tokens';
-import { ClubLogo } from '@/features/clubs/ClubBits';
-import type { DiscoverClub } from '@/features/clubs/api';
 import { useSignedUrl } from '@/features/social/media';
 import { useRelationshipActions } from '@/features/social/profile';
 import { placeText } from '@/features/profile/location';
@@ -40,8 +38,8 @@ function RunnerRow({ r }: { r: Found }) {
 }
 
 /**
- * S07 Discover runners and communities — opted-in profiles and public communities in the runner's city,
- * their country or everywhere (the place on their profile; never their live location).
+ * S07 Search people — opted-in profiles in the runner's city, their country or everywhere (the place on their
+ * profile; never their live location). Groups are found on the Groups page.
  */
 export default function Discover() {
   const { profile } = useSession();
@@ -51,12 +49,11 @@ export default function Discover() {
   const [query, setQuery] = useState('');
   const place = scope === 'city' && city && country ? { p_country: country, p_city: city } : scope !== 'everywhere' && country ? { p_country: country } : {};
   const runners = useQuery({ queryKey: ['search_profiles', query, place], queryFn: () => rpc<Found[]>('search_profiles', { p_query: query.trim(), p_limit: 30, ...place }) });
-  const clubs = useQuery({ queryKey: ['discover_clubs', place, query], queryFn: () => rpc<DiscoverClub[]>('discover_clubs', { p_query: query.trim() || null, p_limit: 20, ...place }) });
   const where = scope === 'city' ? city : scope === 'country' ? countryName(country) : null;
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Discover' }} />
-      <TextField label="Search by name or handle" value={query} onChangeText={setQuery} autoCapitalize="none" placeholder="Runner, handle or club" />
+      <Stack.Screen options={{ title: 'Search people' }} />
+      <TextField label="Search by name or handle" value={query} onChangeText={setQuery} autoCapitalize="none" placeholder="Name or @handle" />
       {country ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }} accessibilityRole="radiogroup" accessibilityLabel="Where">
           {city ? <Chip icon="pin" label={city} selected={scope === 'city'} onPress={() => setScope('city')} /> : null}
@@ -72,13 +69,7 @@ export default function Discover() {
           <EmptyState icon="user" title={where ? `No runners found in ${where}` : 'No runners found'} body={scope === 'everywhere' ? 'Try another name.' : 'Try another name, or look further afield.'} />
         )}
       </Section>
-      <Section title="Communities and clubs" icon="clubs">
-        {clubs.isLoading ? <LoadingState /> : clubs.data?.length ? (
-          <ListGroup>
-            {clubs.data.map((c) => <Row key={c.id} leading={<ClubLogo club={c} size={44} />} title={c.name} subtitle={`Community · ${c.member_count} members`} onPress={() => router.push({ pathname: '/club/[id]', params: { id: c.id } })} />)}
-          </ListGroup>
-        ) : <EmptyState icon="clubs" title={where ? `No public communities in ${where} yet` : 'No public communities found'} />}
-      </Section>
+      <Button label="Looking for a group? Browse groups" icon="clubs" variant="ghost" onPress={() => router.push('/clubs')} />
     </Screen>
   );
 }

@@ -10,7 +10,7 @@ import { supabase } from '@/lib/supabase';
  */
 const TTL = SOCIAL_RULES.mediaUrlTtlSeconds.value;
 
-export function useSignedUrl(bucket: 'post-media' | 'avatars' | 'club-media' | 'gear-photos' | 'chat-media', path: string | null | undefined) {
+export function useSignedUrl(bucket: 'post-media' | 'avatars' | 'club-media' | 'gear-photos' | 'chat-media' | 'story-media', path: string | null | undefined) {
   return useQuery({
     queryKey: ['signed', bucket, path],
     enabled: Boolean(path),

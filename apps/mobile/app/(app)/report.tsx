@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { friendlyError, rpc } from '@/lib/api';
 import { chatApi } from '@/chat/api';
+import { storiesApi } from '@/features/stories/api';
 import { track } from '@/lib/analytics';
 import { Banner, Button, Card, ChipGroup, Screen, TextField, Txt } from '@/components/ui';
 import { Icon } from '@/components/icons';
@@ -20,7 +21,7 @@ const CATEGORIES = [
   { value: 'other', label: 'Other' }
 ] as const;
 
-const TYPE_LABEL: Record<string, string> = { post: 'post', comment: 'comment', profile: 'profile', club: 'group', route: 'route', area: 'area', media: 'photo', message: 'message' };
+const TYPE_LABEL: Record<string, string> = { post: 'post', comment: 'comment', profile: 'profile', club: 'group', route: 'route', area: 'area', media: 'photo', message: 'message', story: 'story' };
 
 /** S47 Report a problem — affected object, category, explanation and submission state. */
 export default function Report() {
@@ -38,6 +39,10 @@ export default function Report() {
         // Chat messages: moderators see the message, a little context around it and any photos or voice note.
         await chatApi.report(id, category, details.trim() || undefined);
         track('message_action', { action: 'reported', outcome: 'ok' });
+      } else if (type === 'story') {
+        // Stories: the picture is kept for the moderators until the case closes, even after the story ends.
+        await storiesApi.report(id, category, details.trim() || null);
+        track('story_reported', {});
       } else {
         await rpc('submit_report', { p_object_type: type, p_object_id: id, p_category: category, p_details: details.trim() || null });
         track('social_action', { action: 'reported', audience_class: 'none', outcome: 'ok' });

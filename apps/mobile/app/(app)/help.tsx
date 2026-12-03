@@ -36,7 +36,7 @@ export default function Help() {
       <Stack.Screen options={{ title: 'Help and game rules' }} />
       <Card tone="violet">
         <Txt variant="headline">New here?</Txt>
-        <Txt color="textMuted">The tour shows how land, rivals, route titles, progress and clubs fit together.</Txt>
+        <Txt color="textMuted">The tour shows how land, rivals, route titles, progress and groups fit together.</Txt>
         <Button label="Replay the app tour" arrow onPress={() => router.push('/tour')} />
       </Card>
       <Banner tone="info" text={proposed ? `Pilot rules for the current season: every number below is a proposed value that may change after field testing (${T.version}, ${S.version}).` : `Rules for the current season (${T.version}, ${S.version}).`} />
@@ -73,7 +73,7 @@ export default function Help() {
         <Card>
         <Bullet>Challenges in six categories (distance, consistency, territory, exploration, community and competitive) award bronze, silver, gold and platinum badges automatically.</Bullet>
         <Bullet>The global ranking counts badges by tier, plus a bonus for each category you cover. Movement points never count toward it.</Bullet>
-        <Bullet>Compare with everyone, your country, your region, friends (mutual follows) or a club. Runners with private profiles appear as “Private runner”; full private mode keeps you out of rankings.</Bullet>
+        <Bullet>Compare with everyone, your country, your region, friends (mutual follows) or a group. Runners with private profiles appear as “Private runner”; full private mode keeps you out of rankings.</Bullet>
         </Card>
       </Section>
       <Section title="Seasons" icon="calendar">
@@ -86,7 +86,7 @@ export default function Help() {
         <Card>
         <Bullet>Each post has an audience: only you, your followers, everyone signed in, or a group’s members. Mentions never widen it.</Bullet>
         <Bullet>Your raw GPS trace is never shown to other runners. The public map shows only published cells and approved routes.</Bullet>
-        <Bullet>Clubs and communities are joined only by your own choice.</Bullet>
+        <Bullet>Groups are joined only by your own choice.</Bullet>
         <Bullet>By default only mutual followers can message each other. Blocking stops messages and hides each other’s content.</Bullet>
         <Bullet>Planned routes are yours alone. A copy stays on this phone so you can follow one with no signal, and following never changes how a run counts.</Bullet>
         <Bullet>A live link shows where you are to anyone who has it, until it ends. Inside your protected areas your position is hidden unless you choose to show it, and positions are deleted within a day after sharing ends.</Bullet>

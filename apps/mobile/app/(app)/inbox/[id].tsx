@@ -15,7 +15,7 @@ import { viewConversation } from '@/notifications/push';
 import { useSession } from '@/state/session';
 import { useLayout } from '@/theme/layout';
 import { spacing, usePalette } from '@/theme/tokens';
-import { ChatTitle, chatName, DayDivider, SendBlockNote, TypingRow, UnreadDivider, useChatMedia } from '@/features/chat/ChatBits';
+import { ChatTitle, chatName, DayDivider, RequestCard, SendBlockNote, TypingRow, UnreadDivider, useChatMedia } from '@/features/chat/ChatBits';
 import { Composer, type ComposerHandle } from '@/features/chat/Composer';
 import { MessageBubble } from '@/features/chat/MessageBubble';
 import { useChatActions } from '@/features/chat/useChatActions';
@@ -41,7 +41,14 @@ export default function ChatScreen() {
   const [voiceSpeed, setVoiceSpeed] = useState(1);
   const [unreadFrom, setUnreadFrom] = useState<number | null>(null);
 
-  const info = useQuery({ queryKey: ['chat_conversation', id], enabled: Boolean(id && userId), queryFn: () => chatApi.conversation(id!), refetchOnWindowFocus: true });
+  // While a message request waits for this runner, the header is read again now and then: replying accepts it.
+  const info = useQuery({
+    queryKey: ['chat_conversation', id],
+    enabled: Boolean(id && userId),
+    queryFn: () => chatApi.conversation(id!),
+    refetchOnWindowFocus: true,
+    refetchInterval: (q) => (q.state.data?.request ? 5000 : false)
+  });
   const { store, snap } = useConversationStore(id, userId);
   const media = useChatMedia(info.data);
   const isGroup = info.data?.kind === 'group';
@@ -229,6 +236,7 @@ export default function ChatScreen() {
       )}
       <TypingRow typing={info.data?.typing ? snap?.typing ?? [] : []} people={snap?.state.people ?? {}} />
       <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: Math.max(insets.bottom, spacing.md), backgroundColor: p.bg, width: '100%', maxWidth: contentMax, alignSelf: 'center' }}>
+        {info.data?.request === 'incoming' ? <View style={{ marginBottom: spacing.sm }}><RequestCard info={info.data} /></View> : null}
         {info.data && store ? (
           canSend ? (
             <Composer

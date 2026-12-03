@@ -1222,6 +1222,34 @@ begin
   return internal.chat_message_json(m, v_user);
 end $$;
 
+-- Reading a message request doesn't tell its sender: no read signal until the request is accepted.
+create or replace function public.chat_mark_read(p_conversation uuid, p_seq bigint) returns bigint
+language plpgsql security definer set search_path = pg_catalog, public, internal, authz as $$
+declare
+  v_user uuid := internal.require_user();
+  v_last bigint;
+  v_new bigint;
+  v_request boolean;
+begin
+  if not authz.chat_can_read(p_conversation, v_user) then raise exception 'forbidden' using errcode = '42501'; end if;
+  select last_seq, request_from is not null into v_last, v_request from public.conversations where id = p_conversation;
+  insert into public.conversation_prefs (user_id, conversation_id, last_read_seq, last_read_at)
+  values (v_user, p_conversation, least(greatest(coalesce(p_seq, 0), 0), v_last), now())
+  on conflict (user_id, conversation_id) do update
+     set last_read_seq = excluded.last_read_seq, last_read_at = now(), updated_at = now()
+   where public.conversation_prefs.last_read_seq < excluded.last_read_seq
+  returning last_read_seq into v_new;
+  update public.notifications set read_at = now()
+   where user_id = v_user and category = 'message' and object_type = 'conversation' and object_id = p_conversation::text and read_at is null;
+  if v_new is not null then
+    if coalesce((select chat_read_receipts from public.user_settings where user_id = v_user), true) and not v_request then
+      perform internal.chat_signal('chat:' || p_conversation::text, 'read', jsonb_build_object('u', v_user, 's', v_new));
+    end if;
+    perform internal.chat_signal('inbox:' || v_user::text, 'inbox', jsonb_build_object('c', p_conversation));
+  end if;
+  return coalesce(v_new, (select last_read_seq from public.conversation_prefs where user_id = v_user and conversation_id = p_conversation));
+end $$;
+
 -- Accept a message request waiting for you (replying also accepts it). Delete and Block work as for any DM.
 create or replace function public.chat_accept_request(p_conversation uuid) returns void
 language plpgsql security definer set search_path = pg_catalog, public, internal as $$
@@ -1444,8 +1472,9 @@ begin
     'request', case when c.kind = 'dm' and c.request_from is not null then case when c.request_from = v_user then 'outgoing' else 'incoming' end end,
     'read_receipts', v_receipts,
     'typing', coalesce(v_typing, true),
-    -- Read positions only of people who share theirs, and only to a viewer who shares theirs.
-    'reads', case when v_receipts then coalesce((
+    -- Read positions only of people who share theirs, only to a viewer who shares theirs, and never while a
+    -- message request waits (the replier isn't told whether it was seen).
+    'reads', case when v_receipts and c.request_from is null then coalesce((
       select jsonb_agg(jsonb_build_object('user_id', cp.user_id, 'seq', cp.last_read_seq))
         from public.conversation_prefs cp join public.user_settings s on s.user_id = cp.user_id
        where cp.conversation_id = c.id and cp.user_id <> v_user and s.chat_read_receipts and cp.last_read_seq > 0

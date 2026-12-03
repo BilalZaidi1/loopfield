@@ -10,6 +10,8 @@ import { useFeature } from '@/lib/appConfig';
 import { PausedNote, SuspendedNotice, useSuspended } from '@/components/Notices';
 import { placeText } from '@/features/profile/location';
 import { useSignedUrl } from '@/features/social/media';
+import { useStoriesRow } from '@/features/stories/api';
+import { openStories } from '@/features/stories/StoriesRow';
 import { PostCard, useFeed } from '@/features/social/PostCard';
 import { BadgeStrip } from '@/features/achievements/Badges';
 import { useAchievementProfile } from '@/features/achievements/api';
@@ -30,6 +32,8 @@ export default function OtherProfile() {
   const suspended = useSuspended();
   const eligibility = useQuery({ queryKey: ['messaging_eligibility', id], enabled: Boolean(c && !c.is_me), queryFn: () => rpc<{ allowed: boolean; reason: string }>('messaging_eligibility', { p_target: id }) });
   const actions = useRelationshipActions(id!);
+  const storyRow = useStoriesRow();
+  const story = storyRow.data?.find((i) => i.author_id === id && !i.is_me) ?? null;
 
   if (card.isLoading) return <Screen><Stack.Screen options={{ title: 'Profile' }} /><LoadingState variant="cards" /></Screen>;
   if (card.error) return <Screen><Stack.Screen options={{ title: 'Profile' }} /><ErrorState error={card.error} onRetry={() => void card.refetch()} /></Screen>;
@@ -60,7 +64,11 @@ export default function OtherProfile() {
     <View style={{ gap: spacing.lg, marginBottom: spacing.sm }}>
       <Stack.Screen options={{ title: `@${c.handle}`, headerRight: () => <IconButton icon="more" label="More options" onPress={more} /> }} />
       <View style={{ alignItems: 'center', gap: spacing.sm }}>
-        <Avatar name={c.display_name} uri={avatar.data} size={96} ring />
+        {story ? (
+          <Pressable onPress={() => openStories(c.id, [])} accessibilityRole="button" accessibilityLabel={`View ${c.display_name}'s story${story.unseen_count > 0 ? ', not seen yet' : ''}`}>
+            <Avatar name={c.display_name} uri={avatar.data} size={96} ring={story.unseen_count > 0 ? p.primary : p.borderStrong} />
+          </Pressable>
+        ) : <Avatar name={c.display_name} uri={avatar.data} size={96} />}
         <Txt variant="title" align="center">{c.display_name}</Txt>
         <Txt variant="caption" align="center">{[`@${c.handle}`, placeText(c.city_label, c.country_code, c.area_label)].filter(Boolean).join(' · ')}</Txt>
         {c.follows_me ? <Badge label="Follows you" tone="violet" icon="check" /> : null}

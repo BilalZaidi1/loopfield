@@ -10,11 +10,12 @@ import { radius, spacing, TOUCH, useTheme } from '@/theme/tokens';
 import { useLayout } from '@/theme/layout';
 import { springs, tick, useReducedMotion } from '@/theme/motion';
 import { LoopMark, Wordmark } from './Brand';
+import { GO_TAB, TAB_ICONS, tabBadge } from '@/navigation/tabs';
 import { Icon, type IconName } from './icons';
 import { useBadgeCounts } from './TopBar';
 import { Avatar, Button, PressableScale, Txt } from './ui';
 
-export const TAB_ICONS: Record<string, IconName> = { home: 'home', map: 'map', record: 'record', progress: 'progress', clubs: 'clubs' };
+export { TAB_ICONS };
 
 function useKeyboardOpen(): boolean {
   const [open, setOpen] = useState(false);
@@ -30,7 +31,7 @@ function useKeyboardOpen(): boolean {
   return open;
 }
 
-/** Bottom tab bar on phones and tablets, a sidebar on wide screens. Record is the raised centre action. */
+/** Bottom tab bar on phones and tablets, a sidebar on wide screens. Go is the raised centre action. */
 export function AppTabBar(props: BottomTabBarProps) {
   const { isWide } = useLayout();
   return isWide ? <Sidebar {...props} /> : <BottomBar {...props} />;
@@ -39,8 +40,8 @@ export function AppTabBar(props: BottomTabBarProps) {
 function useTabPress({ state, emitter, navigateToTab }: BottomTabBarProps) {
   return (index: number) => {
     const route = state.routes[index]!;
-    // Record opens the full-screen recorder (run type, GO and the live run on one map), over any tab.
-    if (route.name === 'record') {
+    // Go opens the full-screen recorder (run type, Start and the live run on one map), over any tab.
+    if (route.name === GO_TAB) {
       tick('light');
       router.push('/run/active');
       return;
@@ -73,14 +74,14 @@ function BottomBar(props: BottomTabBarProps) {
     <View
       onLayout={(e) => setW(e.nativeEvent.layout.width)}
       style={[styles.bar, { backgroundColor: p.tabBar, borderTopColor: p.border, paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
-      {w > 0 && state.routes[state.index]?.name !== 'record' ? <Animated.View style={[styles.indicator, { backgroundColor: p.primaryFill }, indicator]} /> : null}
+      {w > 0 && state.routes[state.index]?.name !== GO_TAB ? <Animated.View style={[styles.indicator, { backgroundColor: p.primaryFill }, indicator]} /> : null}
       {state.routes.map((route, index) => {
         const { options } = descriptors[route.key]!;
         const label = typeof options.title === 'string' ? options.title : route.name;
         const focused = state.index === index;
         const icon = TAB_ICONS[route.name] ?? 'home';
-        const count = route.name === 'clubs' ? badges.data?.club_invites ?? 0 : 0;
-        if (route.name === 'record') {
+        const count = tabBadge(route.name, badges.data);
+        if (route.name === GO_TAB) {
           return (
             <View key={route.key} style={styles.item}>
               <PressableScale
@@ -107,7 +108,11 @@ function BottomBar(props: BottomTabBarProps) {
             style={styles.item}>
             <View>
               <Icon name={icon} color={focused ? p.text : p.textSubtle} size={25} strokeWidth={focused ? 2.3 : 2} />
-              {count ? <View style={[styles.dot, { backgroundColor: p.orange, borderColor: p.tabBar }]} /> : null}
+              {count ? (
+                <View style={[styles.count, { backgroundColor: p.orange, borderColor: p.tabBar }]}>
+                  <Txt variant="micro" style={{ color: '#121318', fontSize: 10, lineHeight: 13 }}>{count > 99 ? '99+' : String(count)}</Txt>
+                </View>
+              ) : null}
             </View>
             <Txt variant="micro" style={{ color: focused ? p.text : p.textMuted }}>{label}</Txt>
           </Pressable>
@@ -127,7 +132,7 @@ function Sidebar(props: BottomTabBarProps) {
   const { profile } = useSession();
   const avatar = useSignedUrl('avatars', profile?.avatar_path);
   const unread = (badges.data?.notifications ?? 0) + (badges.data?.follow_requests ?? 0);
-  const recordIndex = state.routes.findIndex((r) => r.name === 'record');
+  const recordIndex = state.routes.findIndex((r) => r.name === GO_TAB);
   return (
     <View style={[styles.sidebar, { backgroundColor: p.surface, borderRightColor: p.border, paddingTop: insets.top + spacing.xxl, paddingBottom: insets.bottom + spacing.xl }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm }}>
@@ -140,7 +145,7 @@ function Sidebar(props: BottomTabBarProps) {
           const { options } = descriptors[route.key]!;
           const label = typeof options.title === 'string' ? options.title : route.name;
           const focused = state.index === index;
-          const count = route.name === 'clubs' ? badges.data?.club_invites ?? 0 : 0;
+          const count = tabBadge(route.name, badges.data);
           return (
             <SideItem key={route.key} icon={TAB_ICONS[route.name] ?? 'home'} label={label} focused={focused} count={count} role="tab" onPress={() => press(index)} />
           );
@@ -148,7 +153,6 @@ function Sidebar(props: BottomTabBarProps) {
       </View>
       <View style={{ flex: 1 }} />
       <View style={{ gap: spacing.xs }}>
-        <SideItem icon="chat" label="Messages" count={badges.data?.messages ?? 0} onPress={() => router.push('/inbox')} />
         <SideItem icon="bell" label="Notifications" count={unread} onPress={() => router.push('/notifications')} />
         <Pressable onPress={() => router.push('/me')} accessibilityRole="button" accessibilityLabel="Your profile and settings" style={({ pressed }) => [styles.sideItem, { opacity: pressed ? 0.7 : 1 }]}>
           <Avatar name={profile?.display_name ?? 'You'} uri={avatar.data} size={30} />
@@ -184,7 +188,7 @@ const styles = StyleSheet.create({
   indicator: { position: 'absolute', top: 0, left: 0, width: 24, height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3 },
   item: { flex: 1, minHeight: TOUCH + 4, alignItems: 'center', justifyContent: 'flex-end', gap: 3 },
   record: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', marginTop: -26, borderWidth: 4 },
-  dot: { position: 'absolute', top: -1, right: -3, width: 11, height: 11, borderRadius: 6, borderWidth: 2 },
+  count: { position: 'absolute', top: -5, left: 14, minWidth: 18, height: 18, borderRadius: 9, borderWidth: 2, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
   sidebar: { width: 260, borderRightWidth: StyleSheet.hairlineWidth, paddingHorizontal: spacing.lg },
   sideItem: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md, borderRadius: radius.pill },
   sideCount: { minWidth: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 }

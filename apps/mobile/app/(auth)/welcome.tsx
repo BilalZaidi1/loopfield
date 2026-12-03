@@ -28,12 +28,12 @@ export default function Welcome() {
       <HexBoard variant="claim" height={compact ? 170 : isTablet ? 280 : 230} />
       <View style={{ gap: spacing.md }}>
         <Txt variant="display" style={compact ? { fontSize: 34, lineHeight: 36 } : undefined}>{'RUN A LOOP.\nCLAIM THE GROUND.'}</Txt>
-        <Txt color="textMuted">Loopfield turns the loops you run into territory on a shared map. Hold your ground, race route titles and run with your clubs.</Txt>
+        <Txt color="textMuted">Loopfield turns the loops you run into territory on a shared map. Hold your ground, race route titles and run with your groups.</Txt>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         <Badge label="Claim land with loops" tone="violet" icon="hexagon" />
         <Badge label="Hold route titles" tone="title" icon="trophy" />
-        <Badge label="Run with clubs" tone="success" icon="clubs" />
+        <Badge label="Run with groups" tone="success" icon="clubs" />
         <Badge label="Health stays on your phone" tone="info" icon="lock" />
       </View>
       <Txt variant="caption">For adults in supported pilot cities. Competition rules are proposed and may change after field testing.</Txt>

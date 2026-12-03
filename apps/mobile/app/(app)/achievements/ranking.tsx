@@ -72,13 +72,13 @@ export default function Ranking() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel="Compare with"
         style={{ marginHorizontal: -gutter, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: gutter, gap: spacing.sm }}>
         {SCOPES.map((s) => <Chip key={s.value} label={s.label} icon={s.icon} selected={scope === s.value} onPress={() => setScope(s.value)} />)}
-        {myClubs.length ? <Chip label={scope === 'club' && clubName ? clubName : 'Club'} icon="clubs" selected={scope === 'club'} onPress={() => setPickClub(true)} /> : null}
+        {myClubs.length ? <Chip label={scope === 'club' && clubName ? clubName : 'Group'} icon="clubs" selected={scope === 'club'} onPress={() => setPickClub(true)} /> : null}
       </ScrollView>
 
       <Card tone="violet" accessibilityLabel={mine ? `Your rank: ${mine.rank} of ${mine.total}` : 'You are not ranked here yet'}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.lg }}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Txt variant="label">{scope === 'everyone' ? 'Your global rank' : scope === 'club' ? `Your rank in ${clubName ?? 'the club'}` : scope === 'friends' ? 'Your rank among friends'
+            <Txt variant="label">{scope === 'everyone' ? 'Your global rank' : scope === 'club' ? `Your rank in ${clubName ?? 'the group'}` : scope === 'friends' ? 'Your rank among friends'
               : scope === 'city' ? `Your rank in ${profile?.city_label?.trim() || 'your city'}` : `Your rank in ${countryName(profile?.country_code) ?? 'your country'}`}</Txt>
             <Txt variant="display" tabular>{mine ? `#${mine.rank}` : '–'}</Txt>
             <Txt variant="caption">{mine ? `of ${mine.total.toLocaleString()} ${mine.total === 1 ? 'runner' : 'runners'} · score ${mine.score}` : 'Complete a challenge to appear here'}</Txt>
@@ -105,7 +105,7 @@ export default function Ranking() {
       )}
       <Txt variant="caption">Ranked by challenge badges and how many categories they cover. Runners with private profiles appear as “Private runner”; full private mode removes a runner from rankings.</Txt>
 
-      <Sheet visible={pickClub} title="Compare within a club" onClose={() => setPickClub(false)}>
+      <Sheet visible={pickClub} title="Compare within a group" onClose={() => setPickClub(false)}>
         <ListGroup>
           {myClubs.map((c) => (
             <Row key={c.id} icon={CATEGORY_ICON.community} title={c.name} subtitle={`${c.member_count} members`}

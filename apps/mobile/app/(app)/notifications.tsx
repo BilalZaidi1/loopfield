@@ -26,10 +26,10 @@ interface NotificationRow {
 }
 
 const EMPTY: Record<NotificationFilter, string> = {
-  all: 'Follow requests, comments, community updates, event reminders and your land changes appear here.',
+  all: 'Follow requests, comments, group updates, event reminders and your land changes appear here.',
   land: 'Land you capture or lose appears here once it is published, plus your daily land update.',
   social: 'Follows, comments, cheers, mentions and runs your friends share.',
-  clubs: 'Invitations, new members, announcements and decisions in your communities and groups.',
+  clubs: 'Invitations, new members, announcements and decisions in your groups.',
   events: 'Reminders, starts, cancellations and results of events, challenges and season races.',
   milestones: 'Badges you earn appear here.',
   account: 'Reviews, decisions and account updates.'

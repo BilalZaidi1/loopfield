@@ -2,7 +2,7 @@
 -- suspension, expiry, deletion), views and viewers, replies as DMs or message requests, reports, holds and
 -- moderation, switches and limits, the clean-ups, account erasure and the daily metrics.
 begin;
-select plan(100);
+select plan(101);
 
 insert into auth.users (id, email) values
   ('f1000000-0000-4000-8000-000000000001', 'asha@example.test'),
@@ -205,6 +205,10 @@ set local role authenticated; select pg_temp.as_user('f1000000-0000-4000-8000-00
 select is((select e ->> 'request' from jsonb_array_elements(public.chat_inbox()) e where e ->> 'id' = (select conv from s)::text), 'incoming', 'the author finds it under Requests');
 select is((select e -> 'last' ->> 'story_reply' from jsonb_array_elements(public.chat_inbox()) e where e ->> 'id' = (select conv from s)::text), 'true', 'marked as a story reply');
 select is(public.chat_messages((select conv from s)) -> 'messages' -> 0 -> 'story' ->> 'path', (select path1 from s), 'with the story''s picture');
+select public.chat_mark_read((select conv from s), 1);
+select pg_temp.as_user('f2000000-0000-4000-8000-000000000002');
+select is(jsonb_array_length(public.chat_conversation((select conv from s)) -> 'reads'), 0, 'the replier isn''t told the request was read');
+select pg_temp.as_user('f1000000-0000-4000-8000-000000000001');
 select lives_ok($$select public.chat_accept_request((select conv from s))$$, 'the author accepts');
 select pg_temp.as_user('f2000000-0000-4000-8000-000000000002');
 select lives_ok($$select public.chat_send((select conv from s), 'dddddddd-0000-4000-8000-000000000004', 'Thanks!')$$, 'then the replier can write again');

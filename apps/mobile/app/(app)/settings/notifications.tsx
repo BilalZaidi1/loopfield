@@ -73,7 +73,7 @@ export default function NotificationSettings() {
         <Toggle label="Social" description="Follow requests, new followers, comments, cheers and mentions." value={p.social} onChange={(v) => void update({ social: v })} />
         <Toggle label="Runs your friends share" description="When someone you follow, who follows you back, shares a run. Off by default." value={p.friend_runs} disabled={!p.social} onChange={(v) => void update({ friend_runs: v })} />
         <Toggle label="Messages" description="New messages in your chats and groups, mentions and thread replies. Previews never include message text; you can also mute one chat from its details." value={p.messages} onChange={(v) => void update({ messages: v })} />
-        <Toggle label="Communities and groups" description="Invitations, new members, announcements and decisions." value={p.clubs} onChange={(v) => void update({ clubs: v })} />
+        <Toggle label="Groups" description="Invitations, new members, announcements and decisions." value={p.clubs} onChange={(v) => void update({ clubs: v })} />
         <Toggle label="Your runs and badges" description="When your run's land is on the map, new badges and points refunds." value={p.run_results} onChange={(v) => void update({ run_results: v })} />
         <Toggle label="Events and challenges" description="Reminders the day before, cancellations and results." value={p.events} onChange={(v) => void update({ events: v })} />
         <Toggle label="Daily land update" description="At most one land and route-title summary a day. Land other runners take is never pushed one by one." value={p.competitive_digest} onChange={(v) => void update({ competitive_digest: v })} />
@@ -90,7 +90,7 @@ export default function NotificationSettings() {
         <ListGroup>
           <Toggle label="Run summaries" description="Distance, time, pace and land after each run, once its land is published. Off by default." value={p.email_runs} onChange={(v) => void update({ email_runs: v })} />
           <Toggle label="Daily land email" description="Land you captured and lost, at most once a day. Off by default." value={p.email_territory} onChange={(v) => void update({ email_territory: v })} />
-          <Toggle label="Communities and groups" description="Invitations, approved requests, ownership offers and closures." value={p.email_clubs} onChange={(v) => void update({ email_clubs: v })} />
+          <Toggle label="Groups" description="Invitations, approved requests, ownership offers and closures." value={p.email_clubs} onChange={(v) => void update({ email_clubs: v })} />
           <Toggle label="Events and results" description="Confirmation when you join, a reminder the day before and the final results." value={p.email_events} onChange={(v) => void update({ email_events: v })} />
         </ListGroup>
         <Txt variant="caption">Account and security email (sign-in links, password, email and sign-in method changes, account deletion) is always sent. Emails never include heart rate, routes or exact places.</Txt>

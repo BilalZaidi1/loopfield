@@ -57,6 +57,9 @@ const SKETCH: SketchColors = { dots: '#3A3C48', cell: '#6762F0', cellLine: '#8E8
 // Over the street map the route needs a darker edge to stand out from roads.
 const SKETCH_ON_MAP: SketchColors = { ...SKETCH, casing: '#0B0C10', cellLine: '#A9A6FF' };
 
+/** The share card's look, for other pictures made from a run (the story sticker). */
+export const SHARE_LOOK = { ink: INK, panel: PANEL, white: WHITE, muted: MUTED, violet: VIOLET, orange: ORANGE, sketch: SKETCH, sketchOnMap: SKETCH_ON_MAP } as const;
+
 function Qr({ text, size }: { text: string; size: number }) {
   const q = useMemo(() => qrPath(text), [text]);
   const quiet = 2;

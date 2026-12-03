@@ -7,6 +7,7 @@ import { fmtClock, previewText, systemText } from '@/chat/format';
 import type { ChatMessage, ChatPerson } from '@/chat/types';
 import { radius, spacing, usePalette } from '@/theme/tokens';
 import { MediaGrid, VoiceNote } from './Attachments';
+import { StoryReplyPreview } from './ChatBits';
 
 export interface BubbleProps {
   m: ChatMessage;
@@ -138,6 +139,11 @@ function MessageBubbleView(props: BubbleProps) {
                   </Txt>
                 </View>
               ) : null}
+              {m.story ? (
+                <View style={{ marginHorizontal: hasMedia ? 0 : spacing.sm, marginTop: hasMedia ? 0 : spacing.sm }}>
+                  <StoryReplyPreview story={m.story} mine={mine} onDark={mine} />
+                </View>
+              ) : null}
               {media.length ? <MediaGrid items={media} mine={mine} width={mediaWidth} /> : null}
               {voice ? (
                 <View style={{ paddingHorizontal: spacing.md, paddingVertical: spacing.sm }}>
@@ -145,7 +151,7 @@ function MessageBubbleView(props: BubbleProps) {
                 </View>
               ) : null}
               {m.body ? (
-                <View style={{ paddingHorizontal: textPad, paddingTop: hasMedia ? spacing.xs : m.reply_to || showName ? 0 : spacing.sm, paddingBottom: spacing.sm - inset }}>
+                <View style={{ paddingHorizontal: textPad, paddingTop: hasMedia ? spacing.xs : m.reply_to || m.story || showName ? 0 : spacing.sm, paddingBottom: spacing.sm - inset }}>
                   <Body text={m.body} mine={mine} mentionNames={mentionNames} />
                 </View>
               ) : null}

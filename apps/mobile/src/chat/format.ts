@@ -37,6 +37,7 @@ export function inboxLine(item: InboxItem, me: string | null): string {
   if (l.hidden) return 'Message from someone you blocked';
   const text = previewText(l.kind, l.body, l.system, {}, me);
   if (l.kind === 'system') return text || 'Group update';
+  if (l.story_reply) return l.sender_id === me ? `You replied to their story: ${text}` : `Replied to your story: ${text}`;
   if (l.sender_id === me) return `You: ${text}`;
   return item.kind === 'group' && l.sender_name ? `${l.sender_name}: ${text}` : text;
 }

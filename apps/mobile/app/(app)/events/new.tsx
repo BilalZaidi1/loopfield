@@ -59,7 +59,7 @@ function NewEvent() {
 
   const organizer = club.data?.my_role === 'owner' || club.data?.my_role === 'organizer';
   if (clubId ? club.data && !organizer : !operator) {
-    return <Screen><Stack.Screen options={{ title: 'New event' }} /><EmptyState icon="flag" title={clubId ? 'Organisers only' : 'Operators only'} body={clubId ? 'Club owners and organisers create challenges.' : 'Events across a region are created by the operations team.'} /></Screen>;
+    return <Screen><Stack.Screen options={{ title: 'New event' }} /><EmptyState icon="flag" title={clubId ? 'Organisers only' : 'Operators only'} body={clubId ? 'Group owners and admins create challenges.' : 'Events across a region are created by the operations team.'} /></Screen>;
   }
 
   const at = starts.find((s) => s.value === start)!.at;
@@ -87,7 +87,7 @@ function NewEvent() {
       </Txt>
       {!clubId ? (
         <>
-          <ChipGroup label="Who competes" value={team} onChange={setTeam} options={[{ value: 'individual', label: 'Runners', icon: 'user' }, { value: 'club', label: 'Club against club', icon: 'clubs' }]} />
+          <ChipGroup label="Who competes" value={team} onChange={setTeam} options={[{ value: 'individual', label: 'Runners', icon: 'user' }, { value: 'club', label: 'Group against group', icon: 'clubs' }]} />
           <ChipGroup label="Where" value={region} onChange={setRegion} scroll
             options={[...(type === 'distance' ? [{ value: 'anywhere', label: 'Anywhere' }] : []), ...(regions.data ?? []).map((r) => ({ value: r.id as string, label: r.name as string }))]} />
           {needsRegion ? <Txt variant="caption" color="textMuted">Land events take place in one region: choose it above.</Txt> : null}
