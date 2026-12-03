@@ -38,7 +38,7 @@ export default function DeleteAccountPage() {
         <h2>What is deleted</h2>
         <ul>
           <li>Your account, profile and sign-in.</li>
-          <li>Your runs, the land and route titles they earned, and your posts, photos and messages.</li>
+          <li>Your runs, the land and route titles they earned, and your posts, stories, photos and messages.</li>
           <li>The app’s copy of your health readings, which stays on your phone and is cleared from it. Records in Apple Health or Health Connect stay there.</li>
         </ul>
         <p>

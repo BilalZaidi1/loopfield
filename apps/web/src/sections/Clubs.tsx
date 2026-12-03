@@ -9,7 +9,7 @@ import { beats } from '@/story/world';
 
 const card = copy.clubs.card;
 
-/** A club card in the app's style: cover, hex logo, standings and the club chat. Invented club and runners. */
+/** A group card in the app's style: cover, hex logo, standings and the group chat. Invented group and runners. */
 function ClubCard({ shown }: { shown: boolean }) {
   return (
     <div
@@ -64,7 +64,7 @@ function ClubCard({ shown }: { shown: boolean }) {
   );
 }
 
-/** Five club mates run side by side and their loops tile into one club shape. */
+/** Five group mates run side by side and their loops tile into one group shape. */
 export function Clubs() {
   const [shown, setShown] = useState(false);
   useStory((T) => {
@@ -96,7 +96,7 @@ export function Clubs() {
             {copy.clubs.scopes.map((s) => (
               <li
                 key={s}
-                className={`t-label rounded-full px-3.5 py-2 ${s === 'Club' ? 'bg-ink text-block-ink' : 'bg-white/[0.06] text-muted ring-1 ring-inset ring-white/10'}`}
+                className={`t-label rounded-full px-3.5 py-2 ${s === 'Group' ? 'bg-ink text-block-ink' : 'bg-white/[0.06] text-muted ring-1 ring-inset ring-white/10'}`}
               >
                 {s}
               </li>

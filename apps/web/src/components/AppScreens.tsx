@@ -4,7 +4,7 @@ import { metals, palette, territory } from '@/theme/brand';
 import { Icon } from './Icon';
 
 /*
- * The five app screens of the tour, drawn in HTML in the app's dark scheme with invented runners, clubs and places,
+ * The five app screens of the tour, drawn in HTML in the app's dark scheme with invented runners, groups and places,
  * until real screenshots replace them (public/screens). Designed on a 280 × 600 screen.
  */
 
@@ -28,22 +28,33 @@ function StatusBar() {
   );
 }
 
+/** The app's five tabs; Go is the raised round button in the middle that opens the recorder. */
 const tabs = [
-  { id: 'map', icon: 'map', label: 'Map' },
-  { id: 'record', icon: 'record', label: 'Record' },
+  { id: 'home', icon: 'home', label: 'Home' },
   { id: 'progress', icon: 'progress', label: 'Progress' },
-  { id: 'clubs', icon: 'clubs', label: 'Clubs' }
+  { id: 'record', icon: 'record', label: 'Go' },
+  { id: 'map', icon: 'map', label: 'Map' },
+  { id: 'inbox', icon: 'chat', label: 'Messages' }
 ] as const;
 
 function TabBar({ active }: { active: (typeof tabs)[number]['id'] }) {
   return (
-    <div className="absolute inset-x-0 bottom-0 flex h-[62px] items-start justify-around border-t border-white/[0.06] bg-bg/95 px-3 pt-2 backdrop-blur">
-      {tabs.map((t) => (
-        <span key={t.id} className={`flex flex-col items-center gap-0.5 text-[9.5px] font-bold ${t.id === active ? 'text-primary' : 'text-subtle'}`}>
-          <Icon name={t.icon} size={20} />
-          {t.label}
-        </span>
-      ))}
+    <div className="absolute inset-x-0 bottom-0 flex h-[62px] items-start justify-around border-t border-white/[0.06] bg-bg/95 px-2 pt-2 backdrop-blur">
+      {tabs.map((t) =>
+        t.id === 'record' ? (
+          <span key={t.id} className={`flex flex-col items-center gap-0.5 text-[9.5px] font-bold ${t.id === active ? 'text-ink' : 'text-muted'}`}>
+            <span className="-mt-[22px] grid size-[46px] place-items-center rounded-full border-[3px] border-bg bg-primary-fill text-white shadow-[0_6px_16px_rgba(0,0,0,0.45)]">
+              <Icon name={t.icon} size={22} />
+            </span>
+            {t.label}
+          </span>
+        ) : (
+          <span key={t.id} className={`flex flex-col items-center gap-0.5 text-[9.5px] font-bold ${t.id === active ? 'text-primary' : 'text-subtle'}`}>
+            <Icon name={t.icon} size={20} />
+            {t.label}
+          </span>
+        )
+      )}
     </div>
   );
 }
@@ -113,7 +124,7 @@ function MapScreen() {
           <Pill tone="active">Everyone</Pill>
           <Pill>City</Pill>
           <Pill>Friends</Pill>
-          <Pill>Club</Pill>
+          <Pill>Group</Pill>
         </div>
       </div>
       <span className="absolute left-[128px] top-[246px] grid size-4 place-items-center rounded-full bg-orange shadow-[0_0_0_6px_rgba(255,122,26,0.25)]" />
@@ -300,7 +311,8 @@ function ProgressScreen() {
   );
 }
 
-function ClubsScreen() {
+/** A group page, opened from Home's header. */
+function GroupsScreen() {
   const standings = [
     { n: 1, name: 'Canal Crew', v: '1,410' },
     { n: 2, name: 'Night Owls RC', v: '1,240', you: true },
@@ -313,7 +325,7 @@ function ClubsScreen() {
         <p className="text-[16px] font-extrabold tracking-[-0.02em] text-white">Night Owls RC</p>
         <p className="text-[10.5px] font-semibold text-white/75">38 members · Season 4</p>
         <span className="absolute bottom-3 left-3.5">
-          <Pill tone="active">Club race · Sat 07:00</Pill>
+          <Pill tone="active">Group race · Sat 07:00</Pill>
         </span>
       </div>
       <div className="mx-4 mt-3 rounded-[20px] bg-surface p-3.5">
@@ -337,7 +349,7 @@ function ClubsScreen() {
           In. Let’s take the bridge back.
         </p>
       </div>
-      <TabBar active="clubs" />
+      <TabBar active="home" />
     </>
   );
 }
@@ -353,6 +365,6 @@ export function AppScreen({ id }: { id: ScreenId }) {
     case 'progress':
       return <ProgressScreen />;
     case 'clubs':
-      return <ClubsScreen />;
+      return <GroupsScreen />;
   }
 }
