@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ScrollView, Switch, View } from 'react-native';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TERRITORY_RULES, bboxOf, estimateSeconds, planProblem, usualPace, type PlanState } from '@loopfield/core';
 import { friendlyError } from '@/lib/api';
@@ -43,6 +43,7 @@ function Planner({ id, initialName, initial }: { id: string | null; initialName:
   const t = useTheme();
   const p = usePalette();
   const insets = useSafeAreaInsets();
+  const focused = useIsFocused();
   const units = useUnits();
   const { settings } = useAppConfig();
   const builderOn = settings.enabled.route_builder_enabled;
@@ -92,6 +93,7 @@ function Planner({ id, initialName, initial }: { id: string | null; initialName:
     <View style={{ flex: 1, backgroundColor: p.bg }}>
       <Stack.Screen options={{ title: id ? 'Edit route' : 'Plan a route' }} />
       <PlannerMap
+        live={focused}
         plan={planner.plan}
         previewCells={cells}
         onTap={(pt) => (builderOn ? void planner.addPoint(pt) : undefined)}

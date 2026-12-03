@@ -1,7 +1,8 @@
-import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentProps, type ReactNode, type Ref } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
 import { env } from '@/config/env';
+import { useLivePosition } from '@/lib/livePosition';
 import { isExpoGo } from '@/lib/runtime';
 import { Txt } from '@/components/ui';
 import { Icon } from '@/components/icons';
@@ -101,6 +102,30 @@ export function mapAvailability(): { ok: true } | { ok: false; reason: string } 
 
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 
+type PuckProps = Omit<ComponentProps<NonNullable<typeof Mapbox>['LocationPuck']>, 'visible'>;
+
+/**
+ * The runner's position dot, placed from the app's own GPS fixes (`useLivePosition`) rather than Mapbox's location
+ * client, so it moves with the same fixes that record the run. Mapbox still draws the dot, eases it between fixes
+ * and lets a follow camera track it. The provider comes first, so it is in place before the dot switches the
+ * location layer on and Mapbox's client never feeds this dot. The direction of travel is passed as the provider's
+ * heading: give the dot `puckBearing="heading"` and a follow camera `bearing: 'heading'` to turn with it.
+ *
+ * Fixes are taken only while `live` (pass the screen's focus, `useIsFocused()`) and the app is open; only this small
+ * part re-renders with each one. Without a position (location off or not allowed) the dot is hidden. Use only
+ * inside a Mapbox `MapView`.
+ */
+export function LivePuck({ live = true, ...puck }: { live?: boolean } & PuckProps) {
+  const { CustomLocationProvider, LocationPuck } = Mapbox!;
+  const { position } = useLivePosition(live);
+  return (
+    <>
+      <CustomLocationProvider {...(position ? { coordinate: position.coord } : null)} {...(position?.course != null ? { heading: position.course } : null)} />
+      <LocationPuck {...puck} visible={position != null} />
+    </>
+  );
+}
+
 /** The part of the Mapbox camera handle this screen uses. */
 interface CameraHandle {
   setCamera: (config: CameraConfig) => void;
@@ -112,6 +137,7 @@ export function MapCanvas({
   center,
   zoom = 14,
   showUser = false,
+  userLive = true,
   followUser = false,
   onIdle,
   onPressCell,
@@ -138,7 +164,10 @@ export function MapCanvas({
   fit?: Bounds | null;
   center?: [number, number] | null;
   zoom?: number;
+  /** Show the runner's position dot (`LivePuck`), moving with the phone's own GPS fixes. */
   showUser?: boolean;
+  /** Keep the dot moving: pass the screen's focus (`useIsFocused()`), so fixes are taken only while it is on display. */
+  userLive?: boolean;
   followUser?: boolean;
   onIdle?: (b: Bounds, zoom: number) => void;
   onPressCell?: (cell: string) => void;
@@ -232,7 +261,7 @@ export function MapCanvas({
       </View>
     );
   }
-  const { MapView, Camera, ShapeSource, FillLayer, LineLayer, CircleLayer, SymbolLayer, LocationPuck, FillExtrusionLayer, RasterDemSource, Terrain, SkyLayer, MarkerView, Images } = Mapbox;
+  const { MapView, Camera, ShapeSource, FillLayer, LineLayer, CircleLayer, SymbolLayer, FillExtrusionLayer, RasterDemSource, Terrain, SkyLayer, MarkerView, Images } = Mapbox;
   const onFeature = () => {
     featureTap.current = Date.now();
   };
@@ -416,7 +445,8 @@ export function MapCanvas({
         ))}
         {showUser && userImage ? <Images images={{ 'runner-picture': { uri: userImage } }} /> : null}
         {showUser ? (
-          <LocationPuck puckBearingEnabled={false} pulsing={{ isEnabled: true, color: tc.path, radius: 'accuracy' }}
+          // The pulse keeps its default size: positions from the app carry no accuracy ring for Mapbox to follow.
+          <LivePuck live={userLive} puckBearingEnabled={false} pulsing={{ isEnabled: true, color: tc.path }}
             {...(userImage ? { topImage: 'runner-picture', scale: ['interpolate', ['linear'], ['zoom'], 10, 0.55, 16, 0.9] as never } : null)} />
         ) : null}
       </MapView>

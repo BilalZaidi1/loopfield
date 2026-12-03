@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useLocalSearchParams } from 'expo-router';
+import { useIsFocused, useLocalSearchParams } from 'expo-router';
 import { onCue, type Cue } from '@/lib/cues';
 import { IconButton, PressableScale, Txt } from '@/components/ui';
 import { Icon } from '@/components/icons';
@@ -56,6 +56,8 @@ function MapRecorder({ live, now, cue, course, plan }: { live: LiveState; now: n
   const territory = s?.mode === 'territory' || s?.mode === 'territory_speed';
   const fallback = useMemo(() => defaultMapCenter(), []);
   const marker = useAvatarMarker();
+  // The dot follows the phone while the recorder is on display, recording or not.
+  const focused = useIsFocused();
   const sessionId = s?.id ?? null;
   // The followed route's line, read once per run from the phone.
   const plannedPath = useMemo<[number, number][] | null>(() => {
@@ -81,6 +83,7 @@ function MapRecorder({ live, now, cue, course, plan }: { live: LiveState; now: n
         fallbackCenter={fallback}
         plannedPath={plannedPath}
         markerImage={marker.uri}
+        live={focused}
         accessibilityLabel={`Map ${s ? 'of your run so far' : 'around you'}. ${following ? 'Following your position.' : 'Exploring the map; following resumes on its own.'} Only you can see this map.`}
       />
 

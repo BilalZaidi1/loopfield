@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import * as Location from 'expo-location';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +8,7 @@ import Svg, { Polygon } from 'react-native-svg';
 import { TERRITORY_RULES } from '@loopfield/core';
 import { fmtArea, fmtCount, fmtDate, fmtDistance, fmtDuration } from '@/lib/format';
 import { friendlyError } from '@/lib/api';
+import { livePositionNow, retryLivePosition } from '@/lib/livePosition';
 import { Avatar, Badge, Banner, Button, IconButton, OfflineBanner, PressableScale, Row, Sheet, Skeleton, Txt } from '@/components/ui';
 import { Icon, type IconName } from '@/components/icons';
 import { MapCanvas, mapAvailability, type MapHandle } from '@/features/map/MapCanvas';
@@ -66,6 +67,8 @@ export default function TerritoryMap() {
   // App control: reclaiming needs both its own switch and land capture; publication can be held back.
   const { settings: cfg } = useAppConfig();
   const marker = useAvatarMarker();
+  // Your dot moves with the phone while this tab is on display; hidden, it takes no fixes.
+  const focused = useIsFocused();
   const friendsOnMap = useFriendsOnMap(available);
   const reclaimPaused = !cfg.enabled.reclaim_enabled || !cfg.enabled.territory_capture_enabled;
   const publicationPaused = !cfg.enabled.public_publication_enabled;
@@ -149,8 +152,12 @@ export default function TerritoryMap() {
   };
 
   const recenter = useCallback(async () => {
+    // Where the dot is, when it is moving with the phone; otherwise ask for location and look it up.
+    const live = livePositionNow();
+    if (live.status === 'live' && live.position) return mapRef.current?.flyTo(live.position.coord, 15.5);
     const perm = await Location.requestForegroundPermissionsAsync().catch(() => null);
     if (perm?.status !== 'granted') return;
+    retryLivePosition();
     const here = await Location.getLastKnownPositionAsync({ maxAge: 60_000 }).catch(() => null) ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).catch(() => null));
     if (here) mapRef.current?.flyTo([here.coords.longitude, here.coords.latitude], 15.5);
   }, []);
@@ -170,6 +177,7 @@ export default function TerritoryMap() {
           center={center}
           zoom={center ? 14.5 : 2}
           showUser
+          userLive={focused}
           userImage={marker.uri}
           ornamentBottom={isWide ? 8 : sheetH + 8}
           selectedCell={selected?.kind === 'cell' ? selected.id : null}

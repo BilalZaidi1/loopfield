@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { fmtDistance, fmtDuration, fmtPace, splitValue } from '@/lib/format';
 import type { Cue } from '@/lib/cues';
 import { log } from '@/lib/log';
@@ -10,7 +10,7 @@ import { ArrowLink, Badge, Banner, BigNumber, Button, Card, IconButton, OfflineB
 import { Icon, type IconName } from '@/components/icons';
 import { tick, useReducedMotion } from '@/theme/motion';
 import { MapCanvas } from '@/features/map/MapCanvas';
-import { discardRun, endCapture, ensureLocationPermission, finishRun, pauseRun, recordingInForegroundOnly, resumeAfterInterruption, resumeRun, startCapture } from '@/recording/recorder';
+import { discardRun, endCapture, finishRun, pauseRun, recordingInForegroundOnly, resumeAfterInterruption, resumeRun, startCapture } from '@/recording/recorder';
 import { isExpoGo } from '@/lib/runtime';
 import { processUploads } from '@/recording/uploader';
 import { latestIntegrityNotice } from '@/recording/integrity';
@@ -20,7 +20,7 @@ import { radius, spacing, usePalette, useTheme } from '@/theme/tokens';
 import { PreRunControls } from './PreRunPanel';
 import { followStatus } from '@/recording/follow';
 import { FriendsShareStatus, LiveShareSheet, LiveShareStatus } from '@/features/live/LiveShare';
-import { gpsColor, gpsLabel, useGpsReadiness, usePreRun, type Gps } from './usePreRun';
+import { allowLocation, gpsColor, gpsLabel, useGpsReadiness, usePreRun, type Gps } from './usePreRun';
 import { zoneOf } from '@loopfield/core';
 import { getZoneConfig } from '@/health/cache';
 import { ensureStrapForRun, STRAP_TIMING, useStrapLive } from '@/features/sensors/runStrap';
@@ -109,7 +109,9 @@ export function PreParts({ course, plan, onTop, onPanel, panelBottom }: { course
   const p = t.palette;
   const insets = useSafeAreaInsets();
   const pre = usePreRun(course, plan);
-  const gps = useGpsReadiness(true);
+  // Only while the recorder is on display (not under Help, say), like the map's dot.
+  const focused = useIsFocused();
+  const gps = useGpsReadiness(focused);
   return (
     <>
       <View pointerEvents="box-none" style={[recorderStyles.top, { top: insets.top + spacing.sm }]} onLayout={(e) => onTop(insets.top + spacing.sm + Math.round(e.nativeEvent.layout.height) + spacing.sm)}>
@@ -123,8 +125,9 @@ export function PreParts({ course, plan, onTop, onPanel, panelBottom }: { course
       <Animated.View layout={LinearTransition.duration(220)} onLayout={(e) => onPanel(Math.round(e.nativeEvent.layout.height))}
         style={[recorderStyles.panel, { backgroundColor: p.surface, bottom: panelBottom, paddingTop: spacing.lg }, t.elevation.floating]}>
         {gps.state === 'off' ? (
-          <Banner tone="warning" text="Location is off for Loopfield, so the map cannot show where you are."
-            action={{ label: 'Allow', onPress: () => void ensureLocationPermission().then(gps.recheck) }} />
+          <Banner tone="warning"
+            text={gps.reason === 'services' ? 'Location is switched off on this phone, so the map cannot show where you are.' : 'Location is off for Loopfield, so the map cannot show where you are.'}
+            action={{ label: gps.reason === 'services' ? 'Turn on' : 'Allow', onPress: () => void allowLocation(gps.reason) }} />
         ) : null}
         <PreRunControls pre={pre} compact />
       </Animated.View>
@@ -366,7 +369,8 @@ function StatusPill({ paused, elapsed }: { paused: boolean; elapsed: number }) {
 export function PreRunScreen({ course, plan }: { course: string | null; plan?: string | null }) {
   const p = usePalette();
   const pre = usePreRun(course, plan);
-  const gps = useGpsReadiness(true);
+  const focused = useIsFocused();
+  const gps = useGpsReadiness(focused);
   return (
     <Screen edges={['top']}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>

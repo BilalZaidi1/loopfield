@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Alert, Linking, Platform } from 'react-native';
 import * as Location from 'expo-location';
 import { useQuery } from '@tanstack/react-query';
@@ -8,6 +8,7 @@ import { useTerritoryRules } from '@/lib/gameRules';
 import type { IconName } from '@/components/icons';
 import type { RunMode } from '@/recording/db';
 import { createSession, discardRun, ensureLocationPermission, startRun } from '@/recording/recorder';
+import { retryLivePosition, useLivePosition, type LivePositionState } from '@/lib/livePosition';
 import { useCompetition, type Competition, type Season } from '@/state/competition';
 import { useEvents, type EventRow } from '@/features/events/api';
 import { useSession } from '@/state/session';
@@ -21,7 +22,8 @@ import { pendingLiveShare, setPendingLiveShare, type LiveKind } from '@/recordin
 /** Runs are recorded only in the phone app; the browser shows the recorder for reference. */
 export const BROWSER = Platform.OS === 'web';
 
-export type Gps = { state: 'checking' | 'off' | 'weak' | 'good'; accuracy: number | null };
+/** `reason` says why it is off: Loopfield may not use location, or location is switched off on the phone. */
+export type Gps = { state: 'checking' | 'off' | 'weak' | 'good'; accuracy: number | null; reason?: 'permission' | 'services' };
 
 export const RUN_MODES: { value: RunMode; title: string; body: string; icon: IconName }[] = [
   { value: 'private', title: 'Private', body: 'Just for your history. It never claims land or titles and only you see it.', icon: 'lock' },
@@ -30,35 +32,39 @@ export const RUN_MODES: { value: RunMode; title: string; body: string; icon: Ico
   { value: 'territory_speed', title: 'Both', body: 'Claim land and race a route title in one run.', icon: 'bolt' }
 ];
 
-/** GPS readiness before the run (not the recording itself): good, weak, off or still looking. */
+/** What the GPS pill shows for the phone's live position: only fixes arriving now count, not one it had cached. */
+export function gpsFrom(live: LivePositionState, maxAccuracyM: number): Gps {
+  if (live.status === 'denied') return { state: 'off', accuracy: null, reason: 'permission' };
+  if (live.status === 'off') return { state: 'off', accuracy: null, reason: 'services' };
+  if (live.status !== 'live' || !live.position) return { state: 'checking', accuracy: null };
+  const acc = live.position.accuracy;
+  return { state: acc != null && acc <= maxAccuracyM ? 'good' : 'weak', accuracy: acc };
+}
+
+/**
+ * GPS readiness before the run (not the recording itself): good, weak, off or still looking. It reads the same
+ * fixes that move the map's position dot (`useLivePosition`), so the pill and the dot always agree.
+ */
 export function useGpsReadiness(enabled: boolean): Gps & { recheck: () => void } {
   const rules = useTerritoryRules();
-  const rulesRef = useRef(rules);
-  useEffect(() => {
-    rulesRef.current = rules;
-  }, [rules]);
-  const [gps, setGps] = useState<Gps>({ state: 'checking', accuracy: null });
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    if (!enabled || BROWSER) return;
-    let sub: Location.LocationSubscription | null = null;
-    let cancelled = false;
-    void (async () => {
-      const perm = await Location.getForegroundPermissionsAsync();
-      if (perm.status !== 'granted') return setGps({ state: 'off', accuracy: null });
-      sub = await Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, timeInterval: 2000, distanceInterval: 0 }, (loc) => {
-        if (cancelled) return;
-        const acc = loc.coords.accuracy ?? null;
-        setGps({ state: acc != null && acc <= rulesRef.current.closureEndpointMaxAccuracyMeters.value ? 'good' : 'weak', accuracy: acc });
-      });
-    })();
-    return () => {
-      cancelled = true;
-      sub?.remove();
-    };
-  }, [enabled, attempt]);
-  const recheck = useCallback(() => setAttempt((n) => n + 1), []);
+  const live = useLivePosition(enabled && !BROWSER);
+  const gps = BROWSER ? { state: 'checking' as const, accuracy: null } : gpsFrom(live, rules.closureEndpointMaxAccuracyMeters.value);
+  const recheck = useCallback(() => retryLivePosition(), []);
   return { ...gps, recheck };
+}
+
+/**
+ * The recorder's "Allow" or "Turn on": asks for location permission, or (Android) shows the system dialog that
+ * switches location on, or opens Loopfield's settings (iPhone), then looks for the phone's position again.
+ */
+export async function allowLocation(reason: Gps['reason']): Promise<void> {
+  if (reason === 'services') {
+    if (Platform.OS === 'android') await Location.enableNetworkProviderAsync().catch(() => {});
+    else await Linking.openSettings().catch(() => {});
+  } else {
+    await ensureLocationPermission().catch(() => null);
+  }
+  retryLivePosition();
 }
 
 export function gpsLabel(gps: Gps): string {
@@ -192,6 +198,8 @@ export function usePreRun(initialCourse?: string | null, initialPlan?: string | 
         setError(perm === 'services_disabled' ? 'Location services are off on this phone.' : 'Location permission is needed to record a run.');
         return false;
       }
+      // Location may have just been allowed: the map's dot starts following the phone too.
+      retryLivePosition();
       if (perm === 'foreground_only') {
         const proceed = await new Promise<boolean>((resolve) =>
           isExpoGo
