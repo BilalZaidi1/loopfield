@@ -18,8 +18,8 @@ export default function PressPage() {
       <PageTitle kicker="Press kit" title="Loopfield in one paragraph" />
       <div className="doc mt-10">
         <p className="text-ink">
-          Loopfield is a running game played on your streets. {copy.meta.description} Health data stays on your phone, and other runners see the ground you claim, never your raw
-          GPS trace.
+          Loopfield is a running game played on your streets. {copy.meta.description} Health data stays on your phone unless a runner chooses to show their heart rate in a story, and other
+          runners see the ground you claim, never your raw GPS trace.
         </p>
 
         <h2>Logo</h2>

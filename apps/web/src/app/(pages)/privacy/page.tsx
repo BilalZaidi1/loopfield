@@ -15,8 +15,8 @@ export default function PrivacyPage() {
       <PageTitle
         kicker="Privacy"
         title="Your run stays yours."
-        lead="Other runners see the ground you claim and the results you choose to share, never your raw GPS trace or your health data."
-        updated="Pilot draft, November 2026. The reviewed privacy policy will replace this page before launch."
+        lead="Other runners see the ground you claim and the results you choose to share, never your raw GPS trace. Your health data stays on your phone unless you put your average heart rate in a story."
+        updated="Pilot draft, December 2026. The reviewed privacy policy will replace this page before launch."
       />
       <div className="doc mt-12">
         <h2>Location</h2>
@@ -28,14 +28,23 @@ export default function PrivacyPage() {
 
         <h2>Health and motion</h2>
         <ul>
-          <li>Connecting Apple Health or Health Connect is optional. Readings power a private dashboard on your phone and are never uploaded or shared.</li>
+          <li>Connecting Apple Health or Health Connect is optional. Readings power a private dashboard on your phone and are never uploaded or shared, with one exception you choose: a story can show the average heart rate of one of your runs, drawn into its picture. It is never stored or sent anywhere as a number.</li>
           <li>Disconnecting, signing out or deleting your account clears the app’s copy of your health readings. Records in Apple Health or Health Connect are never deleted by Loopfield.</li>
           <li>During a run you start, your step count is checked on your phone to tell running from cycling. Steps are never uploaded; only a yes or no is sent with the run.</li>
           <li>Saving runs to Apple Health or Health Connect is a separate choice you can turn on.</li>
         </ul>
 
         <h2>Photos and posts</h2>
-        <p>Location data is removed from a photo before it uploads. You choose who sees each run and post.</p>
+        <p>Location data is removed from a photo before it uploads. You choose who sees each run and post. Posts in a public group can be seen by anyone signed in to Loopfield; posts in a private group only by its members.</p>
+
+        <h2>Stories</h2>
+        <ul>
+          <li>Stories are posted only by hand: a photo, with a run sticker and a caption if you add them. Your followers, or only the people on your list, see a story for a day; then its picture is deleted.</li>
+          <li>You see who viewed your story; nobody else does. People you block never see your stories, and stories never appear in search or on public pages.</li>
+          <li>A run sticker shows your route with the first and last 200 m and your protected areas left out, and your average heart rate only if you switch it on for that story.</li>
+          <li>Replies to a story arrive in its author’s messages. A reply from someone who can’t message them arrives as a request they can accept, delete or block.</li>
+          <li>If someone reports a story, its picture is kept with the report until 90 days after the report is closed.</li>
+        </ul>
 
         <h2>Analytics</h2>
         <ul>

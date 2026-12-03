@@ -1,19 +1,19 @@
 /**
  * Every word on the page. Copy reuses the app's own lines where they exist (welcome screen, tour, help) and every
- * claim matches the app's code; runners, clubs, places and times are invented. Game numbers (loop sizes, costs)
+ * claim matches the app's code; runners, groups, places and times are invented. Game numbers (loop sizes, costs)
  * stay out because the app still marks every threshold as proposed.
  */
 export const copy = {
   meta: {
     title: 'Loopfield: Run a loop. Claim the ground.',
     description:
-      'Loopfield turns the loops you run into territory on a shared map. Hold your ground, race for route titles and run with your club.'
+      'Loopfield turns the loops you run into territory on a shared map. Hold your ground, race for route titles and run with your group.'
   },
   nav: [
     { id: 'how', label: 'How it works' },
     { id: 'rivals', label: 'Rivals' },
     { id: 'titles', label: 'Titles' },
-    { id: 'clubs', label: 'Clubs' },
+    { id: 'clubs', label: 'Groups' },
     { id: 'privacy', label: 'Privacy' },
     { id: 'faq', label: 'FAQ' }
   ],
@@ -24,9 +24,9 @@ export const copy = {
   hero: {
     kicker: 'The running game played on your streets',
     lines: ['Run a loop.', 'Claim the ground.'],
-    body: 'Loopfield turns the loops you run into territory on a shared map. Hold your ground, race for route titles and run with your club.',
+    body: 'Loopfield turns the loops you run into territory on a shared map. Hold your ground, race for route titles and run with your group.',
     secondary: 'See how it works',
-    chips: ['Claim land with loops', 'Hold route titles', 'Run with clubs', 'Health stays on your phone'],
+    chips: ['Claim land with loops', 'Hold route titles', 'Run with groups', 'Health stays on your phone'],
     note: 'Free to download for iPhone and Android.',
     waitlistNote: 'Coming soon to iPhone and Android.',
     scan: 'Scan to get the app'
@@ -36,7 +36,7 @@ export const copy = {
     kicker: 'How it works',
     lines: ['Your run', 'draws the map.'],
     steps: [
-      { title: 'Start a territory run.', body: 'Hit record on your streets, in a park or round the block.' },
+      { title: 'Start a territory run.', body: 'Tap Go, then Start, on your streets, in a park or round the block.' },
       { title: 'Close the loop.', body: 'Finish near where you started. The gap glows orange as you come back.' },
       {
         title: 'The ground turns violet.',
@@ -86,14 +86,14 @@ export const copy = {
   },
 
   clubs: {
-    kicker: 'Clubs and seasons',
+    kicker: 'Groups and seasons',
     lines: ['Bring your crew.'],
-    body: 'Join or start a club, chat, run club races and events, and climb the standings together.',
+    body: 'Join or start a group, public or private, chat, run group races and events, and climb the standings together.',
     season: 'Seasons start empty. The all-time map remembers.',
-    scopes: ['Everyone', 'Country', 'City', 'Friends', 'Club'],
+    scopes: ['Everyone', 'Country', 'City', 'Friends', 'Group'],
     card: {
       name: 'Night Owls RC',
-      meta: '38 members · Club race',
+      meta: '38 members · Group race',
       standing: '2nd',
       standingLabel: 'this season',
       cells: '1,240',
@@ -140,11 +140,11 @@ export const copy = {
       {
         icon: 'heart',
         title: 'Health stays on your phone.',
-        body: 'Apple Health and Health Connect data powers a private dashboard. It is never uploaded or shared.'
+        body: 'Apple Health and Health Connect data powers a private dashboard. It is never uploaded or shared, unless you add your average heart rate to a story.'
       },
       { icon: 'eye-off', title: 'No raw traces.', body: 'Other runners see your results, not your GPS trace.' },
       { icon: 'flag', title: 'Start and finish hidden.', body: 'Shared runs are trimmed, so your front door stays private.' },
-      { icon: 'calendar', title: 'Published later.', body: 'Runs appear after a delay, so nobody can follow you live.' },
+      { icon: 'calendar', title: 'Published later.', body: 'Runs appear after a delay, so nobody can follow you live. Stories go out only when you post them.' },
       { icon: 'camera', title: 'Clean photos.', body: 'Location data is removed before a photo uploads.' },
       {
         icon: 'lock',
@@ -159,10 +159,10 @@ export const copy = {
     lines: ['The whole game', 'in your pocket.'],
     screens: [
       { id: 'map', title: 'Map', body: 'See who holds what nearby.' },
-      { id: 'record', title: 'Record', body: 'One tap, big numbers.' },
+      { id: 'record', title: 'Go', body: 'One tap on Start, big numbers.' },
       { id: 'summary', title: 'Run summary', body: 'Cells claimed, pace and splits.' },
       { id: 'progress', title: 'Progress', body: 'Goals and personal bests.' },
-      { id: 'clubs', title: 'Clubs', body: 'Chat, races and standings.' }
+      { id: 'clubs', title: 'Groups', body: 'Chat, races and standings.' }
     ],
     disclaimer: 'Screens show invented runners and places.'
   },
