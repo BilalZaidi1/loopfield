@@ -6,7 +6,7 @@ import { ApiError, friendlyError } from '@/lib/api';
 import { log } from '@/lib/log';
 import { queryClient } from '@/lib/query';
 import { chatApi } from './api';
-import { EMPTY_STATE, lastSeqFromOthers, localKey, localMessage, mergeMessages, timeline, withReaction, type MessageState } from './merge';
+import { dropThrough, EMPTY_STATE, lastSeqFromOthers, localKey, localMessage, mergeMessages, timeline, withReaction, type MessageState } from './merge';
 import { uploadMedia, uploadVoice, type PendingMedia, type VoiceClip } from './media';
 import { openConversationChannel, type ChatSignal, type ConversationChannel } from './realtime';
 import type { ChatAttachment, ChatMessage, ChatPage } from './types';
@@ -75,6 +75,8 @@ export class ConversationStore {
   private typingOff: ReturnType<typeof setTimeout> | null = null;
   private media = new Map<string, MediaJob>();
   private disposed = false;
+  /** The runner deleted or cleared the chat up to here: nothing at or before it comes back. */
+  private floor = 0;
 
   constructor(readonly id: string, readonly userId: string) {}
 
@@ -92,7 +94,9 @@ export class ConversationStore {
   }
 
   private update(fn: (s: MessageState) => MessageState) {
-    const next = fn(this.snap.state);
+    let next = fn(this.snap.state);
+    // A sync or thread that started before the chat was deleted or cleared must not bring it back.
+    if (this.floor) next = dropThrough(next, this.floor);
     if (next === this.snap.state) return;
     this.set({ state: next });
     this.persistSoon();
@@ -181,7 +185,11 @@ export class ConversationStore {
       .filter((m) => !m.local)
       .slice(-CACHE_MESSAGES)
       .map((m) => (m.attachments.some((a) => a.localUri || a.localThumbUri) ? { ...m, attachments: m.attachments.map(({ localUri: _u, localThumbUri: _t, ...a }) => a) } : m));
-    if (!messages.length) return;
+    if (!messages.length) {
+      // Nothing left to keep (deleted or cleared): a stale copy must not open next time.
+      await AsyncStorage.removeItem(cacheKey(this.userId, this.id)).catch(() => {});
+      return;
+    }
     const ids = new Set<string>();
     for (const m of messages) {
       if (m.sender_id) ids.add(m.sender_id);
@@ -526,6 +534,25 @@ export class ConversationStore {
     return page;
   }
 
+  /**
+   * The runner deleted or cleared this chat up to `seq` (here or on another phone): it goes from memory
+   * and the cache at once. Deleting a chat (`pending`) also drops messages that did not go out, so a
+   * retry cannot bring the chat back.
+   */
+  async dropThrough(seq: number, opts: { pending?: boolean } = {}): Promise<void> {
+    if (seq <= this.floor && !opts.pending) return;
+    this.floor = Math.max(this.floor, seq);
+    if (opts.pending) {
+      this.media.clear();
+      await this.outbox((list) => list.filter((x) => x.conversationId !== this.id));
+    }
+    const next = dropThrough(this.snap.state, this.floor, opts);
+    if (next !== this.snap.state) this.set({ state: next });
+    if (this.persistTimer) clearTimeout(this.persistTimer);
+    this.persistTimer = null;
+    await this.persist();
+  }
+
   dispose() {
     this.disposed = true;
     this.channel?.close();
@@ -570,6 +597,26 @@ export async function clearChatOnPhone(): Promise<void> {
     if (keys.length) await AsyncStorage.multiRemove(keys);
   } catch {
     // nothing cached
+  }
+}
+
+/**
+ * "Delete chat" or "Clear messages" went through: everything up to `seq` leaves this phone (memory,
+ * cache and, when deleting, messages that did not go out) so it cannot come back from here.
+ */
+export async function dropConversationThrough(userId: string, conversationId: string, seq: number, opts: { pending?: boolean } = {}): Promise<void> {
+  const s = stores.get(`${userId}:${conversationId}`);
+  if (s) return s.dropThrough(seq, opts);
+  await AsyncStorage.removeItem(cacheKey(userId, conversationId)).catch(() => {});
+  if (!opts.pending) return;
+  try {
+    const raw = await AsyncStorage.getItem(outboxKey(userId));
+    const list = raw ? (JSON.parse(raw) as OutboxItem[]) : [];
+    if (Array.isArray(list) && list.some((x) => x.conversationId === conversationId)) {
+      await AsyncStorage.setItem(outboxKey(userId), JSON.stringify(list.filter((x) => x.conversationId !== conversationId)));
+    }
+  } catch {
+    // nothing queued
   }
 }
 

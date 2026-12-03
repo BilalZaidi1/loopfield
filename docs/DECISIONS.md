@@ -289,3 +289,14 @@ Asked on 3 Dec to finish the back office for the in-house chat (`docs/BACK_OFFIC
 - **No chat-only restriction.** Staff stop a runner's chat by suspending the account, as before. A "pause this runner's chat" action would need the app to explain it, so it waits for a request.
 - **Totals that count runners once.** "Runners who sent a message" totals a range by counting each runner once (`internal.period_distinct`), like active runners; summing days would count the same people again.
 - **The default Overview gains two tiles** (messages sent and reported today) for staff with Analytics. Staff who saved their own choice keep it.
+
+## Archiving and deleting chats (3 Dec)
+
+Asked on 3 Dec after the Stream-era DM (no messages, history not moved) still showed the other runner in Messages with no way to remove it (`docs/CHAT.md` section 14; migration `20261203120000_chat_list_actions`).
+
+- **A DM is listed only once it has a message** (after the runner's own cleared point). Opening a DM from a profile no longer puts an empty chat in the list.
+- **Deleting is for yourself.** *Delete chat* hides a DM's messages so far for the runner who deletes it, on all their phones; the other runner keeps theirs. There is no "delete the whole chat for everyone": deleting single messages for everyone already exists.
+- **Groups are cleared, not deleted.** *Clear messages* empties a group chat for the runner, who stays in the group; leaving the group removes it.
+- **A deleted DM comes back with the next message**, showing only what came after, and back in the main list even if it had been archived.
+- **Archived stays archived** when new messages arrive (like WhatsApp's "keep chats archived"), but still counts in the badge and still notifies unless muted, so nothing is missed silently; the Archived row shows how many have new messages.
+- **Deleting also drops unsent text** for that chat on the phone, so a retry cannot bring the chat back for both runners.
