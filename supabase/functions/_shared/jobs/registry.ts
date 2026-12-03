@@ -5,7 +5,8 @@ import { reconcileEntitlement } from './billing.ts';
 import { awardMovementJob, buildRouteProposal, evaluateAttemptJob, evaluateFoundingAttempt, evaluateLoopJob, reconcileActivity } from './competition.ts';
 import { NonRetryableError, type JobContext, type JobHandler, type JobRow } from './context.ts';
 import { sendEmailJob } from './email.ts';
-import { deleteChatMedia, processChatMedia } from './chat.ts';
+import { chatFanout, deleteChatMedia, processChatMedia } from './chat.ts';
+import { deleteStoryMedia, processStoryMedia } from './stories.ts';
 import { closeClub, clubInvitationEmailJob, deletePostMedia, dispatchDigests, notifyPost, processPostMedia, pushPending } from './social.ts';
 
 export const HANDLERS: Record<string, JobHandler> = {
@@ -24,6 +25,9 @@ export const HANDLERS: Record<string, JobHandler> = {
   send_email: sendEmailJob,
   process_chat_media: processChatMedia,
   delete_chat_media: deleteChatMedia,
+  chat_fanout: chatFanout,
+  process_story_media: processStoryMedia,
+  delete_story_media: deleteStoryMedia,
   delete_activity: deleteActivity,
   withdraw_competition: withdrawCompetition,
   export_data: exportData,

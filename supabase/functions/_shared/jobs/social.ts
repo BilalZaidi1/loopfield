@@ -30,13 +30,16 @@ export const processPostMedia: JobHandler = async (payload, ctx) => {
   }
   // A failed upload never creates a false published state: publish only with content that survived.
   const [state] = await ctx.sql`
-    select p.body, p.shared_summary, p.route_course_id, p.status,
+    select p.body, p.shared_summary, p.route_course_id, p.status, p.needs_approval,
            count(*) filter (where m.status = 'ready') as ready, count(*) filter (where m.status in ('uploaded', 'processing')) as pending
       from public.posts p left join public.post_media m on m.post_id = p.id where p.id = ${postId} group by p.id`;
   if (!state || state.status !== 'processing' || Number(state.pending) > 0) return;
   const hasContent = Number(state.ready) > 0 || state.body || state.shared_summary || state.route_course_id;
-  await ctx.sql`update public.posts set status = ${hasContent ? 'published' : 'deleted'}, published_at = case when ${!!hasContent} then now() end where id = ${postId}`;
-  if (hasContent) await ctx.sql`select internal.notify_post_mentions(${postId}::uuid)`;
+  // In a group whose admins approve posts, a member's post waits for them once its photos are ready.
+  const next = !hasContent ? 'deleted' : state.needs_approval ? 'pending' : 'published';
+  await ctx.sql`update public.posts set status = ${next}, published_at = case when ${next === 'published'} then now() end where id = ${postId}`;
+  if (next === 'published') await ctx.sql`select internal.notify_post_mentions(${postId}::uuid)`;
+  if (next === 'pending') await ctx.sql`select internal.club_post_submitted(${postId}::uuid)`;
 };
 
 export const deletePostMedia: JobHandler = async (payload, ctx) => {
@@ -189,10 +192,9 @@ export const closeClub: JobHandler = async (payload, ctx) => {
   if (!clubId) throw new NonRetryableError('payload.club_id missing');
   const files = await ctx.blobs.list(BUCKETS.clubMedia, `${clubId}/`);
   if (files.length) await ctx.blobs.remove(BUCKETS.clubMedia, files);
-  if (payload.kind === 'group') {
-    // Deletes the conversation and returns its media files (files held for a moderation case stay).
-    const [row] = await ctx.sql`select internal.chat_close_group(${clubId}::uuid) as paths`;
-    const paths = (row?.paths ?? []) as string[];
-    if (paths.length) await ctx.blobs.remove(BUCKETS.chatMedia, paths);
-  }
+  // Every group has a chat (communities were folded into groups on 3 Dec): delete it and its media files
+  // (files held for a moderation case stay). Nothing to do for a group without one.
+  const [row] = await ctx.sql`select internal.chat_close_group(${clubId}::uuid) as paths`;
+  const paths = (row?.paths ?? []) as string[];
+  if (paths.length) await ctx.blobs.remove(BUCKETS.chatMedia, paths);
 };

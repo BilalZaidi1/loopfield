@@ -78,6 +78,8 @@ describe('chat push previews (FR45)', () => {
     expect(chatPushPreview('group_message', 'Bea', { group: 'Dawn Crew', count: 5 })).toEqual({ title: 'Dawn Crew', body: '5 new messages' });
     expect(chatPushPreview('chat_mention', 'Bea', { group: 'Dawn Crew' })).toEqual({ title: 'Dawn Crew', body: 'Bea mentioned you' });
     expect(chatPushPreview('thread_reply', 'Bea', {})).toEqual({ title: 'New reply', body: 'Bea replied in a thread' });
+    expect(chatPushPreview('story_reply', 'Ali', {})).toEqual({ title: 'Story reply', body: 'Ali replied to your story' });
+    expect(chatPushPreview('story_reply', 'Ali', { count: 2 })).toEqual({ title: 'New messages', body: 'Ali sent you 2 messages' });
     expect(chatPushPreview('group_message', 'Bea', { group: 'A'.repeat(60) }).title).toHaveLength(40);
   });
 });

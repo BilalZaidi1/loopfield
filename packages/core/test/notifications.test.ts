@@ -38,6 +38,16 @@ describe('which notifications are pushed', () => {
 });
 
 describe('push previews', () => {
+  it('says "group" for every group notification, and never a post\'s text or a decline reason', () => {
+    for (const kind of ['club_invite', 'club_join_request', 'club_member_joined', 'club_announcement', 'club_ownership_offer', 'club_ownership_received', 'club_deleted',
+      'club_post_pending', 'club_post_declined', 'club_challenge']) {
+      const p = safePushPreview(kind, 'Sara');
+      expect(`${p.title} ${p.body}`.toLowerCase()).not.toMatch(/communit|\bclub\b/);
+      expect(p.body).not.toBe('You have a new update');
+    }
+    expect(pushAllowed({ ...DEFAULT_PREFS, clubs: false }, 'club', 'club_post_pending')).toBe(false);
+  });
+
   it('describes every new kind without names of places, clubs, health readings or message text', () => {
     const kinds = ['territory_captured', 'territory_lost', 'territory_contested', 'friend_run', 'club_member_joined', 'club_announcement',
       'club_ownership_offer', 'club_ownership_received', 'club_deleted', 'season_finished', 'new_follower'];
