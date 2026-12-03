@@ -3,14 +3,14 @@ import { View } from 'react-native';
 import { bboxOf, type LatLng, type PlanState } from '@loopfield/core';
 import { cellPolygon } from '@/territory/h3';
 import { useTheme } from '@/theme/tokens';
-import { mapboxModule } from '@/features/map/MapCanvas';
+import { LivePuck, mapboxModule } from '@/features/map/MapCanvas';
 
 /**
  * The route builder's map: tap to add a point. Legs that follow paths are drawn solid and straight legs dashed,
  * the start is a filled dot and the end a ringed one; for a loop, the cells inside it are shaded (the land
  * preview). Drawn only where Mapbox exists (installed builds); callers check `mapboxModule()` first.
  */
-export function PlannerMap({ plan, previewCells, onTap, center, insets, accessibilityLabel }: {
+export function PlannerMap({ plan, previewCells, onTap, center, insets, accessibilityLabel, live = true }: {
   plan: PlanState;
   /** H3 cells inside a planned loop, shaded as a preview. */
   previewCells: string[] | null;
@@ -19,6 +19,8 @@ export function PlannerMap({ plan, previewCells, onTap, center, insets, accessib
   center: [number, number] | null;
   insets: { top: number; bottom: number };
   accessibilityLabel: string;
+  /** Keep the position dot moving with the phone: the screen's focus, so fixes are taken only while it is on display. */
+  live?: boolean;
 }) {
   const Mapbox = mapboxModule()!;
   const t = useTheme();
@@ -45,7 +47,7 @@ export function PlannerMap({ plan, previewCells, onTap, center, insets, accessib
     camera.current?.fitBounds([b.maxLng, b.maxLat], [b.minLng, b.minLat], [insets.top + 24, 32, insets.bottom + 24, 32], 0);
   };
 
-  const { MapView, Camera, ShapeSource, LineLayer, CircleLayer, FillLayer, LocationPuck } = Mapbox;
+  const { MapView, Camera, ShapeSource, LineLayer, CircleLayer, FillLayer } = Mapbox;
   return (
     <View style={{ flex: 1 }} accessible accessibilityLabel={accessibilityLabel}>
       <MapView
@@ -81,7 +83,7 @@ export function PlannerMap({ plan, previewCells, onTap, center, insets, accessib
             circleStrokeWidth: 3
           }} />
         </ShapeSource>
-        <LocationPuck puckBearingEnabled={false} pulsing={{ isEnabled: false }} />
+        <LivePuck live={live} puckBearingEnabled={false} pulsing={{ isEnabled: false }} />
       </MapView>
     </View>
   );

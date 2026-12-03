@@ -3,14 +3,15 @@ import { View } from 'react-native';
 import { lineFeature } from '@/territory/h3';
 import { useReducedMotion } from '@/theme/motion';
 import { useTheme } from '@/theme/tokens';
-import { mapboxModule } from './MapCanvas';
+import { LivePuck, mapboxModule } from './MapCanvas';
 
 /**
  * The recorder's full-screen map, before and during the run, navigation style: the camera follows the runner through
  * Mapbox's own viewport (native and smooth, no JavaScript per frame). Any pan, pinch or rotate hands the
  * camera to the runner ("exploring"); the recenter button, or 15 seconds without touching the map, brings
  * following back. 3D adds perspective, course-up bearing and extruded buildings; terrain stays off while
- * recording to save battery. Drawn only where Mapbox exists (installed builds); callers check
+ * recording to save battery. The position dot moves with the app's own GPS fixes (`LivePuck`), recording or
+ * not, and the camera follows the dot. Drawn only where Mapbox exists (installed builds); callers check
  * `mapboxModule()` first and show a stats-first layout otherwise.
  */
 export interface RunMapHandle {
@@ -26,7 +27,9 @@ export function followPuckState(threeD: boolean, insets: { top: number; bottom: 
     options: {
       zoom: threeD ? 16.6 : 16,
       pitch: threeD ? 58 : 0,
-      bearing: threeD ? ('course' as const) : 0,
+      // Course-up in 3D. The dot's "heading" is the direction of travel the app measures (LivePuck): on Android
+      // either name turns the camera with the dot; on iOS only 'heading' reads it.
+      bearing: threeD ? ('heading' as const) : 0,
       padding: { top: insets.top, bottom: insets.bottom, left: 0, right: 0 }
     }
   };
@@ -44,7 +47,8 @@ export function RunMap({
   handle,
   fallbackCenter,
   plannedPath,
-  markerImage
+  markerImage,
+  live = true
 }: {
   path: [number, number][];
   /** Where the loop capture started: drawn as a flag, with a dashed hint back to it while the loop is open. */
@@ -63,6 +67,8 @@ export function RunMap({
   plannedPath?: [number, number][] | null;
   /** The runner's picture as the position dot (a file URI), or null for the plain dot. */
   markerImage?: string | null;
+  /** Keep the dot moving with the phone: the screen's focus, so fixes are taken only while it is on display. */
+  live?: boolean;
 }) {
   const Mapbox = mapboxModule()!;
   const t = useTheme();
@@ -109,7 +115,7 @@ export function RunMap({
   const plannedFc = useMemo(() => (plannedPath && plannedPath.length > 1 ? { type: 'FeatureCollection' as const, features: [lineFeature(plannedPath)] } : null), [plannedPath]);
   const images = useMemo(() => (markerImage ? { 'runner-picture': { uri: markerImage } } : null), [markerImage]);
 
-  const { MapView, Camera, Viewport, ShapeSource, LineLayer, CircleLayer, FillExtrusionLayer, LocationPuck, SkyLayer, Images } = Mapbox;
+  const { MapView, Camera, Viewport, ShapeSource, LineLayer, CircleLayer, FillExtrusionLayer, SkyLayer, Images } = Mapbox;
   return (
     <View style={{ flex: 1 }} accessible accessibilityLabel={accessibilityLabel}>
       <MapView
@@ -185,7 +191,8 @@ export function RunMap({
           </ShapeSource>
         ) : null}
         {images ? <Images images={images} /> : null}
-        <LocationPuck puckBearingEnabled={threeD} puckBearing="course" pulsing={{ isEnabled: !reduced, color: tc.path, radius: 'accuracy' }}
+        {/* The pulse keeps its default size: positions from the app carry no accuracy ring for Mapbox to follow. */}
+        <LivePuck live={live} puckBearingEnabled={threeD} puckBearing="heading" pulsing={{ isEnabled: !reduced, color: tc.path }}
           {...(images ? { topImage: 'runner-picture', scale: ['interpolate', ['linear'], ['zoom'], 10, 0.55, 16, 0.9] as never } : null)} />
       </MapView>
     </View>
