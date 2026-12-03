@@ -97,7 +97,7 @@ export const EVENT_SCHEMA = {
     outcome: oneOf('ok', 'failed', 'blocked_by_policy')
   },
   message_action: {
-    action: oneOf('conversation_started', 'message_sent', 'message_edited', 'message_deleted', 'reaction_added', 'media_sent', 'voice_sent', 'thread_reply_sent', 'conversation_muted', 'reported'),
+    action: oneOf('conversation_started', 'message_sent', 'message_edited', 'message_deleted', 'reaction_added', 'media_sent', 'voice_sent', 'thread_reply_sent', 'conversation_muted', 'conversation_archived', 'conversation_deleted', 'conversation_cleared', 'reported'),
     outcome: oneOf('ok', 'failed', 'not_allowed')
   },
   share_card: {

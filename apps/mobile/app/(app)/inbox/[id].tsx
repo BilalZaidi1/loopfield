@@ -57,6 +57,12 @@ export default function ChatScreen() {
     setUnreadFrom(info.data.last_read_seq < info.data.last_seq ? info.data.last_read_seq + 1 : Number.MAX_SAFE_INTEGER);
   }
 
+  // Deleted or cleared on another phone: what came before goes from this one too (memory and cache).
+  const cleared = info.data?.cleared_seq ?? 0;
+  useEffect(() => {
+    if (cleared > 0) void store?.dropThrough(cleared);
+  }, [cleared, store]);
+
   // A chat the runner can no longer open (left the group, removed) is dropped from the phone.
   useEffect(() => {
     const e = info.error ?? snap?.error;
@@ -181,7 +187,7 @@ export default function ChatScreen() {
           ListFooterComponent={
             snap.loadingOlder ? <ActivityIndicator color={p.textMuted} style={{ marginVertical: spacing.md }} /> : !snap.state.hasOlder && items.length ? (
               <Txt variant="caption" color="textMuted" align="center" style={{ marginVertical: spacing.md }}>
-                {isGroup ? 'This is the start of the group chat.' : `This is the start of your chat with ${chatName(info.data)}.`}
+                {cleared > 0 ? 'Earlier messages were deleted for you.' : isGroup ? 'This is the start of the group chat.' : `This is the start of your chat with ${chatName(info.data)}.`}
               </Txt>
             ) : undefined
           }

@@ -8,6 +8,7 @@ import { fmtClock, dayLabel, previewText } from '@/chat/format';
 import { previewKindOf } from '@/chat/merge';
 import type { ChatMessage, ConversationInfo } from '@/chat/types';
 import { ChatAvatar, chatName } from '@/features/chat/ChatBits';
+import { useChatListActions } from '@/features/chat/ChatList';
 import { useSignedUrl } from '@/features/social/media';
 import { friendlyError, rpc } from '@/lib/api';
 import { track } from '@/lib/analytics';
@@ -41,9 +42,14 @@ function SearchResult({ m, page, me, conversation }: { m: ChatMessage; page: { p
   );
 }
 
-/** Chat details: who is in it, notifications, search, and safety (view profile, block, report). */
+/**
+ * Chat details: who is in it, notifications, search, archive, delete (one-to-one) or clear (group), and
+ * safety (view profile, block, report).
+ */
 export default function ChatDetails() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `from=list`: opened from the chat list's options, so the chat itself is not underneath.
+  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
+  const { perform } = useChatListActions();
   const { userId } = useSession();
   const qc = useQueryClient();
   const info = useQuery({ queryKey: ['chat_conversation', id], enabled: Boolean(id && userId), queryFn: () => chatApi.conversation(id!) });
@@ -150,6 +156,29 @@ export default function ChatDetails() {
         </Txt>
         <Button label="Chat privacy settings" size="sm" variant="secondary" arrow onPress={() => router.push('/settings/privacy')} />
       </Section>
+
+      <ListGroup>
+        <Row
+          icon="archive"
+          title={c.archived ? 'Move out of Archived' : 'Archive chat'}
+          subtitle={c.archived ? 'Back to your main list of chats.' : 'Moves it to Archived, where it stays when new messages arrive.'}
+          onPress={() => perform({ ...c, last: null }, c.archived ? 'unarchive' : 'archive')}
+        />
+        <Row
+          icon="trash"
+          title={c.kind === 'group' ? 'Clear messages' : 'Delete chat'}
+          subtitle={c.kind === 'group' ? 'For you only. You stay in the group.' : 'For you only. It comes back if either of you writes again.'}
+          destructive
+          onPress={() =>
+            perform({ ...c, last: null }, c.kind === 'group' ? 'clear' : 'delete', (done) => {
+              if (!done) return;
+              // A deleted one-to-one chat leaves the screen too; a cleared group goes back to its empty chat.
+              if (c.kind === 'group' || from === 'list') router.back();
+              else router.dismiss(2);
+            })
+          }
+        />
+      </ListGroup>
 
       {c.kind === 'dm' && other ? (
         <ListGroup>

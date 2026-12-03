@@ -7,9 +7,10 @@ import type { ChatMessage, ChatPage, InboxItem } from '@/chat/types';
 import { ApiError } from '@/lib/api';
 import { canEdit, dayLabel, findMentions, fmtVoiceTime, inboxLine, previewText } from '@/chat/format';
 import { isReaction } from '@/chat/emoji';
-import { EMPTY_STATE, lastSeqFromOthers, localMessage, mergeMessages, sameRun, threadReplies, timeline, withReaction } from '@/chat/merge';
+import { dropThrough, EMPTY_STATE, lastSeqFromOthers, localMessage, mergeMessages, sameRun, threadReplies, timeline, withReaction } from '@/chat/merge';
+import { applyListAction, chatOptions, matchesChat, splitInbox, swipeActions } from '@/chat/list';
 import { downsample, meterToLevel } from '@/chat/waveform';
-import { ConversationStore } from '@/chat/store';
+import { ConversationStore, dropConversationThrough } from '@/chat/store';
 
 jest.mock('@/lib/supabase', () => ({ supabase: jest.fn() }));
 jest.mock('@/lib/log', () => ({ log: { warn: jest.fn(), error: jest.fn(), info: jest.fn() } }));
@@ -110,6 +111,31 @@ describe('merging messages', () => {
     expect(withReaction(b, '🔥').reactions).toEqual([{ emoji: '👍', count: 2, mine: false }]);
   });
 
+  it('deleting or clearing drops everything up to that point, threads too, and nothing older is paged in', () => {
+    let s = mergeMessages(EMPTY_STATE, [msg(1), msg(2), msg(3, { thread_root_id: 'm1' }), msg(4)], {}, { range: true });
+    s = { ...s, hasOlder: true };
+    const local = localMessage({ clientId: 'k1', conversationId: 'c1', senderId: ME, body: 'still sending' });
+    s = { ...s, byId: { ...s.byId, [local.id]: local } };
+    const kept = dropThrough(s, 3);
+    expect(timeline(kept).map((m) => m.id)).toEqual(['m4', 'local:k1']);
+    expect(threadReplies(kept, 'm1')).toEqual([]);
+    expect(kept.oldestSeq).toBe(4);
+    expect(kept.hasOlder).toBe(false);
+    expect(timeline(dropThrough(s, 4, { pending: true }))).toEqual([]);
+    expect(dropThrough(s, 4, { pending: true }).oldestSeq).toBeNull();
+    // Nothing to drop: the same state comes back, so nothing re-renders or rewrites the cache.
+    const later = mergeMessages(EMPTY_STATE, [msg(10), msg(11)], {}, { range: true });
+    expect(dropThrough({ ...later, hasOlder: false }, 4)).toEqual({ ...later, hasOlder: false });
+    const same = { ...later, hasOlder: false };
+    expect(dropThrough(same, 4)).toBe(same);
+    // Not loaded that far back yet: only what is loaded goes, and older pages can still be asked for.
+    const partial = mergeMessages({ ...later, hasOlder: true }, [msg(3, { thread_root_id: 'm1' })]);
+    const dropped = dropThrough(partial, 4);
+    expect(dropped.hasOlder).toBe(true);
+    expect(dropped.oldestSeq).toBe(10);
+    expect(threadReplies(dropped, 'm1')).toEqual([]);
+  });
+
   it('reads up to the newest message from others, groups runs from one sender', () => {
     const s = mergeMessages(EMPTY_STATE, [msg(1), msg(2, { sender_id: ME }), msg(3, { kind: 'system', sender_id: null })], {}, { range: true });
     expect(lastSeqFromOthers(s, ME)).toBe(3);
@@ -142,6 +168,37 @@ describe('chat text', () => {
     expect(inboxLine(item({ hidden: true }), ME)).toBe('Message from someone you blocked');
     expect(inboxLine(item({ kind: 'system', body: null, system: { event: 'joined', user_id: ME } }, 'group'), ME)).toBe('You joined');
     expect(inboxLine(item(null, 'group'), ME)).toBe('Say hello to the group');
+  });
+
+  it('the chat list: Archived apart, options by kind, and the list right after an action', () => {
+    const dm = { ...item({}), unread: 2, mentioned: true };
+    const archivedDm = { ...item({}), id: 'c2', archived: true, unread: 1 };
+    const group = { ...item({}, 'group'), id: 'c3', muted: true };
+    const emptyGroup = { ...item(null, 'group'), id: 'c4', archived: true };
+    const { main, archived, archivedUnread } = splitInbox([dm, archivedDm, group, emptyGroup]);
+    expect(main.map((c) => c.id)).toEqual(['c1', 'c3']);
+    expect(archived.map((c) => c.id)).toEqual(['c2', 'c4']);
+    expect(archivedUnread).toBe(1);
+
+    expect(chatOptions(dm)).toEqual(['read', 'archive', 'mute', 'details', 'delete']);
+    expect(chatOptions(group)).toEqual(['archive', 'unmute', 'details', 'clear']);
+    expect(chatOptions(emptyGroup)).toEqual(['unarchive', 'mute', 'details']);
+    expect(swipeActions(dm)).toEqual(['archive', 'delete']);
+    expect(swipeActions(group)).toEqual(['archive', 'clear']);
+    expect(swipeActions(emptyGroup)).toEqual(['unarchive']);
+
+    const list = [dm, archivedDm, group];
+    expect(applyListAction(list, 'c1', 'delete').map((c) => c.id)).toEqual(['c2', 'c3']);
+    expect(applyListAction(list, 'c1', 'archive')[0]!.archived).toBe(true);
+    expect(applyListAction(list, 'c2', 'unarchive')[1]!.archived).toBe(false);
+    expect(applyListAction(list, 'c3', 'clear')[2]).toMatchObject({ last: null, unread: 0, mentioned: false });
+    expect(applyListAction(list, 'c1', 'read')[0]).toMatchObject({ unread: 0, mentioned: false, last: dm.last });
+    expect(applyListAction(list, 'c3', 'unmute')[2]!.muted).toBe(false);
+    expect(applyListAction(list, 'c1', 'mute')[1]).toBe(archivedDm);
+
+    expect(matchesChat(dm, ' ANA ')).toBe(true);
+    expect(matchesChat(group, 'harbour')).toBe(true);
+    expect(matchesChat(group, 'ana')).toBe(false);
   });
 
   it('previews, times, edits and mentions', () => {
@@ -293,6 +350,42 @@ describe('conversation store', () => {
     expect(mockApi.sync).toHaveBeenCalledWith('c1', 2);
     expect(timeline(again.getSnapshot().state).map((m) => m.id)).toEqual(['m1', 'm2']);
     again.dispose();
+  });
+
+  it('deleting a chat drops it from memory, the cache and the outbox, and a late sync cannot bring it back', async () => {
+    jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
+    const store = new ConversationStore('c1', ME);
+    await store.start();
+    jest.advanceTimersByTime(900);
+    jest.useRealTimers();
+    await flush();
+    expect(await AsyncStorage.getItem('chat:v1:me:c1')).toContain('hello 2');
+    await AsyncStorage.setItem('chat:outbox:v1:me', JSON.stringify([
+      { clientId: 'q1', conversationId: 'c1', body: 'unsent', replyTo: null, threadRoot: null, mentions: [], createdAt: '2026-12-03T09:00:00Z' },
+      { clientId: 'q2', conversationId: 'c9', body: 'other chat', replyTo: null, threadRoot: null, mentions: [], createdAt: '2026-12-03T09:00:00Z' }
+    ]));
+
+    await store.dropThrough(2, { pending: true });
+    expect(timeline(store.getSnapshot().state)).toEqual([]);
+    expect(store.getSnapshot().state.hasOlder).toBe(false);
+    expect(await AsyncStorage.getItem('chat:v1:me:c1')).toBeNull();
+    expect(JSON.parse((await AsyncStorage.getItem('chat:outbox:v1:me')) ?? '[]').map((x: { clientId: string }) => x.clientId)).toEqual(['q2']);
+
+    // A change to an old message, and a new one: only the new one shows.
+    mockApi.sync.mockResolvedValueOnce(page([msg(1, { v: 7, body: 'edited' }), msg(3, { v: 8 })], { has_more: false, version: 8 }));
+    await store.sync();
+    expect(timeline(store.getSnapshot().state).map((m) => m.id)).toEqual(['m3']);
+    store.dispose();
+  });
+
+  it('a chat deleted while not open is dropped from the cache and the outbox', async () => {
+    await AsyncStorage.setItem('chat:v1:me:c7', JSON.stringify({ messages: [msg(1)], people: {}, cursor: 1, hasOlder: false }));
+    await AsyncStorage.setItem('chat:outbox:v1:me', JSON.stringify([{ clientId: 'q1', conversationId: 'c7', body: 'unsent', replyTo: null, threadRoot: null, mentions: [], createdAt: '2026-12-03T09:00:00Z' }]));
+    await dropConversationThrough(ME, 'c7', 1);
+    expect(await AsyncStorage.getItem('chat:v1:me:c7')).toBeNull();
+    expect(JSON.parse((await AsyncStorage.getItem('chat:outbox:v1:me')) ?? '[]')).toHaveLength(1);
+    await dropConversationThrough(ME, 'c7', 1, { pending: true });
+    expect(JSON.parse((await AsyncStorage.getItem('chat:outbox:v1:me')) ?? '[]')).toEqual([]);
   });
 
   it('marks read up to the newest message from others, once', async () => {

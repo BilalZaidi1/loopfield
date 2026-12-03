@@ -36,6 +36,9 @@ export const chatApi = {
   react: (message: string, emoji: string | null) => rpc<ChatMessage>('chat_react', { p_message: message, p_emoji: emoji ?? undefined }),
   markRead: (id: string, seq: number) => rpc<number>('chat_mark_read', { p_conversation: id, p_seq: seq }),
   setMuted: (id: string, muted: boolean) => rpc<null>('chat_set_muted', { p_conversation: id, p_muted: muted }),
+  setArchived: (id: string, archived: boolean) => rpc<null>('chat_set_archived', { p_conversation: id, p_archived: archived }),
+  /** "Delete chat" (DM) or "Clear messages" (group), for this runner only; returns the cleared point. */
+  clear: (id: string) => rpc<number>('chat_clear', { p_conversation: id }),
   prepareUpload: (
     id: string,
     a: { kind: ChatAttachment['kind']; mime: string; bytes: number; durationMs?: number | null; width?: number | null; height?: number | null; waveform?: number[] | null }
