@@ -16,7 +16,7 @@ export const INTRO_SECONDS = 2.8;
 export const NEVER = 1e4;
 
 /** Section order on the story clock: T = index + progress through the section. */
-export const SECTIONS = ['hero', 'how', 'turn', 'rivals', 'titles', 'clubs', 'progress', 'privacy', 'app', 'final', 'faq'] as const;
+export const SECTIONS = ['hero', 'how', 'turn', 'rivals', 'titles', 'run', 'clubs', 'progress', 'privacy', 'app', 'final', 'faq'] as const;
 export type SectionId = (typeof SECTIONS)[number];
 export const sectionIndex = (id: SectionId) => SECTIONS.indexOf(id);
 
@@ -26,11 +26,11 @@ export const beats = {
   how: { run: [1.2, 1.55], close: [1.55, 1.62], claim: 1.62, ripple: 0.14 },
   rivals: { run: [3.12, 3.42], close: [3.42, 3.47], flip: 3.47, ripple: 0.08, reclaim: 3.72, reclaimRipple: 0.06 },
   titles: { iris: [4.08, 4.26], run: [4.2, 4.72], title: 4.74 },
-  clubs: { run: [5.14, 5.48], close: [5.48, 5.54], claim: 5.55, ripple: 0.1 },
-  privacy: { fade: [7.08, 7.34], blurIn: [7.12, 7.4], blurOut: [7.8, 8.06] },
-  app: { screens: [8.14, 8.86] },
+  clubs: { run: [6.14, 6.48], close: [6.48, 6.54], claim: 6.55, ripple: 0.1 },
+  privacy: { fade: [8.08, 8.34], blurIn: [8.12, 8.4], blurOut: [8.8, 9.06] },
+  app: { screens: [9.14, 9.86] },
   /** The patchwork spreads as the camera pulls back, your patch pulses as the header's loop closes, then the block opens. */
-  final: { patch: 9.04, patchSpread: 0.34, pulse: 9.42, iris: [9.44, 9.6] }
+  final: { patch: 10.04, patchSpread: 0.34, pulse: 10.42, iris: [10.44, 10.6] }
 } as const;
 
 /**
