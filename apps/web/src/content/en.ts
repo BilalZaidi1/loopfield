@@ -12,6 +12,7 @@ export const copy = {
   nav: [
     { id: 'how', label: 'How it works' },
     { id: 'turn', label: 'Territory' },
+    { id: 'titles', label: 'Route titles' },
     { id: 'run', label: 'Run smarter' },
     { id: 'clubs', label: 'Groups' },
     { id: 'progress', label: 'Progress' },
@@ -93,7 +94,7 @@ export const copy = {
     body: 'Loopfield is built for the whole run, not just the territory it earns. Record your effort, understand your progress and revisit the routes that got you there.',
     features: [
       { icon: 'route', title: 'Track every detail', body: 'Record GPS runs, then review distance, pace, splits, activity history and personalised run highlights.' },
-      { icon: 'map', title: 'Plan your next route', body: 'Build and save route plans, keep their maps available offline and get alerts when you drift off course.' },
+      { icon: 'map', title: 'Plan your next route', body: 'Save routes for your next run, keep route maps available offline and get alerts when you drift off route.' },
       { icon: 'heart', title: 'Understand your training', body: 'See heart-rate zones, effort, training load and estimated race times. Connect Apple Health or Health Connect for private health insights.' },
       { icon: 'compass', title: 'Replay the route', body: 'Relive your own run in 3D, with pace-shaded sections and kilometre markers.' },
       { icon: 'calendar', title: 'Look after your gear', body: 'Track mileage for each shoe pair and get reminders as your shoes approach their target distance.' },
