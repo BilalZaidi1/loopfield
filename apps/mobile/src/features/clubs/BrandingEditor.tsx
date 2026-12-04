@@ -10,9 +10,9 @@ import { ARTWORKS, CLUB_TONES, ClubHeaderArt, clubTone } from './ClubBits';
 import { useClubAdmin, type ClubArtwork, type ClubDetail, type ClubTone } from './api';
 
 /**
- * Look: the logo (or a group's picture) and the cover, which is a photo (communities) or the chosen colour
- * with a design. Previewed exactly as members will see it, with the logo ringed as on the page, and saved
- * only on confirm. The colour also tints the monogram and the group's cards.
+ * Look: the logo (or the group's picture) and the cover, which is a photo or the chosen colour with a design.
+ * Previewed exactly as members will see it, with the logo ringed as on the page, and saved only on confirm.
+ * The colour also tints the monogram and the group's cards.
  */
 export function BrandingEditor({ club }: { club: ClubDetail }) {
   const p = usePalette();

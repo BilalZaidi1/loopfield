@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { router, type Href } from 'expo-router';
-import { PAUSED_TEXT, useFeature, type SwitchKey } from '@/lib/appConfig';
+import { PAUSED_TEXT, type SwitchKey } from '@/lib/appConfig';
 import { useSession } from '@/state/session';
 import { ArrowLink, Banner, Button, Card, Txt } from '@/components/ui';
 import { Icon } from '@/components/icons';
@@ -9,12 +9,6 @@ import { spacing, usePalette } from '@/theme/tokens';
 /** Shown in place of an entry point while the back office has its feature switched off. */
 export function PausedNote({ feature, text }: { feature: SwitchKey; text?: string }) {
   return <Banner tone="info" text={text ?? PAUSED_TEXT[feature]} />;
-}
-
-/** The note for a feature only while it is paused, so callers can drop it in next to the entry point. */
-export function PausedIfOff({ feature, text }: { feature: SwitchKey; text?: string }) {
-  const on = useFeature(feature);
-  return on ? null : <PausedNote feature={feature} text={text} />;
 }
 
 export type SupportCategory = 'bug' | 'feedback' | 'account' | 'competition' | 'safety' | 'billing' | 'other';

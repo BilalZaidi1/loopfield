@@ -27,8 +27,6 @@ const p = <T>(value: T, source: string): Threshold<T> => ({ value, status: 'prop
 
 export const TERRITORY_RULES_VERSION = 'territory-2026.11.0-proposed';
 export const SPEED_RULES_VERSION = 'speed-2026.11.0-proposed';
-export const VALIDATION_ALGORITHM_VERSION = 'validation-2026.11.0';
-export const TIMING_ALGORITHM_VERSION = 'timing-2026.11.0';
 
 export const TERRITORY_RULES = {
   version: TERRITORY_RULES_VERSION,
@@ -194,25 +192,3 @@ export const SOCIAL_RULES = {
   mediaUrlTtlSeconds: p(300, 'PRD §11 short-lived media references'),
   dailyDigestHourLocal: p(19, 'Implementation default; one aggregated territory update per day (PRD §7)')
 } as const;
-
-export const RATE_LIMITS = {
-  postsPerHour: 10,
-  commentsPerHour: 60,
-  reportsPerDay: 20,
-  followRequestsPerHour: 60,
-  conversationsStartedPerDay: 20,
-  routeProposalsPerDay: 5,
-  ticketsPerHour: 12,
-  uploadChunksPerMinute: 120
-} as const;
-
-export function thresholdValues<T extends Record<string, unknown>>(rules: T): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(rules)) {
-    out[k] = v && typeof v === 'object' && 'value' in (v as object) ? (v as Threshold<unknown>).value : v;
-  }
-  return out;
-}
-
-export type TerritoryRules = typeof TERRITORY_RULES;
-export type SpeedRules = typeof SPEED_RULES;

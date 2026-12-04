@@ -12,7 +12,6 @@ import type { ClubTone } from '@/features/clubs/api';
 import { useSignedUrl } from '@/features/social/media';
 import { useAppConfig } from '@/lib/appConfig';
 import { friendlyError, rpc } from '@/lib/api';
-import { track } from '@/lib/analytics';
 import type { ChatPerson, ConversationInfo, InboxItem, StoryRef } from '@/chat/types';
 import { radius, spacing, usePalette } from '@/theme/tokens';
 
@@ -191,6 +190,3 @@ export function StoryReplyPreview({ story, mine, onDark }: { story: StoryRef; mi
     </View>
   );
 }
-
-/** Track a story reply's outcome (no text, no names). */
-export const trackStoryReply = (kind: 'text' | 'emoji', request: boolean) => track('story_replied', { kind, request });

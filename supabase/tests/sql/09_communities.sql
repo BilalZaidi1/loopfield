@@ -33,10 +33,8 @@ insert into public.club_memberships (club_id, user_id, role, state, created_at) 
   ((select grp from k), 'a9300000-0000-4000-8000-000000000003', 'member', 'active', now());
 select ok(exists (select 1 from public.chat_messages m join public.conversations c on c.id = m.conversation_id
                   where c.club_id = (select grp from k) and m.system_event ->> 'event' = 'joined'), 'joining a group posts a note in its chat (no sync job)');
-update public.app_config set value = '2'::jsonb where key = 'group_max_members';
 select lives_ok($$insert into public.club_memberships (club_id, user_id, role, state) values ((select grp from k), 'a9200000-0000-4000-8000-000000000002', 'member', 'active')$$,
-                'groups have no member limit (the old setting is no longer enforced)');
-update public.app_config set value = '100'::jsonb where key = 'group_max_members';
+                'groups have no member limit');
 
 -- Branding
 set local role authenticated;

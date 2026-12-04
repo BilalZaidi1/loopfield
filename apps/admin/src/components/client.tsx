@@ -331,16 +331,3 @@ export function ThemeToggle({ initial }: { initial: 'light' | 'dark' | 'system' 
     </Button>
   );
 }
-
-/** Submits a plain form action and reports the result as a toast. */
-export function useActionToast() {
-  const router = useRouter();
-  const [pending, start] = useTransition();
-  const run = (fn: () => Promise<ActionResult>, success?: string) =>
-    start(async () => {
-      const r = await fn();
-      if (r.ok) { toast(r.message ?? success ?? 'Saved'); router.refresh(); }
-      else toast(r.error, 'danger');
-    });
-  return { pending, run };
-}

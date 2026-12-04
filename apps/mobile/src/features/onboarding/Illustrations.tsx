@@ -148,8 +148,8 @@ export function ProgressArt({ height = 220 }: { height?: number }) {
   );
 }
 
-/** A ring of runners around a club badge: following, clubs and sharing. */
-export function CommunityArt({ height = 220 }: { height?: number }) {
+/** A ring of runners around a group badge: following, groups and sharing. */
+export function GroupsArt({ height = 220 }: { height?: number }) {
   const t = useTheme();
   const p = t.palette;
   const tints = [p.primarySoft, p.orangeSoft, p.blueSoft, p.greenSoft, p.primarySoft, p.orangeSoft];

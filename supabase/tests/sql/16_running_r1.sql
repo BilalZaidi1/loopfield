@@ -89,17 +89,20 @@ update t set run_token = (select public.live_link_create('run') ->> 'token');
 select ok((select length(run_token) >= 22 from t), 'a runner starts a live link for this run');
 update t set standing = (select public.live_link_create('standing') ->> 'token');
 select is((select public.live_link_create('standing') ->> 'token' from t), (select standing from t), 'the standing link stays the same');
-select is((select (public.live_link_push(run_token, 'e1000000-0000-4000-8000-000000000001', 'running',
-            jsonb_build_array(pg_temp.fix(20, 67.0011, 24.8607), pg_temp.fix(10, 67.0041, 24.8607), pg_temp.fix(0, 67.0070, 24.8607), pg_temp.fix(5, 67.0, 24.0, 90))) ->> 'added')::int from t),
-          3, 'the phone sends its fixes; inaccurate ones are dropped');
-select is((select public.live_link_push(run_token, 'e1000000-0000-4000-8000-000000000001', 'running', '[]') ->> 'reason' from t), 'too_soon',
+select public.live_push('e1000000-0000-4000-8000-000000000001', array[run_token], 'running',
+         jsonb_build_array(pg_temp.fix(20, 67.0011, 24.8607), pg_temp.fix(10, 67.0041, 24.8607), pg_temp.fix(0, 67.0070, 24.8607), pg_temp.fix(5, 67.0, 24.0, 90))) from t;
+reset role;
+select is((select count(*)::int from internal.live_positions where token = (select run_token from t)), 3, 'the phone sends its fixes; inaccurate ones are dropped');
+set local role authenticated;
+select pg_temp.as_user('d1000000-0000-4000-8000-000000000001');
+select is((select public.live_push('e1000000-0000-4000-8000-000000000001', array[run_token], 'running', '[]') -> 'links' ->> run_token from t), 'too_soon',
           'pushes come no more often than the update interval');
-select is((select public.live_link_push(run_token, 'e2000000-0000-4000-8000-000000000002', 'running', '[]') ->> 'reason' from t), 'ended',
+select is((select public.live_push('e2000000-0000-4000-8000-000000000002', array[run_token], 'running', '[]') -> 'links' ->> run_token from t), 'ended',
           'a run link carries only one run');
 select is(jsonb_array_length(public.my_live_links()), 2, 'the runner sees their open links');
 
 select pg_temp.as_user('d2000000-0000-4000-8000-000000000002');
-select is((select public.live_link_push(run_token, 'e1000000-0000-4000-8000-000000000001', 'running', '[]') ->> 'reason' from t), 'ended',
+select is((select public.live_push('e1000000-0000-4000-8000-000000000001', array[run_token], 'running', '[]') -> 'links' ->> run_token from t), 'ended',
           'nobody else can push to a runner''s link');
 
 set local role anon;
@@ -136,7 +139,7 @@ select is((select public.public_live_link(run_token) ->> 'status' from t), 'ende
 -- A standing link shares each run, and shows nothing between runs.
 set local role authenticated;
 select pg_temp.as_user('d1000000-0000-4000-8000-000000000001');
-select public.live_link_push(standing, 'e3000000-0000-4000-8000-000000000003', 'running', jsonb_build_array(pg_temp.fix(5, 67.0200, 24.8700))) from t;
+select public.live_push('e3000000-0000-4000-8000-000000000003', array[standing], 'running', jsonb_build_array(pg_temp.fix(5, 67.0200, 24.8700))) from t;
 set local role anon;
 select is((select public.public_live_link(standing) ->> 'status' from t), 'running', 'a standing link shows the current run');
 set local role authenticated;
@@ -156,7 +159,7 @@ select is((select count(*)::int from internal.live_positions where token = (sele
 set local role authenticated;
 select pg_temp.as_user('d1000000-0000-4000-8000-000000000001');
 update t set tick_token = (select public.live_link_create('run') ->> 'token');
-select public.live_link_push(tick_token, 'e4000000-0000-4000-8000-000000000004', 'finished', jsonb_build_array(pg_temp.fix(5, 67.03, 24.87))) from t;
+select public.live_push('e4000000-0000-4000-8000-000000000004', array[tick_token], 'finished', jsonb_build_array(pg_temp.fix(5, 67.03, 24.87))) from t;
 reset role;
 update internal.live_link_runs set ended_at = now() - interval '20 minutes' where token = (select tick_token from t);
 select internal.live_links_tick();

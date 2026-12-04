@@ -130,7 +130,7 @@ select throws_ok($$select public.live_push('a1000000-0000-4000-8000-000000000001
 
 -- Turning sharing off ends the share in progress.
 update public.user_settings set friends_live_mode = 'off' where user_id = 'f1000000-0000-4000-8000-000000000001';
-select is((select public.live_link_push(friends, 'a1000000-0000-4000-8000-000000000001', 'running', '[]') ->> 'reason' from t), 'ended', 'turning sharing off ends it at once');
+select is((select public.live_push('a1000000-0000-4000-8000-000000000001', array[friends], 'running', '[]') -> 'links' ->> friends from t), 'ended', 'turning sharing off ends it at once');
 reset role;
 update public.app_config set value = '1' where key = 'friends_live_max_people';
 set local role authenticated;

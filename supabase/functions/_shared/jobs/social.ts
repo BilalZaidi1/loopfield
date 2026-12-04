@@ -166,11 +166,11 @@ export const clubInvitationEmailJob: JobHandler = async (payload, ctx, job) => {
   const toHash = await sha256Hex(to.toLowerCase());
   const [suppressed] = await ctx.sql`select 1 from internal.email_suppressions where email_hash = ${toHash}`;
   if (!suppressed) {
-    const [info] = await ctx.sql`select c.name, c.kind, p.display_name from public.clubs c left join public.profiles p on p.id = ${String(payload.inviter_id)} where c.id = ${String(payload.club_id)}`;
+    const [info] = await ctx.sql`select c.name, p.display_name from public.clubs c left join public.profiles p on p.id = ${String(payload.inviter_id)} where c.id = ${String(payload.club_id)}`;
     if (!info) throw new NonRetryableError('club not found');
     // A web link (custom-scheme links are not clickable in most mail apps); the route is club-invite/<token>.
     const url = `${ctx.env.APP_WEB_URL}/club-invite/${encodeURIComponent(token)}`;
-    const mail = clubInvitationEmail(ctx.env.APP_NAME, info.name, info.display_name ?? 'A runner', url, info.kind === 'group' ? 'group' : 'community');
+    const mail = clubInvitationEmail(ctx.env.APP_NAME, info.name, info.display_name ?? 'A runner', url);
     const { id } = await ctx.integrations.sendEmail({ to, ...mail, tag: 'club_invitation', idempotencyKey: `club-invite-${await sha256Hex(token)}` });
     await ctx.sql`insert into internal.email_log (to_hash, template, provider_id, status) values (${toHash}, 'club_invitation', ${id}, 'sent')`;
   } else {
@@ -186,14 +186,13 @@ export const notifyPost: JobHandler = async (payload, ctx) => {
   await ctx.sql`select internal.notify_post_published(${postId}::uuid)`;
 };
 
-/** After a community or group is closed: its images are deleted, and a group's chat with its media. */
+/** After a group is closed: its images are deleted, and its chat with its media. */
 export const closeClub: JobHandler = async (payload, ctx) => {
   const clubId = String(payload.club_id ?? '');
   if (!clubId) throw new NonRetryableError('payload.club_id missing');
   const files = await ctx.blobs.list(BUCKETS.clubMedia, `${clubId}/`);
   if (files.length) await ctx.blobs.remove(BUCKETS.clubMedia, files);
-  // Every group has a chat (communities were folded into groups on 3 Dec): delete it and its media files
-  // (files held for a moderation case stay). Nothing to do for a group without one.
+  // Delete the group's chat and its media files (files held for a moderation case stay).
   const [row] = await ctx.sql`select internal.chat_close_group(${clubId}::uuid) as paths`;
   const paths = (row?.paths ?? []) as string[];
   if (paths.length) await ctx.blobs.remove(BUCKETS.chatMedia, paths);

@@ -20,6 +20,7 @@ On Ubuntu/Debian: `sudo apt-get install postgresql-16 postgresql-16-postgis-3 po
 
 ```
 apps/mobile          Expo app (Expo Router, TypeScript); all screens in app/, services in src/
+apps/admin           Back office (Next.js console on Vercel; docs/BACK_OFFICE.md)
 packages/core        Pure TypeScript rules engine shared by app, edge functions and worker
 supabase/migrations  Schema, RLS, territory and speed engines, social/ops RPCs, jobs, storage, schedules
 supabase/functions   Deno edge functions; _shared/ holds handlers, job registry and a synced copy of core
@@ -32,7 +33,7 @@ docs                 plan, traceability, verification, decisions, manual steps, 
 ## 3. Local development
 
 ```bash
-npm install                      # root workspaces: core, worker, mobile
+npm install                      # root workspaces: core, worker, mobile, console
 npm run verify                   # every check available on this machine (see docs/VERIFICATION.md)
 ```
 
@@ -80,7 +81,7 @@ scripts/setup-supabase.sh vault check
 scripts/setup-supabase.sh types                  # optional: types from the hosted schema (should match the committed file)
 ```
 
-The development project currently has migrations `…000100`–`…000600` and the seed applied; `migrate` applies `…000700`–`…001400`. That exact path was rehearsed locally with Supabase CLI 3.0.0 (`npm run test:cli-push`), followed by the full pgTAP suite.
+The development project is up to date with `supabase/migrations` (the *Deploy backend* workflow below applies new ones); `migrate` applies whatever is pending. `npm run test:cli-push` rehearses that path on a fresh database with Supabase CLI 3.0.0, followed by the full pgTAP suite.
 
 **Dashboard: Authentication**
 1. *URL configuration*: Site URL `loopfield://`; redirect URL `loopfield://**` (`**` because `*` stops at `/`). Standalone builds (`pilot`, `preview`, `production`) only use this scheme. `exp+loopfield://**` is needed only for development builds, and the dashboard may reject the `+`; add the production scheme or universal-link domain when one exists.
@@ -98,9 +99,9 @@ The development project currently has migrations `…000100`–`…000600` and t
 | Provider | Steps |
 |---|---|
 | **Resend** | Add and verify a sending domain (DNS records); create an API key with sending access → `RESEND_API_KEY`; set `RESEND_FROM` (an address on that domain) and optionally `RESEND_REPLY_TO`; add a webhook to `https://<ref>.supabase.co/functions/v1/resend-webhook` for `email.sent`, `email.delivered`, `email.bounced`, `email.complained` → signing secret into `RESEND_WEBHOOK_SECRET`. Email buttons open `APP_WEB_URL` (default `https://loopfield.expo.app`); optional emails carry one-click unsubscribe links served by the `email` function. In the Supabase dashboard (Authentication → Emails) also switch on the security notifications (password, email, sign-in method and verification method changes): they go through the Send Email hook. |
-| **Supabase Realtime (chat)** | Chat runs on Supabase (no chat provider since 2 Dec). Dashboard → Realtime → Settings: turn **off** "Allow public access", so channels need a signed-in session and the members-only policies on `realtime.messages` decide who may join `chat:<id>` and `inbox:<user>`. Channels carry signals only (a version, a read position, typing), never message text. Media sit in the private `chat-media` bucket created by the migration (50 MB per file). If an old Stream app exists, delete it and remove `STREAM_API_KEY` / `STREAM_API_SECRET` from the function secrets and the worker. |
+| **Supabase Realtime (chat)** | Chat runs on Supabase, with no chat provider. Dashboard → Realtime → Settings: turn **off** "Allow public access", so channels need a signed-in session and the members-only policies on `realtime.messages` decide who may join `chat:<id>` and `inbox:<user>`. Channels carry signals only (a version, a read position, typing), never message text. Media sit in the private `chat-media` bucket created by the migration (50 MB per file). |
 | **RevenueCat** | Only for sandbox testing of the P2 subscription (paywall off by default). Create the project and the `premium` entitlement; public SDK keys → `EXPO_PUBLIC_REVENUECAT_IOS_KEY` / `_ANDROID_KEY`; secret API key → `REVENUECAT_SECRET_API_KEY`; webhook to `/functions/v1/revenuecat-webhook` with an Authorization header value → `REVENUECAT_WEBHOOK_AUTH`. Products and store agreements are manual. |
-| **Mapbox** | Public token (`pk.`) restricted to the app's bundle identifiers → `EXPO_PUBLIC_MAPBOX_TOKEN`. The native SDK no longer needs a download token (`RNMAPBOX_MAPS_DOWNLOAD_TOKEN` is optional). Without a public token the app shows its list views instead of maps. Telemetry is disabled in code; attribution and logo stay visible. Path following for planned routes uses a separate Directions token on the server: a secret token (`sk.`) or a second public token restricted to Directions → the function secret `MAPBOX_DIRECTIONS_TOKEN` (`route-snap`). Without it legs are drawn straight. |
+| **Mapbox** | Public token (`pk.`) restricted to the app's bundle identifiers → `EXPO_PUBLIC_MAPBOX_TOKEN`. The native SDK needs no download token. Without a public token the app shows its list views instead of maps. Telemetry is disabled in code; attribution and logo stay visible. Path following for planned routes uses a separate Directions token on the server: a secret token (`sk.`) or a second public token restricted to Directions → the function secret `MAPBOX_DIRECTIONS_TOKEN` (`route-snap`). Without it legs are drawn straight. |
 | **PostHog** | Project "Default project" (id 333912), EU cloud (`https://eu.i.posthog.com`), for analytics and error tracking. The dashboard *Loopfield pilot metrics* and its five funnel/retention insights already exist; they fill once events arrive. In the client, analytics is opt-in (applied in `before_send`), autocapture, lifecycle events, feature flags and session replay are off, GeoIP enrichment is disabled, and every event passes the allowlist in `packages/core/src/analytics/events.ts`. **Error tracking:** *Settings → Error tracking → Exception autocapture* is on (the app's JavaScript crash capture follows that switch). Set the project API key as `POSTHOG_KEY` (with `POSTHOG_HOST` and `ENVIRONMENT`) in the function secrets, the console's Vercel environment and the worker's environment; without it those report nothing and only log. **Readable app stack traces:** release builds upload their Hermes source maps through the `posthog-react-native/expo` config plugin, and the *Publish pilot update* workflow uploads each update's maps (`eas/posthog_upload_sourcemaps`). Both read `POSTHOG_CLI_PROJECT_ID` (333912) and `POSTHOG_CLI_HOST` (`https://eu.posthog.com`) from `eas.json` and `POSTHOG_CLI_API_KEY`, a personal API key with the *Source map upload* preset, from the Expo project's environment variables (*Secret* visibility, environments `preview` and `production`). A release build fails without the key; debug builds upload nothing. The CLI is the optional dependency `@posthog/cli`, which downloads its binary when installed. **Native crashes:** `@posthog/react-native-plugin` reports crashes in Java/Kotlin and Swift code, and on Android 12+ in C/C++ libraries; its push features are off. Native stack traces are readable as they are (Android release builds are not minified); `uploadNativeSymbols` on the plugin uploads iOS dSYMs once iOS is built. |
 | **Expo push** | `EXPO_ACCESS_TOKEN` (with enhanced push security enabled for the project) lets the backend send pushes; APNs key and FCM credentials are uploaded through `eas credentials`. |
 
@@ -151,7 +152,7 @@ What differs in Expo Go (the app explains each one where it appears; nothing is 
 | Run recording | Works only while the app is on screen. The screen stays on during a run; time spent outside the app is kept as a gap, and a reload marks the run as interrupted. No "Always" location prompt is shown |
 | Push notifications | Depend on Expo Go's own push support (removed on Android since SDK 53); in-app notifications work |
 | Email links (password reset) | Open the `loopfield://` scheme, which Expo Go does not handle |
-| Everything else (sign-up, onboarding, competition, clubs, social, messages, settings, export) | Same as a build, against the `loopfield-dev` backend |
+| Everything else (sign-up, onboarding, competition, groups, social, messages, settings, export) | Same as a build, against the `loopfield-dev` backend |
 
 ## 7. Web version (browser review)
 

@@ -46,7 +46,7 @@ select is((select count(*)::int from internal.jobs where kind = 'withdraw_compet
 -- Operator scope ---------------------------------------------------------------------------
 set local role authenticated; select pg_temp.as_user('e0000000-0000-4000-8000-000000000001');
 select throws_ok($$select * from public.ops_moderation_queue()$$, '42501', null, 'non-staff cannot open the moderation queue');
-select throws_ok($$select public.ops_set_switch('territory_capture_enabled', 'false')$$, '42501', null, 'non-staff cannot flip kill switches');
+select throws_ok($$select public.ops_set_config('territory_capture_enabled', 'false', 'Pause capture')$$, '42501', null, 'non-staff cannot flip kill switches');
 create temp table r as select public.submit_report('post', (select id from p)::text, 'spam', 'test') id;
 reset role;
 set local role authenticated; select pg_temp.as_user('f0000000-0000-4000-8000-000000000002');

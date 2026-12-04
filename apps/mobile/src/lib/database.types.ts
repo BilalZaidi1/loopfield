@@ -1016,7 +1016,6 @@ export type Database = {
       }
       conversations: {
         Row: {
-          channel_id: string | null
           club_id: string | null
           created_at: string
           created_by: string | null
@@ -1034,7 +1033,6 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          channel_id?: string | null
           club_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -1051,7 +1049,6 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          channel_id?: string | null
           club_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -3703,15 +3700,6 @@ export type Database = {
         Returns: Json
       }
       live_link_end: { Args: { p_token: string }; Returns: undefined }
-      live_link_push: {
-        Args: {
-          p_points: Json
-          p_session: string
-          p_state: string
-          p_token: string
-        }
-        Returns: Json
-      }
       live_link_revoke: { Args: { p_token: string }; Returns: undefined }
       live_link_rotate: { Args: Record<PropertyKey, never>; Returns: Json }
       live_link_set_show_everywhere: {
@@ -3751,12 +3739,6 @@ export type Database = {
           tier: string
           title: string
           unit: string
-        }[]
-      }
-      my_claim_cells: {
-        Args: { p_claim: string }
-        Returns: {
-          cell: string
         }[]
       }
       my_clubs: {
@@ -3846,7 +3828,6 @@ export type Database = {
           radius_m: number
         }[]
       }
-      my_staff_roles: { Args: Record<PropertyKey, never>; Returns: string[] }
       my_territory_events: {
         Args: { p_limit?: number }
         Returns: {
@@ -4166,10 +4147,6 @@ export type Database = {
       }
       ops_set_season_length: {
         Args: { p_competition: string; p_days: number }
-        Returns: undefined
-      }
-      ops_set_switch: {
-        Args: { p_key: string; p_value: Json }
         Returns: undefined
       }
       ops_set_user_status: {

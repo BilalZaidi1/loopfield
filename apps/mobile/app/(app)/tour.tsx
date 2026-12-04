@@ -3,7 +3,7 @@ import { ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent } f
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Txt } from '@/components/ui';
-import { CommunityArt, HexBoard, ProgressArt } from '@/features/onboarding/Illustrations';
+import { GroupsArt, HexBoard, ProgressArt } from '@/features/onboarding/Illustrations';
 import { markTourSeen } from '@/features/onboarding/tour';
 import { useSession, useUnits } from '@/state/session';
 import { useTerritoryRules } from '@/lib/gameRules';
@@ -36,7 +36,7 @@ const SLIDES: { title: string; body: string; art: (h: number) => ReactNode }[] =
   {
     title: 'Run with your people',
     body: 'Follow runners, join groups, post stories, chat and share runs with exactly the audience you choose. Find people and groups from the top of Home.',
-    art: (h) => <CommunityArt height={h} />
+    art: (h) => <GroupsArt height={h} />
   }
 ];
 

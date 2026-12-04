@@ -1,12 +1,12 @@
 # Loopfield chat (in-house) — plan and design
 
-Written 2 Dec 2026 against `enhancements` at `234c1e1` and the live `loopfield-dev` database (36 migrations, identical to the repo). Owner's decision the same day: remove Stream Chat completely and build chat on Supabase, with every common chat feature. Work happens on `feat/in-house-chat` and comes back as a pull request into `enhancements`.
+Written 2 Dec 2026, when the owner decided to remove Stream Chat completely and build chat on Supabase with every common chat feature. Built in PR #13 (merged 2 Dec), with later additions in sections 14 and 15.
 
 ## 1. Decisions (defaults taken; each can be changed later)
 
 | Topic | Decision |
 |---|---|
-| Who chats | Direct messages between two runners, with the existing rule: by default mutual followers only (`user_settings.messages_from`: mutual, followers or nobody), and blocks always win. Group chat for *groups* (private crews of up to 100, invitation only). *Communities* keep posts and announcements and get no chat in this release. |
+| Who chats | Direct messages between two runners, with the existing rule: by default mutual followers only (`user_settings.messages_from`: mutual, followers or nobody), and blocks always win. Every group has a group chat (one kind of group, public or private, with no member limit since 3 Dec); its admins choose whether everyone or only admins can write (section 15). |
 | Features | Text and emoji; emoji reactions (one per person per message, any emoji); replies that quote a message; threads; @mentions in groups; editing for 15 minutes (moderators keep the earlier text for 90 days); deleting your own messages for everyone; photos (up to 10 per message); short videos (up to 60 s and 50 MB, from the library); voice notes (up to 2 minutes); read receipts; typing indicators; unread counts and badges; mute per chat; search within a chat; copy text; report a message; block (a DM closes); unsent text kept on the phone and retried. |
 | Presence | No "online" or "last seen". Runs are published with a delay so nobody can follow a runner live; presence would undo that. |
 | Read receipts and typing | Each has a personal switch in Privacy (on by default). Read receipts are reciprocal: turning them off also hides other people's. The PRD's earlier default (off) changes here at the owner's request. |
@@ -15,16 +15,12 @@ Written 2 Dec 2026 against `enhancements` at `234c1e1` and the live `loopfield-d
 | History | Stream history is not migrated (the dev database has 1 DM and no group chats). The existing DM row is kept, so it reopens empty; since 3 Dec it is not listed until someone writes in it (section 14). New group members see the group's earlier messages. |
 | Switches | `messaging_enabled` becomes the master chat switch (DMs and groups; it used to cover DMs only). Conversations stay readable while it is off. New: `chat_media_enabled` (photos and videos) and `chat_voice_enabled`. Photos also follow `photo_uploads_enabled`. |
 | Retention | Messages stay until deleted. Media of deleted messages is removed within minutes, unless held for a moderation case (held until 90 days after the case closes). Edit history: 90 days. |
-| Account deletion | Removes the person's messages, reactions, media and their DM conversations (both sides), as Stream did. In groups, a deleted runner's message that others replied to in a thread becomes "Message deleted" so the thread survives. |
+| Account deletion | Removes the person's messages, reactions, media and their DM conversations (both sides). In groups, a deleted runner's message that others replied to in a thread becomes "Message deleted" so the thread survives. |
 | Closing a group | Its chat is deleted with it by a job (unchanged rule). |
 
-## 2. What Stream did today (removed by this work)
+## 2. Stream Chat (removed)
 
-- App: `stream-chat` client and custom text-only screens (`src/chat/client.ts`, `app/(app)/inbox/[channel].tsx`, inbox list).
-- Edge functions: `chat` (token minting, DM creation, group open, report) and `stream-webhook` (one notification per message); `_shared/stream.ts`, `_shared/api/chat.ts`, the Stream part of `_shared/api/webhooks.ts`, `STREAM_API_KEY`/`STREAM_API_SECRET`.
-- Jobs: `sync_group_chat`, `sync_block` (freeze), `deactivate_user`, `moderate_message`, `configure_stream`, Stream deletion in `close_club` and in the account-deletion `chat` step.
-- Database: `conversations.channel_id`, triggers that queue Stream syncs (group membership, blocks), `ops_moderate` queuing Stream deletions, export note "held by our messaging provider".
-- Scripts and tests: `scripts/setup-stream.ts`, Stream parts of `smoke-functions.mjs`, `services/worker/test/stream.test.ts`, Stream cases in `integrations.test.ts`, the Stream webhook verifier in core.
+Nothing of Stream is left: its app client, the `chat` and `stream-webhook` functions (deleted from loopfield-dev on 3 Dec), its jobs, scripts and tests went with PR #13, the owner deleted its keys and app, and `conversations.channel_id` was dropped on 4 Dec.
 
 ## 3. Architecture
 
@@ -45,11 +41,11 @@ Phone (Expo)                                   Supabase (ap-south-1)
 
 ## 4. Data model
 
-**`public.conversations`** (existing, extended): `kind` ('dm', 'group'), `club_id` (groups, unique), `member_a`/`member_b` (DMs only), `frozen` (block, closed group), `last_seq`, `last_version`, `last_message_at`, `updated_at`. `channel_id` becomes nullable and is dropped after rollout. One conversation per group is created with the group (and backfilled).
+**`public.conversations`** (existing, extended): `kind` ('dm', 'group'), `club_id` (groups, unique), `member_a`/`member_b` (DMs only), `frozen` (block, closed group), `last_seq`, `last_version`, `last_message_at`, `updated_at`, and since 3 Dec `request_from` (section 15). One conversation per group is created with the group (and backfilled).
 
-**`public.conversation_prefs`** (existing, extended): `muted`, `hidden`, plus `last_read_seq`, `last_read_at`. Rows exist per member as needed.
+**`public.conversation_prefs`** (existing, extended): `muted`, `hidden`, plus `last_read_seq`, `last_read_at`, and since 3 Dec `archived` and `cleared_seq` (section 14). Rows exist per member as needed.
 
-**`public.chat_messages`**: `id`, `conversation_id`, `seq`, `version`, `sender_id`, `client_id` (idempotency from the phone), `kind` ('user', 'system'), `body` (≤ 2,000 characters by default), `system_event` (joined, left, removed, renamed, created), `reply_to_id`, `thread_root_id`, `reply_count`, `last_reply_at`, `mentions uuid[]`, `edited_at`, `deleted_at`, `deleted_by` ('sender', 'moderator', 'system'), `created_at`. Unique `(conversation_id, seq)` and `(sender_id, client_id)`.
+**`public.chat_messages`**: `id`, `conversation_id`, `seq`, `version`, `sender_id`, `client_id` (idempotency from the phone), `kind` ('user', 'system'), `body` (≤ 2,000 characters by default), `system_event` (joined, left, removed, renamed, created), `reply_to_id`, `thread_root_id`, `reply_count`, `last_reply_at`, `mentions uuid[]`, `edited_at`, `deleted_at`, `deleted_by` ('sender', 'moderator', 'system'), `created_at`, and since 3 Dec `story_id` (section 15). Unique `(conversation_id, seq)` and `(sender_id, client_id)`.
 
 **`public.chat_attachments`**: `id`, `conversation_id`, `message_id`, `uploader_id`, `kind` ('image', 'video', 'voice'), `mime`, `bytes`, `width`, `height`, `duration_ms`, `waveform smallint[]` (voice), `path`, `thumb_path` (video poster), `status` ('pending', 'processing', 'ready', 'rejected', 'deleted'), `position`, `held_case_id` (moderation hold), `created_at`.
 
@@ -68,7 +64,7 @@ Phone (Expo)                                   Supabase (ap-south-1)
 | `chat_inbox()` | Chats with title, picture, last message preview, unread count, unread mention, muted, archived, closed. A DM is listed only once it has a message after the runner's cleared point (3 Dec). |
 | `chat_open_dm(target)` | Finds or creates the DM after the recipient rule; replaces `POST /chat/conversations`. |
 | `chat_open_group(club)` | The group's conversation for an active member; replaces `POST /chat/group`. |
-| `chat_conversation(id)` | Header and state: title, people (groups), permissions (can send, why not), mute, read state allowed by privacy. |
+| `chat_conversation(id)` | Header and state: title, people (groups), permissions (can send, why not), mute, archived, cleared point, read state allowed by privacy. |
 | `chat_messages(id, before_seq, limit)` | A page of the main timeline (newest first), with the people it mentions. |
 | `chat_sync(id, since_version, limit)` | Everything that changed since a cursor, threads included. |
 | `chat_thread(root)` | A thread's root and replies. |
@@ -84,7 +80,6 @@ Phone (Expo)                                   Supabase (ap-south-1)
 | `chat_reactions_of(message)`, `chat_read_by(message)` | Who reacted; who has seen a group message (only people sharing read receipts). |
 | `badge_counts()` (changed) | Adds `messages` (chats with unread messages); the bell count leaves out chat. |
 
-Removed: the `chat` and `stream-webhook` edge functions.
 
 ## 6. Media and voice
 
@@ -106,6 +101,7 @@ Removed: the `chat` and `stream-webhook` edge functions.
 - Blocking freezes the DM at once (no job). In groups, messages from someone you blocked are folded away for you.
 - Reports go to the existing moderation queue; removing a message empties it for everyone ("Removed by a moderator") and keeps the evidence. Suspension needs no extra step: suspended accounts cannot use any chat RPC.
 - Message text never reaches analytics, logs or pushes. Exports include the runner's own messages (text and times; media listed, not attached).
+- Privacy policy text and the App Store and Google Play answers for chat: `docs/PRIVACY_DISCLOSURES.md` (manual step B18).
 
 ## 9. Back office
 
@@ -113,13 +109,9 @@ Removed: the `chat` and `stream-webhook` edge functions.
 - Switches `messaging_enabled` (renamed "Chat"), `chat_media_enabled`, `chat_voice_enabled`; limits for message length, edit window, attachments per message, video length and size, voice length; the new rate limits.
 - Added 3 Dec (`20261203100000_backoffice_chat`, `docs/BACK_OFFICE.md` "Chat"): a *Chat* card on the runner page (whether chat works for them, their own choices, and counts: messages lately, media, DMs and groups, reported and removed messages, blocks) and on support conversations (status only); twelve daily metrics in Analytics → Chat; *Messages sent today* and *Messages reported today* on the default Overview; the PostHog dashboard *Chat*. The SQL editor cannot read any chat table.
 
-## 10. Rollout (owner steps)
+## 10. Rollout
 
-1. Merge into `enhancements`; deploy the backend (migrations, then functions). From that moment builds before this one have no chat.
-2. Supabase dashboard → Realtime → Settings: turn off "Allow public access" (private channels only).
-3. New app build (native modules and the microphone permission), to testers.
-4. Remove Stream: delete `STREAM_API_KEY`/`STREAM_API_SECRET` from the function secrets and the worker, then delete the Stream app; drop Stream from the processor list.
-5. Follow-up migration once no old build is left: drop `conversations.channel_id`.
+Done: the backend deployed on 2 and 3 Dec (Deploy backend runs 46948269239 and 47029347788), Realtime's "Allow public access" turned off and Stream's keys and app deleted by the owner, build 6 made on 2 Dec (builds before it have no chat), and `conversations.channel_id` dropped on 4 Dec (`20261204150000_stale_cleanup`).
 
 ## 11. Testing
 
@@ -130,20 +122,13 @@ Removed: the `chat` and `stream-webhook` edge functions.
 
 ## 12. Build phases
 
-| Phase | Scope |
-|---|---|
-| 1 Database | Schema, RPCs, triggers, realtime and storage policies, config, moderation and lifecycle changes; pgTAP. |
-| 2 Server | Jobs (push, media, deletion), Stream removal from functions, worker, scripts and env; core changes; vitest. |
-| 3 App data layer | RPC client, conversation store with cache and outbox, realtime, media upload, voice. |
-| 4 App screens | Inbox, chat, thread, media viewer, details and search, privacy switches, entry points; Stream SDK removed. |
-| 5 Back office | Message evidence with media; settings appear from the registry. |
-| 6 Wrap-up | Types regenerated, docs (DECISIONS, MANUAL_STEPS, TRACEABILITY), verify, pull request. |
+All six (database, server, app data layer, app screens, back office, wrap-up) were done in PR #13.
 
-## 13. Status (2 Dec 2026)
+## 13. Status (4 Dec 2026)
 
-Built on `feat/in-house-chat` (database, server, app, console, docs, then fixes from a visual check of the screens) and opened as PR #13 into `enhancements` (https://github.com/BilalZaidi1/loopfield/pull/13). Every phase in section 12 is done; what is left is the review and merge, the owner's rollout (section 10, `docs/MANUAL_STEPS.md` A6) and the checks on phones (B17).
+Live on loopfield-dev since 2 Dec (PR #13, merged as `49f029c`), with the back office (section 9) and the list actions (section 14) since 3 Dec; phones need build 6 or later. Left: the checks on phones (`docs/MANUAL_STEPS.md` B17) and the privacy texts for the next store submission (B18).
 
-**Where it lives.** Migration `supabase/migrations/20261202120000_in_house_chat.sql`; jobs in `supabase/functions/_shared/jobs/chat.ts` and `social.ts`; core helpers `packages/core/src/media/video.ts` and `chatPushPreview` in `notifications/policy.ts`; app data layer `apps/mobile/src/chat/` (api, store, merge, realtime, media, voice, waveform, format, emoji, inbox); screens `apps/mobile/app/(app)/inbox/` (list, `[id]`, `thread/[id]`, `media`, `details/[id]`) and components `apps/mobile/src/features/chat/`; console `apps/admin/src/app/(console)/moderation/[id]/message.tsx`.
+**Where it lives.** Migration `supabase/migrations/20261202120000_in_house_chat.sql`; jobs in `supabase/functions/_shared/jobs/chat.ts` and `social.ts`; core helpers `packages/core/src/media/video.ts` and `chatPushPreview` in `notifications/policy.ts`; app data layer `apps/mobile/src/chat/` (api, store, merge, realtime, media, voice, waveform, format, emoji, inbox, list); the Messages tab `apps/mobile/app/(app)/(tabs)/inbox.tsx` and screens `apps/mobile/app/(app)/inbox/` (`requests`, `archived`, `[id]`, `thread/[id]`, `media`, `details/[id]`); components `apps/mobile/src/features/chat/`; console `apps/admin/src/app/(console)/moderation/[id]/message.tsx`, `src/components/chat-status.tsx`, `src/lib/chat.ts` and Analytics → Chat.
 
 **Decided while building** (each can be changed):
 
@@ -155,19 +140,19 @@ Built on `feat/in-house-chat` (database, server, app, console, docs, then fixes 
 - The notifications list and the bell leave chat out; the Messages button carries its own count of chats with unread messages.
 - Exports include the runner's own messages (text and times; media listed, not attached).
 
-**Merged and deployed** (2 Dec): PR #13 merged into `enhancements` (`49f029c`); Deploy backend applied the migration to loopfield-dev and deployed the functions. On 3 Dec the deploy step's fix (PR #14) and the chat back office (PR #15) were merged, and Deploy backend run 47029347788 applied `20261203100000_backoffice_chat` and deleted the retired `chat` and `stream-webhook` functions; every check passed. The owner reports Realtime's public access off and Stream's keys and app removed (A6 steps 2 and 4). Build 6 finished on 2 Dec (0.1.0 (6), runtime `0b91a2c…`). On 3 Dec the server side ran end to end on loopfield-dev in a rolled-back transaction (`MANUAL_STEPS.md` B17); database signals wait for the first Realtime client, which makes `realtime.messages`' daily partitions. **Back office** (3 Dec): see section 9. **Privacy text and store labels:** `docs/PRIVACY_DISCLOSURES.md`.
+**On loopfield-dev** (3 Dec): the server side ran end to end in a rolled-back transaction (`MANUAL_STEPS.md` B17); database signals wait for the first Realtime client, which makes `realtime.messages`' daily partitions.
 
-**Verified here** (after merging `enhancements` with PR #12): pgTAP `21_chat.sql` (93 assertions) with the whole database suite (851 in 21 files), worker 60, core 175, app jest 279 (14 for chat), console tests and `next build`, edge `deno check` and smoke, lint, generated types and client queries, and a visual check of the screens on the web build with sample data (`docs/VERIFICATION.md`, 2 Dec). **Not verified:** the migration on `loopfield-dev`, real Realtime private channels, anything on a phone, the console's media player with real held files.
+**Verified:** pgTAP `21_chat.sql` with the whole database suite, the worker, core and app tests, console tests and `next build`, edge `deno check` and smoke, lint, generated types and client queries, and a visual check of the screens on the web build with sample data (`docs/VERIFICATION.md`). **Not verified:** real Realtime private channels, anything on a phone, the console's media player with real held files.
 
 ## 14. Archiving and deleting chats (3 Dec)
 
-Asked on 3 Dec: the DM kept from the Stream days showed the other runner in Messages although it had no messages (history was not moved), and there was no way to delete or archive a chat. Migration `20261203120000_chat_list_actions.sql`, branch `feat/chat-list-actions`, PR #17.
+Asked on 3 Dec: the DM kept from the Stream days showed the other runner in Messages although it had no messages (history was not moved), and there was no way to delete or archive a chat. Migration `20261203120000_chat_list_actions.sql`, PR #17 (merged and shipped 3 Dec, with a pilot update for build 6).
 
 - **Empty DMs are not listed.** A DM shows in Messages once it has a message after the runner's cleared point; opening a DM from a profile no longer adds it to the list. Groups are listed for their members as before.
 - **Archive.** `conversation_prefs.archived`. Archived chats sit behind an *Archived* row at the top of Messages (with how many have new messages) and stay there when new messages arrive, until moved back. They still count in the Messages badge and still notify unless muted. Search in Messages looks through archived chats too.
 - **Delete chat (DM) and Clear messages (group).** `conversation_prefs.cleared_seq`: everything up to the chat's newest message is hidden for that runner only, in the list, the chat, thread replies (a thread's first message stays as its heading) and search; the chat's notifications are marked read and it leaves the unread count. The other runner, or the rest of the group, keeps every message. A deleted DM leaves the list (and Archived) and comes back with the next message, showing only what came after. A group can only be cleared: the runner stays in the group, and leaving it is how it goes away. Quotes in new replies to old messages still show, as part of the new message.
 - **On the phone.** Swipe a chat left for *Archive* and *Delete* (*Clear* in a group); press and hold it for *Mark as read*, *Archive* or *Move out of Archived*, *Mute*/*Unmute*, *Chat details*, and *Delete chat* or *Clear messages*; the same choices are actions for screen readers. Chat details has *Archive chat* and *Delete chat*/*Clear messages* too. Deleting and clearing ask first. The list changes at once and is put back if the server refuses. Deleting removes the chat's cached messages and unsent text from the phone; another phone drops them the next time the chat is opened (its header carries the cleared point), and a sync that started before the delete cannot bring them back.
-- **Older builds** keep working: the server hides the messages and the empty DM, and the new keys are extra. The actions themselves need the app update.
+- **Older builds** keep working: the server hides the messages and the empty DM, and the new keys are extra.
 - **Tests.** pgTAP `23_chat_list.sql` (33); jest in `chat.test.ts`: dropping messages up to a point, the list's rules (Archived, options by kind, the list after each action) and the store (memory, cache and outbox emptied, a late sync kept out, a chat deleted while closed).
 
 ## 15. Story replies, message requests and admins-only chats (3 Dec)

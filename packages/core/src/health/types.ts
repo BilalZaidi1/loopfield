@@ -3,16 +3,7 @@
  * Nothing in this module is ever serialised to the backend, analytics or crash reporting.
  */
 
-export type HealthPlatform = 'healthkit' | 'health_connect';
-
 export type SourceKind = 'watch' | 'phone' | 'self' | 'other_app' | 'unknown';
-
-export interface HealthSource {
-  /** Bundle identifier / package name, stable across syncs. */
-  id: string;
-  name: string;
-  kind: SourceKind;
-}
 
 export type QuantityType =
   | 'heart_rate'
@@ -26,9 +17,6 @@ export type QuantityType =
   | 'distance'
   | 'cadence'
   | 'elevation_gain';
-
-/** HRV method is never merged across methods (PRD §9, FR48). */
-export type HrvMethod = 'sdnn' | 'rmssd';
 
 export interface QuantitySample {
   /** Source-store record identifier (HK UUID / Health Connect metadata.id). */
