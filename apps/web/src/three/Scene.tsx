@@ -90,7 +90,7 @@ function World({ compact, onReady }: { compact: boolean; onReady: () => void }) 
     const pulseX = (T - beats.final.pulse) * 9;
     uniforms.uPulse.value = Math.exp(-pulseX * pulseX);
 
-    horizon.copy(DUSK).lerp(FIRST_LIGHT, smoothstep(0.6, 9.6, T));
+    horizon.copy(DUSK).lerp(FIRST_LIGHT, smoothstep(0.6, 10.6, T));
     uniforms.uFog.value.copy(horizon);
     const h = camera.position.y;
     const near = 22 + h * 0.65;
