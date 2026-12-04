@@ -106,5 +106,3 @@ export async function handleAuthEmailHook(env: ServerEnv, raw: string, headers: 
     await send({ to: m.to, ...content, tag: `auth_${m.action}`, idempotencyKey: `auth-${await sha256Hex(m.key + m.action)}` });
   }
 }
-
-export const safeLog = (msg: string) => console.log(scrubText(msg));

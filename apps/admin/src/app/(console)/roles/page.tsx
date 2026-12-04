@@ -19,7 +19,7 @@ export default async function RolesPage() {
     <>
       <PageHeader
         title="Roles and permissions"
-        description="Access is given through permissions; roles bundle them. Every check also runs in the database, so the app’s operator screens follow the same rules. Admin always has everything."
+        description="Access is given through permissions; roles bundle them. Every check also runs in the database. Admin always has everything."
         actions={rbac.can_edit ? <RoleEditor permissions={rbac.permissions} save={saveRole} /> : undefined}
       />
       {!rbac.can_edit ? <Banner tone="info" text="Only admins can change roles. You can see what each role allows." /> : null}

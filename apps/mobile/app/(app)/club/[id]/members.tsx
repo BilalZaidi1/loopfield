@@ -19,9 +19,8 @@ interface Member {
 }
 
 /**
- * S31 Members and roles. The owner makes members admins (communities), removes admins and members and can
- * offer ownership; admins invite people and remove members. Groups keep it simple: the owner and the people
- * they add, up to the group size limit.
+ * S31 Members and roles. The owner makes members admins, removes admins and members and can offer ownership;
+ * admins invite people and remove members.
  */
 export default function Members() {
   const { id } = useLocalSearchParams<{ id: string }>();

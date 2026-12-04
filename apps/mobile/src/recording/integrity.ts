@@ -175,13 +175,3 @@ export function latestIntegrityNotice(events: readonly RecordingEvent[], now = D
   }
   return null;
 }
-
-/** Test-only reset of module state. */
-export function _resetIntegrityForTests(): void {
-  lastCheck = 0;
-  checking = false;
-  flaggedUntil = 0;
-  for (const k of Object.keys(lastWarned)) delete lastWarned[k];
-  stopSteps();
-  rules = INTEGRITY_RULES;
-}

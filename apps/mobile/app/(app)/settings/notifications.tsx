@@ -31,7 +31,7 @@ const HOURS = ['none', '21:00', '22:00', '23:00'] as const;
 const ENDS = ['06:00', '07:00', '08:00'] as const;
 
 /**
- * S45 Notification preferences: what is pushed (social, messages, communities, your results, events, the
+ * S45 Notification preferences: what is pushed (social, messages, groups, your results, events, the
  * daily land update), what is emailed (account and security email always), quiet hours and mutes.
  * Everything still appears in the in-app list.
  */

@@ -68,7 +68,6 @@ export interface AppSettings {
   shareRouteTrimM: number;
   shareStreetMap: boolean;
   disabledHealthCards: string[];
-  groupMaxMembers: number | null;
   achievementTierPoints: Record<string, number> | null;
   achievementCategoryBonus: number | null;
   movementPointsPerKm: number | null;
@@ -145,7 +144,6 @@ export function parseAppConfig(raw: AppConfigRaw | null | undefined): AppSetting
   const latest = r.latest_app_version && typeof r.latest_app_version === 'object' ? (r.latest_app_version as Record<string, unknown>) : {};
   const until = text(m.until);
   const enabled = Object.fromEntries(SWITCH_KEYS.map((k) => [k, bool(r[k], true)])) as Record<SwitchKey, boolean>;
-  const group = num(r.group_max_members);
   return {
     maintenance: { enabled: bool(m.enabled, false), message: text(m.message), until: until && Number.isFinite(Date.parse(until)) ? until : null },
     minSupportedVersion: version(r.min_supported_app_version),
@@ -160,7 +158,6 @@ export function parseAppConfig(raw: AppConfigRaw | null | undefined): AppSetting
     shareRouteTrimM: count(r.share_route_trim_m, 200),
     shareStreetMap: bool(r.share_street_map_enabled, true),
     disabledHealthCards: strings(r.disabled_health_cards),
-    groupMaxMembers: group != null && group > 0 ? Math.floor(group) : null,
     achievementTierPoints: numbers(r.achievement_tier_points),
     achievementCategoryBonus: num(r.achievement_category_bonus),
     movementPointsPerKm: num(r.movement_points_per_km),

@@ -59,17 +59,6 @@ jobs:
       - name: Deploy edge functions
         if: github.event_name == 'push' || inputs.functions
         run: supabase functions deploy --no-verify-jwt --use-api --yes
-      - name: Remove retired functions
-        # A function taken out of the repository stays deployed until it is deleted. Stream's two (chat, stream-webhook)
-        # went with the in-house chat on 2 Dec 2026.
-        if: github.event_name == 'push' || inputs.functions
-        run: |
-          for fn in chat stream-webhook; do
-            # --yes: CI has no terminal to confirm in. A function that is already gone is fine; anything else fails the run.
-            if out=$(supabase functions delete "$fn" --yes 2>&1); then echo "$out"; continue; fi
-            echo "$out"
-            if grep -qiE "not found|404|does not exist" <<<"$out"; then echo "$fn: not deployed"; else exit 1; fi
-          done
       - name: Check deployed functions answer
         run: |
           base="https://$SUPABASE_PROJECT_REF.supabase.co/functions/v1"
@@ -84,10 +73,6 @@ jobs:
           for fn in revenuecat-webhook resend-webhook auth-email-hook; do check "$fn" "401 503"; done
           # One-click unsubscribe answers without a session but refuses a request with no valid link token.
           check "email/unsubscribe" "400"
-          # Retired functions are gone.
-          if [[ "${{ github.event_name }}" == "push" || "${{ inputs.functions }}" == "true" ]]; then
-            for fn in chat stream-webhook; do check "$fn" "404"; done
-          fi
           # The web version may call user endpoints from its Expo Hosting origin; other sites get no CORS grant.
           cors() {  # $1 = path, $2 = origin, $3 = expected Access-Control-Allow-Origin ("" for none)
             got=$(curl -s -o /dev/null -D - -X OPTIONS -H "origin: $2" -H 'access-control-request-method: POST' -H 'access-control-request-headers: authorization, apikey, content-type' "$base/$1" | tr -d '\r' | awk -F': ' 'tolower($1)=="access-control-allow-origin"{print $2}')

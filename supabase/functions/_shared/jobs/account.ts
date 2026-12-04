@@ -1,5 +1,5 @@
 import { BUCKETS } from '../blobs.ts';
-import { accountDeletedEmail, exportReadyEmail, sha256Hex } from '../email.ts';
+import { accountDeletedEmail, sha256Hex } from '../email.ts';
 import { NonRetryableError, type JobContext, type JobHandler } from './context.ts';
 
 async function withdrawActivityResults(ctx: JobContext, activityId: string, reason: string) {
@@ -142,7 +142,7 @@ export const deleteAccount: JobHandler = async (payload, ctx) => {
         break;
       }
       case 'social': {
-        // Communities and groups the runner owned pass on when their memberships are deleted below: the
+        // Groups the runner owned pass on when their memberships are deleted below: the
         // database hands each to the longest-serving admin, otherwise member, otherwise closes it (with clean-up).
         const posts = await ctx.sql`select id from public.posts where author_id = ${userId}`;
         for (const p of posts) {
@@ -199,8 +199,6 @@ export const deleteAccount: JobHandler = async (payload, ctx) => {
     }
   }
 };
-
-export const exportReadyEmailTemplate = exportReadyEmail;
 
 /** Raw evidence retention: purge after the season plus 30 days unless an integrity case is open (PRD §11). */
 export const purgeRawEvidence: JobHandler = async (_payload, ctx) => {

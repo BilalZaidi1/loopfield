@@ -53,7 +53,6 @@ export function shoesSubtitle(list: readonly Gear[] | undefined): string {
   return main ? `${count} · new runs: ${main.name}` : `${count} · new runs count towards none`;
 }
 export const retired = (list: readonly Gear[]) => list.filter((g) => g.retired_at);
-export const defaultPair = (list: readonly Gear[] | undefined) => list?.find((g) => g.is_default && !g.retired_at) ?? null;
 
 /** How far through its reminder distance a pair is (0–1, capped), and whether a reminder is due. */
 export function wear(g: Pick<Gear, 'distance_m' | 'reminder_m'>): { share: number; due: 'none' | 'soon' | 'now' } {

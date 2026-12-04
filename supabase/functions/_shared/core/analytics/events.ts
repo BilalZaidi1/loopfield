@@ -178,6 +178,3 @@ export function sanitizeEvent<E extends AnalyticsEventName>(event: E, props: Ana
   }
   return { event, properties, dropped };
 }
-
-/** Person properties allowed on the analytics identity. Nothing identifying beyond the internal id. */
-export const ALLOWED_PERSON_PROPERTIES = ['app_version', 'platform', 'units', 'competition_enabled', 'health_connected', 'cohort_week'] as const;

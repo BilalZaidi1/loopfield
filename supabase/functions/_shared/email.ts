@@ -288,14 +288,6 @@ export function consolePasswordEmail(appName: string, d: { name: string | null; 
 const providerName = (p: string) => ({ apple: 'Apple', google: 'Google', email: 'Email and password' })[p] ?? p.charAt(0).toUpperCase() + p.slice(1);
 
 // ---- Account email ----------------------------------------------------------------------------------
-export function exportReadyEmail(appName: string, url: string): RenderedEmail {
-  return renderEmail(`Your data export is ready — ${appName}`, {
-    appName, preheader: 'Download it from the app within 72 hours.', accent: 'violet', title: 'Your data export is ready',
-    paragraphs: ['Open the app to download your export. The download link inside the app expires after 72 hours.'],
-    cta: { label: 'Open the app', url }, reason: SECURITY_REASON
-  });
-}
-
 export function accountDeletedEmail(appName: string): RenderedEmail {
   return renderEmail(`Your account was deleted — ${appName}`, {
     appName, preheader: 'Your account and its data are gone.', accent: 'orange', title: 'Your account was deleted',
@@ -308,8 +300,7 @@ export function accountDeletedEmail(appName: string): RenderedEmail {
 }
 
 /** Invitation sent to an email address (the person may not have an account yet). */
-/** `kind` is kept for older callers: communities are groups now, so every email says group. */
-export function clubInvitationEmail(appName: string, clubName: string, inviter: string, url: string, _kind: 'community' | 'group' = 'group'): RenderedEmail {
+export function clubInvitationEmail(appName: string, clubName: string, inviter: string, url: string): RenderedEmail {
   const subject = `${inviter} invited you to ${clubName}`;
   return renderEmail(`${subject} — ${appName}`, {
     appName, preheader: `Join the group on ${appName}.`, accent: 'violet', title: subject,
@@ -394,7 +385,7 @@ export function territoryDailyEmail(appName: string, d: { gained: number; lost: 
   });
 }
 
-export function clubInviteEmail(appName: string, d: { clubName: string; kind: 'community' | 'group'; inviter: string; links: EmailLinks }): RenderedEmail {
+export function clubInviteEmail(appName: string, d: { clubName: string; inviter: string; links: EmailLinks }): RenderedEmail {
   const subject = `${d.inviter} invited you to ${d.clubName}`;
   return renderEmail(`${subject} — ${appName}`, {
     appName, preheader: `Join the group on ${appName}.`, accent: 'violet', title: subject,
@@ -404,7 +395,7 @@ export function clubInviteEmail(appName: string, d: { clubName: string; kind: 'c
   });
 }
 
-export function clubApprovedEmail(appName: string, d: { clubName: string; kind: 'community' | 'group'; links: EmailLinks }): RenderedEmail {
+export function clubApprovedEmail(appName: string, d: { clubName: string; links: EmailLinks }): RenderedEmail {
   return renderEmail(`You are in: ${d.clubName} — ${appName}`, {
     appName, preheader: 'Your request to join was approved.', accent: 'violet', title: `You are in ${d.clubName}`,
     paragraphs: ['An admin approved your request to join the group. Its posts, chat, members\' race and challenges are open to you now.'],
@@ -413,7 +404,7 @@ export function clubApprovedEmail(appName: string, d: { clubName: string; kind: 
   });
 }
 
-export function clubOwnershipEmail(appName: string, d: { clubName: string; kind: 'community' | 'group'; from: string; links: EmailLinks }): RenderedEmail {
+export function clubOwnershipEmail(appName: string, d: { clubName: string; from: string; links: EmailLinks }): RenderedEmail {
   return renderEmail(`${d.from} asked you to take over ${d.clubName} — ${appName}`, {
     appName, preheader: 'Accept or decline in the app.', accent: 'violet', title: `Take over ${d.clubName}?`,
     paragraphs: [`${d.from} offered you ownership of the group. Nothing changes until you accept; ${d.from} would stay on as an admin.`, 'The offer expires after 7 days.'],
@@ -422,7 +413,7 @@ export function clubOwnershipEmail(appName: string, d: { clubName: string; kind:
   });
 }
 
-export function clubClosedEmail(appName: string, d: { clubName: string; kind: 'community' | 'group'; links: EmailLinks }): RenderedEmail {
+export function clubClosedEmail(appName: string, d: { clubName: string; links: EmailLinks }): RenderedEmail {
   return renderEmail(`${d.clubName} was deleted — ${appName}`, {
     appName, preheader: 'The group no longer exists.', accent: 'orange', title: `${d.clubName} was deleted`,
     paragraphs: ['The owner deleted the group. Its posts, chat, members\' race and running challenges are gone. Your runs, your land on the all-time map and your posts elsewhere are not affected.'],
@@ -472,5 +463,3 @@ export function seasonResultsEmail(appName: string, d: { name: string; season: n
     reason: 'You held land in this season race.', manage: manage(d.links, 'events')
   });
 }
-
-export const ensureConfigured = (env: ServerEnv) => requireKeys(env, ['RESEND_API_KEY', 'RESEND_FROM']);

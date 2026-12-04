@@ -160,5 +160,3 @@ export interface ConversationInfo {
   limits: ChatLimits;
   media: { photos: boolean; videos: boolean; voice: boolean };
 }
-
-export const DEFAULT_LIMITS: ChatLimits = { max_chars: 2000, edit_minutes: 15, max_attachments: 10, video_seconds: 60, video_mb: 50, voice_seconds: 120 };

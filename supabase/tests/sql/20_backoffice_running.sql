@@ -63,12 +63,12 @@ select lives_ok($$select public.ops_set_config('route_review_target_hours', '48'
 select pg_temp.as_user('9b100000-0000-4000-8000-000000000001');
 update t set run_link = (select public.live_link_create('run') ->> 'token');
 update t set standing = (select public.live_link_create('standing') ->> 'token');
-select public.live_link_push(run_link, '9c000000-0000-4000-8000-000000000001', 'running', jsonb_build_array(pg_temp.fix(5, 67.0011, 24.8607))) from t;
+select public.live_push('9c000000-0000-4000-8000-000000000001', array[run_link], 'running', jsonb_build_array(pg_temp.fix(5, 67.0011, 24.8607))) from t;
 update public.user_settings set friends_live_mode = 'all' where user_id = '9b100000-0000-4000-8000-000000000001';
 update t set friends = (select public.friends_live_start('9c000000-0000-4000-8000-000000000002') ->> 'token');
 select pg_temp.as_user('9b200000-0000-4000-8000-000000000002');
 update t set other_link = (select public.live_link_create('run') ->> 'token');
-select public.live_link_push(other_link, '9c000000-0000-4000-8000-000000000003', 'running', jsonb_build_array(pg_temp.fix(5, 67.0200, 24.8700))) from t;
+select public.live_push('9c000000-0000-4000-8000-000000000003', array[other_link], 'running', jsonb_build_array(pg_temp.fix(5, 67.0200, 24.8700))) from t;
 update t set ticket = public.support_create('safety', 'Someone has my link', 'A stranger messaged me about my run', '{}', '2.0.0', 'ios', 'iPhone 15');
 reset role;
 select ok((select run_link is not null and standing is not null and friends is not null and other_link is not null from t), 'the runners have links to end');
