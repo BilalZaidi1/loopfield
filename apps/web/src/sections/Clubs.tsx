@@ -68,7 +68,7 @@ function ClubCard({ shown }: { shown: boolean }) {
 export function Clubs() {
   const [shown, setShown] = useState(false);
   useStory((T) => {
-    const s = T >= beats.clubs.claim + 0.02 && T < 5.98;
+    const s = T >= beats.clubs.claim + 0.02 && T < 6.98;
     if (s !== shown) setShown(s);
   });
 
