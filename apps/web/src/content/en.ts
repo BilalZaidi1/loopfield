@@ -93,9 +93,11 @@ export const copy = {
     body: 'Loopfield is built for the whole run, not just the territory it earns. Record your effort, understand your progress and revisit the routes that got you there.',
     features: [
       { icon: 'route', title: 'Track every detail', body: 'Record GPS runs, then review distance, pace, splits, activity history and personalised run highlights.' },
+      { icon: 'map', title: 'Plan your next route', body: 'Build and save route plans, keep their maps available offline and get alerts when you drift off course.' },
       { icon: 'heart', title: 'Understand your training', body: 'See heart-rate zones, effort, training load and estimated race times. Connect Apple Health or Health Connect for private health insights.' },
       { icon: 'compass', title: 'Replay the route', body: 'Relive your own run in 3D, with pace-shaded sections and kilometre markers.' },
-      { icon: 'calendar', title: 'Look after your gear', body: 'Track mileage for each shoe pair and get reminders as your shoes approach their target distance.' }
+      { icon: 'calendar', title: 'Look after your gear', body: 'Track mileage for each shoe pair and get reminders as your shoes approach their target distance.' },
+      { icon: 'flag', title: 'Explore beyond territory', body: 'Keep a private record of places you have explored, even when another runner takes the territory.' }
     ],
     privacyNote: 'Health readings and training insights stay on your phone. Training information is not medical advice.'
   },
@@ -103,9 +105,9 @@ export const copy = {
   clubs: {
     kicker: 'Groups and community',
     lines: ['Bring your crew.', 'Take on the city.'],
-    body: 'Follow runners, share posts and 24-hour Stories, and message friends or groups. Create public or private groups, join events and races, and share live runs with friends you choose.',
-    season: 'Give your crew shared goals, group standings and more reasons to run together.',
-    scopes: ['Following', 'Stories', 'Messages', 'Groups', 'Events', 'Live sharing'],
+    body: 'Follow runners, post updates and 24-hour Stories, and message friends or groups. Start public or private groups, take on group races and events, and share live runs with friends you choose.',
+    season: 'Build shared goals, climb group standings and give your crew more reasons to run together.',
+    scopes: ['Following', 'Stories', 'Messages', 'Groups', 'Races', 'Live runs'],
     disclaimer: 'Illustrative group names and standings — not live member data.',
     card: {
       name: 'Night Owls RC',
@@ -124,7 +126,7 @@ export const copy = {
   progress: {
     kicker: 'Progress',
     lines: ['Give every run', 'something to chase.'],
-    body: 'Set weekly goals, take on challenges across six categories and earn Bronze-to-Platinum badges. Track personal bests, training load, effort trends and estimated race times, then compare achievement rankings with friends, your city, country or group.',
+    body: 'Set weekly goals, complete challenges across six categories and earn Bronze-to-Platinum badges. Follow personal bests, training load and effort trends, then compare achievement rankings with friends, your city, country or group.',
     badges: [
       { metal: 'bronze', icon: 'route', label: 'Route' },
       { metal: 'silver', icon: 'calendar', label: 'Streak' },
@@ -220,7 +222,7 @@ export const copy = {
       {
         id: 'loop',
         q: 'What counts as a territory loop?',
-        a: 'Start a territory run and finish near where you started. Only eligible cells inside a valid loop can be claimed; protected areas are never awarded.'
+        a: 'Start a territory run and finish near where you started. Only eligible virtual cells inside a valid loop can be claimed; this is map territory, not ownership of real-world property. Protected areas are never awarded.'
       },
       {
         id: 'private-run',
