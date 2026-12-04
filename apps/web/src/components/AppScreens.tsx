@@ -87,7 +87,7 @@ function HomeScreen() {
       <div className="mx-4 mt-4 rounded-[18px] bg-surface p-3.5">
         <div className="flex items-center justify-between">
           <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-green-text">Out running</p>
-          <span className="text-[10px] font-bold text-muted">City · 8 nearby</span>
+          <span className="text-[10px] font-bold text-muted">City · active runners</span>
         </div>
         <p className="mt-1 text-[14px] font-extrabold text-ink">Your city is moving.</p>
         <p className="mt-1 text-[10.5px] leading-4 text-muted">A city-level count, never a list of live positions.</p>
