@@ -6,7 +6,7 @@ Drafted 3 Dec 2026 for the owner and counsel. Loopfield has no published privacy
 
 | What | Kept where | Who can see it | How long |
 |---|---|---|---|
-| Messages: text (up to 4,000 characters), replies, threads, @mentions, reactions | Our database (Supabase) | The people in that chat: both runners in a DM, the members of a group | Until the sender deletes it for everyone, the account is deleted or the group is closed |
+| Messages: text (2,000 characters by default; the back office can allow up to 4,000), replies, threads, @mentions, reactions | Our database (Supabase) | The people in that chat: both runners in a DM, the members of a group | Until the sender deletes it for everyone, the account is deleted or the group is closed |
 | Earlier text of an edited message | Our database, not visible in the app | Moderators, only for a reported message | 90 days after the edit |
 | Photos (location and other metadata removed), videos (location blanked), voice notes (up to 2 minutes, with a waveform) | A private file store (Supabase Storage); opened only through links that expire after a short time | The people in that chat | As the message; files of a deleted message are removed by a background job within minutes |
 | Read receipts and "typing…" | Read position in our database; typing goes live to the chat and is not kept | The other people in the chat | Each has a switch in Privacy → Messages, on by default; off works both ways |
@@ -34,8 +34,8 @@ Also true, and worth saying in the policy:
 
 ## Processors
 
-* **Remove Stream (Stream.io, Inc.)**: chat no longer uses it. Its keys and app are deleted (manual step A6, done by the owner).
-* **No new processor**: chat runs on Supabase (database, file storage and realtime), which already hosts the rest of Loopfield. Expo sends push notifications (no message text). PostHog receives analytics events only with consent, and error reports.
+* **No chat provider**: chat runs on Supabase (database, file storage and realtime), which already hosts the rest of Loopfield. Stream (Stream.io, Inc.), used until 2 Dec, is not a processor any more and stays out of the policy.
+* Expo sends push notifications (no message text). PostHog receives analytics events only with consent, and error reports.
 
 ## App Store: App Privacy
 
@@ -62,13 +62,13 @@ Unchanged: Usage Data → Product Interaction (analytics, with consent) already 
 
 ## Before the next store submission
 
-1. Counsel adds the chat section to the privacy policy (B2), with Stream removed from the processors.
+1. Counsel adds the chat section to the privacy policy (B2).
 2. Update App Privacy (App Store Connect) and Data safety (Play Console) as above when submitting a build with in-house chat (build 6 or later).
 3. Check the microphone text in a build: "Record voice notes to send in chats. Recording only happens while you record a note." (`app.config.ts`).
 
 # Stories, story replies and public groups (3 Dec 2026)
 
-Drafted with the navigation change (`docs/STORIES.md`, `DECISIONS.md` "Navigation, stories and groups") for the same owner steps (B2 and B8; `MANUAL_STEPS.md` B20). It describes the code on `feat/navigation-stories-groups`; the final wording is counsel's.
+Drafted with the navigation change (`docs/STORIES.md`, `DECISIONS.md` "Navigation, stories and groups") for the same owner steps (B2 and B8; `MANUAL_STEPS.md` B20). It describes the code on `enhancements` since PR #19 (3 Dec); the final wording is counsel's.
 
 ## What stories collect, and what happens to it
 

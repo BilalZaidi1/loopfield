@@ -41,7 +41,7 @@ Figtree: 500 body, 600 labels, 700 headings, 800 titles, 900 italic for numerals
 
 - Badges are hexagons (the shape of a cell) in the tier's metal: bronze, silver, gold and a cool platinum, with the category's line icon in the centre (route, calendar, cell, compass, people, trophy). Locked badges are grey with a lock. A tier-only hexagon (no icon) marks a runner's highest tier in rankings and the scoring key.
 - Violet is the ranking colour (the global ranking card and your rank), consistent with violet meaning "you".
-- Ranking rows: rank, avatar with the highest tier pinned to its corner, name, "N badges · N categories", score. Scope chips (everyone, country, region, friends, club) and challenge categories sit on one line that scrolls sideways.
+- Ranking rows: rank, avatar with the highest tier pinned to its corner, name, "N badges · N categories", score. Scope chips (everyone, country, city, friends, group) and challenge categories sit on one line that scrolls sideways.
 - Profile: the ranking card (rank, challenges done, badges that fit the width with "+N"), then three equal tiles in one layout: icon, number, what it counts, its scope.
 
 ## Number tables
