@@ -8,7 +8,7 @@ import { copy } from '@/content/en';
 import { beats } from '@/story/world';
 import { territory } from '@/theme/brand';
 
-const factTones = ['bg-primary-soft text-on-primary-soft', 'bg-green-soft text-green-text', 'bg-white/[0.07] text-muted'] as const;
+const factTones = ['bg-primary-soft text-on-primary-soft', 'bg-green-soft text-green-text', 'bg-blue-soft text-blue-text', 'bg-white/[0.07] text-muted'] as const;
 
 /** A notification card in the app's style, dropping in on its beat. */
 function Toast({ shown, avatar, who, text, when }: { shown: boolean; avatar: ReactNode; who: string; text: string; when: string }) {
