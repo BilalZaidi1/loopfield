@@ -19,7 +19,7 @@ function Badge({ metal, icon, label, index }: (typeof copy.progress.badges)[numb
   const id = `badge-${metal}`;
 
   useStory((T) => {
-    const a = Math.max(-32, Math.min(32, (T - 6.45 - index * 0.04) * 70));
+    const a = Math.max(-32, Math.min(32, (T - 7.45 - index * 0.04) * 70));
     if (turn.current) turn.current.style.transform = `rotateY(${a.toFixed(2)}deg) rotateX(${(a * -0.18).toFixed(2)}deg)`;
     // The highlight slides across the face as it turns.
     const x = 50 - a * 3.2;
