@@ -92,7 +92,7 @@ export function Clubs() {
             </span>
             {copy.clubs.season}
           </p>
-          <ul className="mt-7 flex flex-wrap gap-2" aria-label="Rankings">
+          <ul className="mt-7 flex flex-wrap gap-2" aria-label="Community features">
             {copy.clubs.scopes.map((s) => (
               <li
                 key={s}
