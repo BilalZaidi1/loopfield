@@ -72,7 +72,7 @@ export function Stage() {
       const blur = smoothstep(beats.privacy.blurIn[0], beats.privacy.blurIn[1], T) * (1 - smoothstep(beats.privacy.blurOut[0], beats.privacy.blurOut[1], T));
       wrap.style.filter = blur > 0.01 && story.tier !== 'low' ? `blur(${(blur * 5).toFixed(2)}px) saturate(${(1 - blur * 0.35).toFixed(2)})` : '';
     }
-    if (veil.current) veil.current.style.opacity = String(smoothstep(10.1, 10.6, T) * 0.7);
+    if (veil.current) veil.current.style.opacity = String(smoothstep(11.1, 11.6, T) * 0.7);
   });
 
   return (
