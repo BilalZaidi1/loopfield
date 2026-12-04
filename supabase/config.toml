@@ -94,3 +94,6 @@ import_map = "./functions/deno.json"
 [functions.email]
 verify_jwt = false
 import_map = "./functions/deno.json"
+[functions.console-users]
+verify_jwt = false
+import_map = "./functions/deno.json"

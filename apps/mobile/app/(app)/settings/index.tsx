@@ -19,7 +19,7 @@ import { strapName } from '@/features/sensors/text';
 
 /** S43 Settings — units, accessibility, profile, notification, privacy, support and sign-out controls. */
 export default function Settings() {
-  const { userId, settings, refresh, signOut, staff } = useSession();
+  const { userId, settings, refresh, signOut } = useSession();
   const billing = useBillingConfig();
   const supportUnread = useSupportUnread();
   const [cues, setCues] = useState(cuePreferences());
@@ -75,7 +75,6 @@ export default function Settings() {
           <Row icon="flag" title="Reviews and appeals" onPress={() => router.push('/appeals')} />
           <Row icon="route" title="My route proposals" onPress={() => router.push('/proposals')} />
           {env.supportEmail ? <Row icon="mail" title="Contact support" subtitle={env.supportEmail} onPress={() => void Linking.openURL(`mailto:${env.supportEmail}`)} /> : null}
-          {staff.permissions.length ? <Row icon="shield" title="Operator tools" onPress={() => router.push('/ops')} /> : null}
         </ListGroup>
       </Section>
       <Button variant="danger" icon="logout" label="Sign out" onPress={() => confirm('Sign out?', 'Imported health data on this phone is cleared when you sign out. Runs waiting to upload stay on this phone for your account.', 'Sign out', () => void signOut(), false)} />

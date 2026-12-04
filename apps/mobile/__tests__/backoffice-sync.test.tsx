@@ -41,7 +41,7 @@ jest.mock('expo-router', () => ({
 const mockConfig: { raw: Record<string, unknown> } = { raw: {} };
 const mockRefetch = jest.fn();
 const mockRun: { active: unknown } = { active: null };
-const mockSession: { userId: string | null; profile: { status: string } | null; staff: { permissions: string[] }; settings: null } = { userId: 'me', profile: { status: 'active' }, staff: { permissions: [] }, settings: null };
+const mockSession: { userId: string | null; profile: { status: string } | null; settings: null } = { userId: 'me', profile: { status: 'active' }, settings: null };
 const mockRpcResults: Record<string, unknown> = {};
 function mockRpc(fn: string) {
   return fn in mockRpcResults ? mockRpcResults[fn] : null;
@@ -55,7 +55,6 @@ beforeEach(() => {
   mockConfig.raw = {};
   mockRun.active = null;
   mockSession.profile = { status: 'active' };
-  mockSession.staff = { permissions: [] };
   for (const k of Object.keys(mockRpcResults)) delete mockRpcResults[k];
   router().push.mockClear();
   void AsyncStorage.clear();
@@ -120,12 +119,11 @@ describe('maintenance and updates', () => {
     expect(screen.queryByText('Down for maintenance')).toBeNull();
   });
 
-  it('lets staff with any permission continue past it', async () => {
+  it('lets nobody past it in the app: the operations team works in the back office', async () => {
     mockConfig.raw = { maintenance_mode: { enabled: true, message: 'Back soon, sorry.', until: null } };
-    mockSession.staff = { permissions: ['moderation'] };
     await render(<SystemGate promptReady>{app}</SystemGate>);
-    await fireEvent.press(screen.getByText('Continue as staff'));
-    expect(screen.getByText('The app')).toBeTruthy();
+    expect(screen.queryByText('Continue as staff')).toBeNull();
+    expect(screen.queryByText('The app')).toBeNull();
   });
 
   it('blocks builds below the minimum version until they are updated', async () => {

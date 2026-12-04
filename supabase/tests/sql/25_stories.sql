@@ -23,7 +23,7 @@ update public.profiles set handle = 'eve_s', display_name = 'Eve' where id = 'f5
 update public.profiles set handle = 'lin_s', display_name = 'Lin' where id = 'f6000000-0000-4000-8000-000000000006';
 update public.profiles set handle = 'fay_s', display_name = 'Fay', visibility = 'public' where id = 'f8000000-0000-4000-8000-000000000008';
 update public.profiles set handle = 'gil_s', display_name = 'Gil' where id = 'f9000000-0000-4000-8000-000000000009';
-insert into public.staff_roles (user_id, role) values ('f7000000-0000-4000-8000-000000000007', 'moderator');
+select internal.make_console_user('f7000000-0000-4000-8000-000000000007', 'Moderator', array['moderator']);
 
 create function pg_temp.as_user(p uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p, 'role', 'authenticated')::text, true);

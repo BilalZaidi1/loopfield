@@ -16,13 +16,12 @@ insert into auth.users (id, email) values
 update public.profiles set handle = 'bo_sharer' where id = '9b100000-0000-4000-8000-000000000001';
 update public.profiles set handle = 'bo_other' where id = '9b200000-0000-4000-8000-000000000002';
 insert into internal.staff_role_defs (key, label, permissions) values ('settings_only', 'Settings only', '{config}');
-insert into public.staff_roles (user_id, role) values
-  ('9a100000-0000-4000-8000-000000000001', 'admin'),
-  ('9a200000-0000-4000-8000-000000000002', 'support'),
-  ('9a300000-0000-4000-8000-000000000003', 'moderator'),
-  ('9a400000-0000-4000-8000-000000000004', 'route_reviewer'),
-  ('9a500000-0000-4000-8000-000000000005', 'analyst'),
-  ('9a600000-0000-4000-8000-000000000006', 'settings_only');
+select internal.make_console_user('9a100000-0000-4000-8000-000000000001', 'Admin', array['admin']);
+select internal.make_console_user('9a200000-0000-4000-8000-000000000002', 'Support', array['support']);
+select internal.make_console_user('9a300000-0000-4000-8000-000000000003', 'Moderator', array['moderator']);
+select internal.make_console_user('9a400000-0000-4000-8000-000000000004', 'Routes', array['route_reviewer']);
+select internal.make_console_user('9a500000-0000-4000-8000-000000000005', 'Analyst', array['analyst']);
+select internal.make_console_user('9a600000-0000-4000-8000-000000000006', 'Settings', array['settings_only']);
 
 create function pg_temp.as_user(p uuid, aal text default 'aal2') returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p, 'role', 'authenticated', 'aal', aal)::text, true);

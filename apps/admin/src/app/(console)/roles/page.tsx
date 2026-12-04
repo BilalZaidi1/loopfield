@@ -41,13 +41,13 @@ export default async function RolesPage() {
               {r.key !== 'admin' && !r.permissions.length ? <span className="type-caption text-muted">No permissions yet.</span> : null}
             </div>
             <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
-              <Link href="/staff" className="type-label text-primary inline-flex items-center gap-1"><Icon name="users" size={15} /> {r.members} {r.members === 1 ? 'member' : 'members'}</Link>
+              <Link href="/users" className="type-label text-primary inline-flex items-center gap-1"><Icon name="users" size={15} /> {r.members} {r.members === 1 ? 'member' : 'members'}</Link>
               {rbac.can_edit && r.key !== 'admin' ? (
                 <div className="flex gap-2">
                   <RoleEditor role={r} permissions={rbac.permissions} save={saveRole} />
                   {!r.is_system ? (
                     <ActionButton label="Delete" size="sm" variant="ghost" icon="trash" title={`Delete the ${r.label} role?`}
-                      description={r.members ? 'Remove it from its members on Staff first.' : 'Nobody has this role. Deleting it cannot be undone.'}
+                      description={r.members ? 'Remove it from its members on Users first.' : 'Nobody has this role. Deleting it cannot be undone.'}
                       disabled={r.members > 0} action={deleteRole.bind(null, r.key)} />
                   ) : null}
                 </div>

@@ -13,7 +13,7 @@ export function friendlyError(error: unknown): string {
   const e = error as { code?: string; message?: string } | null;
   const message = e?.message ?? '';
   if (/multi-factor/i.test(message)) return 'Verify with your authenticator app, then try again.';
-  if (e?.code === '42501' || /requires .* role/i.test(message)) return 'Your staff role does not allow this action.';
+  if (e?.code === '42501' || /requires .* role/i.test(message)) return 'Your role does not allow this action.';
   if (e?.code === 'P0429' || /rate limit/i.test(message)) return 'Too many attempts. Wait a moment and try again.';
   if (/fetch failed|network|ECONN|timed out/i.test(message)) return 'Could not reach the server. Check the connection and try again.';
   // Validation messages from ops_* functions are written for people (errcode 22023 and plain exceptions).

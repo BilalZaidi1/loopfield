@@ -109,7 +109,8 @@ export interface ConfigHistoryRow {
   old_value: unknown;
   new_value: unknown;
   reason: string;
-  actor_handle: string | null;
+  /** A console user's name, or @handle for an older runner account. */
+  actor_name: string | null;
   created_at: string;
 }
 
@@ -227,15 +228,23 @@ export interface RouteChecks {
   target_hours: number;
 }
 
-export interface StaffRow {
+/** Someone who can sign in to the console (ops_console_users). Console users are never runner accounts. */
+export interface ConsoleUser {
   user_id: string;
-  handle: string;
-  display_name: string;
-  status: string;
+  name: string;
+  email: string | null;
+  status: 'active' | 'disabled';
+  status_changed_at: string | null;
+  created_at: string;
+  /** Who added them: a console user's name, or null for the first admin. */
+  created_by: string | null;
   roles: string[];
-  granted_at: string;
   mfa_enabled: boolean;
   last_sign_in_at: string | null;
+  password_email_at: string | null;
+  is_self: boolean;
+  /** The caller holds every permission this user has (or is an admin), so may change them. */
+  can_manage: boolean;
 }
 
 export interface UserSearchRow {
@@ -245,7 +254,6 @@ export interface UserSearchRow {
   status: string;
   city_label: string | null;
   created_at: string;
-  roles: string[];
   matched_by: 'id' | 'email' | 'handle' | 'name';
 }
 
@@ -253,7 +261,8 @@ export interface AuditRow {
   id: number;
   created_at: string;
   actor_id: string | null;
-  actor_handle: string | null;
+  /** A console user's name, or @handle for an older runner account; null for the system. */
+  actor_name: string | null;
   actor_kind: string;
   action: string;
   object_type: string;
@@ -361,7 +370,6 @@ export interface RunnerRow {
   distance_m: number;
   last_run_at: string | null;
   loops: number;
-  roles: string[];
 }
 export interface RunnerList {
   total: number;
@@ -387,7 +395,6 @@ export interface RunnerOverview {
   devices: { platform: string; last_seen_at: string | null; disabled: boolean }[];
   consents: { kind: string; granted: boolean; version: string; created_at: string }[];
   lifecycle: { exports: { status: string; created_at: string; completed_at: string | null }[]; deletion: { status: string; requested_at: string; completed_at: string | null } | null };
-  roles: { role: string; label: string; granted_at: string }[];
   staff_actions: { id: number | string; action: string; object_type: string; created_at: string; reason: string | null; actor: string | null }[];
   sharing?: LiveSharing;
   chat?: ChatStatus & ChatActivity;
@@ -414,7 +421,7 @@ export interface SupportItem {
   platform: string | null;
   app_version: string | null;
   runner: { id: string; handle: string; display_name: string; status: string };
-  assignee: { id: string; handle: string; display_name: string } | null;
+  assignee: { id: string; name: string } | null;
   last_message: { body: string; from: 'runner' | 'staff' | 'system'; internal: boolean; at: string } | null;
   messages: number;
 }
@@ -433,10 +440,11 @@ export interface SupportTicketDetail {
     sharing?: LiveSharing;
     chat?: ChatStatus;
   } | null;
-  assignee: { id: string; handle: string; display_name: string } | null;
+  assignee: { id: string; name: string } | null;
   messages:{ id: string; from: 'runner' | 'staff' | 'system'; body: string; internal: boolean; at: string; author: string | null }[];
   other_tickets: { id: string; subject: string; status: SupportStatus; created_at: string }[];
-  agents: { id: string; handle: string; display_name: string }[];
+  /** Console users who can answer support, by name. */
+  agents: { id: string; name: string }[];
   me: string;
 }
 

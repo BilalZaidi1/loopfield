@@ -144,7 +144,7 @@ export function SqlEditor({ catalog, saved, run, save, remove }: {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2 min-w-0">
               <input aria-label="Query name" className={cx(inputClass, 'min-h-10 w-56')} placeholder={current?.name ?? 'Untitled query'} value={name} onChange={(e) => setName(e.target.value)} />
-              <label className="inline-flex items-center gap-2 type-label text-muted"><input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} className="h-4 w-4 accent-[var(--lf-primary-fill)]" /> Share with staff</label>
+              <label className="inline-flex items-center gap-2 type-label text-muted"><input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} className="h-4 w-4 accent-[var(--lf-primary-fill)]" /> Share with other console users</label>
               <Button variant="ghost" size="sm" onClick={doSave} disabled={pending}><Icon name="save" size={16} /> Save</Button>
             </div>
             <div className="flex items-center gap-2">
@@ -239,7 +239,7 @@ export function SqlEditor({ catalog, saved, run, save, remove }: {
               <li key={q.id} className="flex items-center gap-2 rounded-md px-2 min-h-11 hover:bg-surface-alt">
                 <button type="button" className="flex-1 min-w-0 text-left" onClick={() => { setText(q.sql); setCurrent(q.example ? null : q); setName(q.example ? '' : q.name); setShared(q.shared); }}>
                   <span className="block type-body-strong truncate">{q.name}</span>
-                  <span className="block type-caption text-muted truncate">{q.example ? 'Example' : q.mine ? (q.shared ? 'Yours · shared' : 'Yours') : `Shared by @${q.owner ?? 'staff'}`}</span>
+                  <span className="block type-caption text-muted truncate">{q.example ? 'Example' : q.mine ? (q.shared ? 'Yours · shared' : 'Yours') : `Shared by ${q.owner ?? 'another console user'}`}</span>
                 </button>
                 {q.mine ? (
                   <button type="button" aria-label={`Delete ${q.name}`} className="h-9 w-9 inline-flex items-center justify-center rounded-full text-muted hover:text-danger hover:bg-surface"

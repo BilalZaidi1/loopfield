@@ -35,7 +35,7 @@ export default async function SupportTicketPage({ params }: { params: Promise<{ 
               ) : (
                 <li key={m.id} className={cx('flex flex-col gap-1 max-w-[85%]', m.from === 'staff' ? 'self-end items-end' : 'self-start items-start')}>
                   <span className="type-caption text-muted">
-                    {m.from === 'runner' ? `@${t.runner?.handle ?? 'runner'}` : m.internal ? `Internal note · @${m.author ?? 'staff'}` : `@${m.author ?? 'staff'} (shown as Loopfield support)`} · <span title={dateTime(m.at, zone)}>{relativeTime(m.at)}</span>
+                    {m.from === 'runner' ? `@${t.runner?.handle ?? 'runner'}` : m.internal ? `Internal note · ${m.author ?? 'Console user'}` : `${m.author ?? 'Console user'} (shown as Loopfield support)`} · <span title={dateTime(m.at, zone)}>{relativeTime(m.at)}</span>
                   </span>
                   <div className={cx('rounded-lg px-4 py-3 type-body whitespace-pre-wrap break-words',
                     m.from === 'runner' ? 'bg-surface-alt rounded-bl-[6px]' : m.internal ? 'bg-warning-soft border border-dashed border-warning rounded-br-[6px]' : 'bg-primary-fill text-white rounded-br-[6px]')}>

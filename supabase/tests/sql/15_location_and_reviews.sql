@@ -17,7 +17,7 @@ update public.profiles set handle = 'karachi_k', visibility = 'public', discover
 update public.profiles set handle = 'lahore_l', visibility = 'public', discoverable = true, country_code = 'PK', city_label = 'Lahore' where id = 'c3000000-0000-4000-8000-000000000003';
 update public.profiles set handle = 'london_g', visibility = 'public', discoverable = true, country_code = 'GB', city_label = 'London' where id = 'c4000000-0000-4000-8000-000000000004';
 update public.profiles set handle = 'private_p', country_code = 'PK', city_label = 'Karachi' where id = 'c7000000-0000-4000-8000-000000000007';
-insert into public.staff_roles (user_id, role) values ('c6000000-0000-4000-8000-000000000006', 'moderator');
+select internal.make_console_user('c6000000-0000-4000-8000-000000000006', 'Moderator', array['moderator']);
 
 create function pg_temp.as_user(p uuid, aal text default 'aal2') returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p, 'role', 'authenticated', 'aal', aal)::text, true);

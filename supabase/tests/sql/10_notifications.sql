@@ -15,7 +15,7 @@ insert into auth.users (id, email) values
   ('a1080000-0000-4000-8000-000000000008', 'friend@example.test'),
   ('a1090000-0000-4000-8000-000000000009', 'follower@example.test'),
   ('a1100000-0000-4000-8000-000000000010', 'operator@example.test');
-insert into public.staff_roles (user_id, role) values ('a1100000-0000-4000-8000-000000000010', 'territory_operator');
+select internal.make_console_user('a1100000-0000-4000-8000-000000000010', 'Operator', array['territory_operator']);
 update public.user_settings set territory_competition_enabled = true;
 create function pg_temp.as_user(p uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p, 'role', 'authenticated')::text, true);

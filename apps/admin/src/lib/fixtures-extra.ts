@@ -24,7 +24,7 @@ const PERMS: [string, string, string, string][] = [
   ['monetization', 'Platform', 'Monetization', 'Paywall and premium features.'],
   ['jobs', 'Platform', 'Jobs', 'Retry failed background jobs.'],
   ['audit', 'Platform', 'Audit log', 'Read the audit log.'],
-  ['staff', 'Platform', 'Staff', 'Grant and revoke roles, never beyond your own permissions.']
+  ['staff', 'Platform', 'Users', 'Add console users, change their roles (never beyond your own permissions), send password emails and disable accounts.']
 ];
 const ALL = PERMS.map((p) => p[0]);
 const RUNNING_TOOLS = ['planned_routes_created', 'route_snap_requests', 'live_links_started', 'live_links_opened', 'running_now_peak', 'friends_live_runs',
@@ -97,7 +97,7 @@ export function extraFixture(fn: string): unknown {
       return {
         catalog,
         versions: [
-          { version: 'territory-2026.11.0-proposed+ops.1', family: 'territory', overrides: { minLoopLengthMeters: 800 }, values: values('territory', { minLoopLengthMeters: 800 }), note: 'Shorter loops for the Clifton pilot', is_builtin: false, created_at: ago(60 * 26), created_by: 'bilal', seasons: 1 },
+          { version: 'territory-2026.11.0-proposed+ops.1', family: 'territory', overrides: { minLoopLengthMeters: 800 }, values: values('territory', { minLoopLengthMeters: 800 }), note: 'Shorter loops for the Clifton pilot', is_builtin: false, created_at: ago(60 * 26), created_by: 'Bilal Zaidi', seasons: 1 },
           { version: 'territory-2026.11.0-proposed', family: 'territory', overrides: {}, values: values('territory'), note: 'Built-in defaults', is_builtin: true, created_at: ago(60 * 24 * 9), created_by: null, seasons: 2 },
           { version: 'speed-2026.11.0-proposed', family: 'speed', overrides: {}, values: values('speed'), note: 'Built-in defaults', is_builtin: true, created_at: ago(60 * 24 * 9), created_by: null, seasons: 2 }
         ],
@@ -122,7 +122,7 @@ export function extraFixture(fn: string): unknown {
         counts: { active: 6, suspended: 1, all: 7 },
         items: runners.map(([id, handle, display_name, status, runs, distance_m, last, city], i) => ({
           id, handle, display_name, status, created_at: ago(60 * 24 * (40 - i * 5)), onboarding_completed_at: runs ? ago(60 * 24 * (40 - i * 5)) : null, avatar_kind: 'style',
-          city_label: city, runs, distance_m, last_run_at: last == null ? null : ago(last), loops: Math.round(runs / 3), roles: handle === 'ayesha.k' ? ['moderator', 'support'] : []
+          city_label: city, runs, distance_m, last_run_at: last == null ? null : ago(last), loops: Math.round(runs / 3)
         }))
       };
     case 'ops_user_overview':
@@ -138,8 +138,7 @@ export function extraFixture(fn: string): unknown {
         devices: [{ platform: 'ios', last_seen_at: ago(60 * 3), disabled: false }],
         consents: [{ kind: 'territory_competition', granted: true, version: '2026-11', created_at: ago(60 * 24 * 35) }, { kind: 'marketing', granted: false, version: '2026-11', created_at: ago(60 * 24 * 35) }],
         lifecycle: { exports: [], deletion: null },
-        roles: [],
-        staff_actions: [{ id: 301, action: 'user_signed_out', object_type: 'profile', created_at: ago(60 * 24), reason: 'Reported a lost phone', actor: 'ayesha.k' }],
+        staff_actions: [{ id: 301, action: 'user_signed_out', object_type: 'profile', created_at: ago(60 * 24), reason: 'Reported a lost phone', actor: 'Ayesha Khan' }],
         sharing: { live_links: 1, friends_sharing: true, live_links_enabled: true, friends_live_enabled: true },
         chat: { enabled: true, media_enabled: true, voice_enabled: true, messages_from: 'mutual', read_receipts: true, typing: false,
           dms: 6, groups: 2, messages_24h: 14, messages_7d: 96, media_30d: 11, messages_reported: 1, messages_removed: 0, blocked_by: 0 },
@@ -152,13 +151,13 @@ export function extraFixture(fn: string): unknown {
         items: [
           ['t1', 'App closes when I open the map', 'bug', 'open', 'high', true, 'saba_runs', 'Saba Qureshi', null, 'It closes as soon as the map loads, since the last update.', 'runner', 60 * 7, 'ios', '1.4.0'],
           ['t2', 'Loop not counted near the flyover', 'competition', 'open', 'normal', true, 'trailhawk', 'Hamza Ali', null, 'The tunnel under the flyover has no GPS, is that why?', 'runner', 42, 'ios', '1.4.0'],
-          ['t3', 'Please add a dark map style', 'feedback', 'open', 'low', false, 'mahnoor', 'Mahnoor Iqbal', 'bilal', 'Thanks! Adding it to the list. Which screens matter most?', 'staff', 95, 'android', '1.3.2'],
-          ['t4', 'Change my handle', 'account', 'pending', 'normal', false, 'run_with_raza', 'Raza Shah', 'ayesha.k', 'You can change it once a month from Edit profile.', 'staff', 60 * 26, 'android', '1.4.0'],
-          ['t5', 'Someone keeps following me', 'safety', 'open', 'urgent', true, 'fatima.runs', 'Fatima Noor', 'bilal', 'They comment on every run and know where I start.', 'runner', 18, 'ios', '1.4.0']
+          ['t3', 'Please add a dark map style', 'feedback', 'open', 'low', false, 'mahnoor', 'Mahnoor Iqbal', 'Bilal Zaidi', 'Thanks! Adding it to the list. Which screens matter most?', 'staff', 95, 'android', '1.3.2'],
+          ['t4', 'Change my handle', 'account', 'pending', 'normal', false, 'run_with_raza', 'Raza Shah', 'Ayesha Khan', 'You can change it once a month from Edit profile.', 'staff', 60 * 26, 'android', '1.4.0'],
+          ['t5', 'Someone keeps following me', 'safety', 'open', 'urgent', true, 'fatima.runs', 'Fatima Noor', 'Bilal Zaidi', 'They comment on every run and know where I start.', 'runner', 18, 'ios', '1.4.0']
         ].map(([id, subject, category, status, priority, unread, handle, name, assignee, body, from, min, platform, app]) => ({
           id, subject, category, status, priority, staff_unread: unread, created_at: ago(Number(min) + 30), last_message_at: ago(Number(min)), last_runner_message_at: ago(Number(min)),
           first_response_at: from === 'staff' ? ago(Number(min)) : null, platform, app_version: app, runner: { id: `r-${handle}`, handle, display_name: name, status: 'active' },
-          assignee: assignee ? { id: `s-${assignee}`, handle: assignee, display_name: assignee } : null, last_message: { body, from, internal: false, at: ago(Number(min)) }, messages: from === 'staff' ? 2 : 1
+          assignee: assignee ? { id: `s-${String(assignee).split(' ')[0]!.toLowerCase()}`, name: assignee } : null, last_message: { body, from, internal: false, at: ago(Number(min)) }, messages: from === 'staff' ? 2 : 1
         }))
       };
     case 'ops_support_ticket':
@@ -170,12 +169,12 @@ export function extraFixture(fn: string): unknown {
         assignee: null,
         messages: [
           { id: 'm1', from: 'runner', body: 'I ran the Sea View loop this morning but it says "not counted". The tunnel under the flyover has no GPS, is that why?', internal: false, at: ago(60 * 5), author: null },
-          { id: 'm2', from: 'staff', body: 'Thanks Hamza. A gap longer than 10 seconds breaks a loop, and the tunnel is about 40 seconds. Could you send the time of the run so we can check?', internal: false, at: ago(60 * 4), author: 'ayesha.k' },
-          { id: 'm3', from: 'staff', body: 'Several reports about this tunnel. Worth an exclusion or a longer gap allowance next season.', internal: true, at: ago(60 * 4 - 2), author: 'ayesha.k' },
+          { id: 'm2', from: 'staff', body: 'Thanks Hamza. A gap longer than 10 seconds breaks a loop, and the tunnel is about 40 seconds. Could you send the time of the run so we can check?', internal: false, at: ago(60 * 4), author: 'Ayesha Khan' },
+          { id: 'm3', from: 'staff', body: 'Several reports about this tunnel. Worth an exclusion or a longer gap allowance next season.', internal: true, at: ago(60 * 4 - 2), author: 'Ayesha Khan' },
           { id: 'm4', from: 'runner', body: 'Around 6:10 am. Same thing happened last week.', internal: false, at: ago(42), author: null }
         ],
         other_tickets: [{ id: 't9', subject: 'Movement points missing', status: 'solved', created_at: ago(60 * 24 * 12) }],
-        agents: [{ id: 's-bilal', handle: 'bilal', display_name: 'Bilal Zaidi' }, { id: 's-ayesha', handle: 'ayesha.k', display_name: 'Ayesha Khan' }],
+        agents: [{ id: 's-bilal', name: 'Bilal Zaidi' }, { id: 's-ayesha', name: 'Ayesha Khan' }],
         me: 's-bilal'
       };
     case 'ops_metrics': {
@@ -264,8 +263,8 @@ export function extraFixture(fn: string): unknown {
     case 'ops_sql_saved':
       return {
         queries: [
-          { id: 'q1', name: 'Runs per city this week', sql: "select r.city_label, count(*) as runs\n  from runs x join runners r on r.id = x.user_id\n where x.started_at > now() - interval '7 days'\n group by 1 order by 2 desc", shared: true, mine: true, owner: 'bilal', updated_at: ago(60 * 24) },
-          { id: 'q2', name: 'Why loops are not counted', sql: 'select unnest(reasons) as reason, count(*)\n  from loop_claims where status in (\'unranked\', \'invalid\')\n group by 1 order by 2 desc', shared: false, mine: true, owner: 'bilal', updated_at: ago(60 * 3) }
+          { id: 'q1', name: 'Runs per city this week', sql: "select r.city_label, count(*) as runs\n  from runs x join runners r on r.id = x.user_id\n where x.started_at > now() - interval '7 days'\n group by 1 order by 2 desc", shared: true, mine: true, owner: 'Bilal Zaidi', updated_at: ago(60 * 24) },
+          { id: 'q2', name: 'Why loops are not counted', sql: 'select unnest(reasons) as reason, count(*)\n  from loop_claims where status in (\'unranked\', \'invalid\')\n group by 1 order by 2 desc', shared: false, mine: true, owner: 'Bilal Zaidi', updated_at: ago(60 * 3) }
         ],
         history: [{ sql: 'select count(*) from runners', rows: 1, ms: 12, error: null, at: ago(14) }, { sql: 'select * from profiles', rows: 0, ms: 3, error: 'relation "profiles" does not exist', at: ago(16) }]
       };

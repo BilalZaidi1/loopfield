@@ -16,7 +16,7 @@ update public.profiles set handle = 'ada_g', display_name = 'Ada', country_code 
 update public.profiles set handle = 'mia_g', display_name = 'Mia', country_code = 'PK', city_label = 'Karachi', discoverable = true where id = 'd3000000-0000-4000-8000-000000000003';
 update public.profiles set handle = 'max_g', display_name = 'Max' where id = 'd4000000-0000-4000-8000-000000000004';
 update public.profiles set handle = 'oli_g', display_name = 'Oli', country_code = 'PK', city_label = 'Karachi' where id = 'd5000000-0000-4000-8000-000000000005';
-insert into public.staff_roles (user_id, role) values ('d6000000-0000-4000-8000-000000000006', 'moderator');
+select internal.make_console_user('d6000000-0000-4000-8000-000000000006', 'Moderator', array['moderator']);
 
 create function pg_temp.as_user(p uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p, 'role', 'authenticated')::text, true);

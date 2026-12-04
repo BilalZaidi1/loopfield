@@ -66,7 +66,7 @@ function SettingRow({ row, tz, rateLimits }: { row: ConfigRow; tz: string; rateL
           <code className="font-mono text-[12px]">{row.key}</code>
           {row.last_changed_at ? (
             <span title={dateTime(row.last_changed_at, tz)}>
-              · changed {relativeTime(row.last_changed_at)} by @{row.last_changed_by ?? 'unknown'}: “{row.last_reason}”
+              · changed {relativeTime(row.last_changed_at)} by {row.last_changed_by ?? 'someone'}: “{row.last_reason}”
             </span>
           ) : (
             <span>· updated {relativeTime(row.updated_at)}</span>

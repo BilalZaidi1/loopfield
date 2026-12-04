@@ -15,11 +15,10 @@ insert into auth.users (id, email) values
 update public.profiles set handle = 'bo_chat_ali', display_name = 'Ali' where id = '9d100000-0000-4000-8000-000000000001';
 update public.profiles set handle = 'bo_chat_bea', display_name = 'Bea' where id = '9d200000-0000-4000-8000-000000000002';
 update public.profiles set handle = 'bo_chat_cara', display_name = 'Cara' where id = '9d300000-0000-4000-8000-000000000003';
-insert into public.staff_roles (user_id, role) values
-  ('9c100000-0000-4000-8000-000000000001', 'support'),
-  ('9c200000-0000-4000-8000-000000000002', 'moderator'),
-  ('9c300000-0000-4000-8000-000000000003', 'route_reviewer'),
-  ('9c400000-0000-4000-8000-000000000004', 'analyst');
+select internal.make_console_user('9c100000-0000-4000-8000-000000000001', 'Support', array['support']);
+select internal.make_console_user('9c200000-0000-4000-8000-000000000002', 'Moderator', array['moderator']);
+select internal.make_console_user('9c300000-0000-4000-8000-000000000003', 'Routes', array['route_reviewer']);
+select internal.make_console_user('9c400000-0000-4000-8000-000000000004', 'Analyst', array['analyst']);
 
 create function pg_temp.as_user(p uuid, aal text default 'aal2') returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p, 'role', 'authenticated', 'aal', aal)::text, true);

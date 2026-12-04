@@ -41,7 +41,6 @@ export default async function RunnerPage({ params }: { params: Promise<{ id: str
             <div className="min-w-0 flex flex-col gap-1">
               <div className="flex flex-wrap items-center gap-2">
                 {p.status === 'active' ? <Badge label="Active" tone="success" /> : <Badge label={humanize(p.status)} tone="danger" />}
-                {r.roles.map((x) => <Badge key={x.role} label={x.label} tone={x.role === 'admin' ? 'title' : 'violet'} />)}
               </div>
               <p className="type-caption text-muted">{p.visibility === 'public' ? 'Public profile' : `${humanize(p.visibility)} profile`}{p.discoverable ? ' · discoverable' : ''}</p>
             </div>
@@ -149,19 +148,19 @@ export default async function RunnerPage({ params }: { params: Promise<{ id: str
         </ListGroup>
       </section>
 
-      <Card title="Staff actions on this account">
+      <Card title="Console actions on this account">
         {r.staff_actions.length ? (
           <Table head={['When', 'Action', 'By', 'Reason']}>
             {r.staff_actions.map((a) => (
               <tr key={String(a.id)}>
                 <td className="whitespace-nowrap" title={dateTime(a.created_at, zone)}>{relativeTime(a.created_at)}</td>
                 <td>{humanize(a.action)}</td>
-                <td>@{a.actor ?? 'unknown'}</td>
+                <td>{a.actor ?? 'Unknown'}</td>
                 <td className="text-muted">{a.reason ?? '—'}</td>
               </tr>
             ))}
           </Table>
-        ) : <p className="type-body text-muted">No staff actions yet.</p>}
+        ) : <p className="type-body text-muted">No console actions yet.</p>}
       </Card>
     </>
   );

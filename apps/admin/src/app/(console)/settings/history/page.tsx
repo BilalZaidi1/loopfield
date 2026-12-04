@@ -17,7 +17,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
     <>
       <PageHeader
         title={key ? `History · ${key}` : 'Setting history'}
-        description="Every change made from the console or the app's operator screen, newest first."
+        description="Every change made to these settings, newest first, with who made it and why."
         actions={<ButtonLink href="/settings" variant="ghost">Back to App control</ButtonLink>}
       />
       <Card>
@@ -30,7 +30,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
                 <td className="min-w-[200px]">
                   <span className="text-muted line-through decoration-1">{formatValue(r.old_value)}</span> → <b>{formatValue(r.new_value)}</b>
                 </td>
-                <td className="whitespace-nowrap">@{r.actor_handle ?? 'unknown'}</td>
+                <td className="whitespace-nowrap">{r.actor_name ?? 'Unknown'}</td>
                 <td className="text-muted">{r.reason}</td>
               </tr>
             ))}

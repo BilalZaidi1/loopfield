@@ -30,6 +30,8 @@ export interface ServerEnv {
   APP_LINK_BASE: string;
   /** The web version of the app; email buttons open it (custom-scheme links do not work in most mail apps). */
   APP_WEB_URL: string;
+  /** The back office address; console password emails link to its /welcome page (code only without it). */
+  CONSOLE_URL: string | undefined;
   RELEASE: string;
   /** Mapbox token used only by the route-snap function for walking directions (never the app's map token). */
   MAPBOX_DIRECTIONS_TOKEN?: string;
@@ -87,6 +89,7 @@ export function readEnv(get: (key: string) => string | undefined): ServerEnv {
     APP_SCHEME: optional('APP_SCHEME') ?? 'loopfield',
     APP_LINK_BASE: optional('APP_LINK_BASE') ?? 'loopfield://',
     APP_WEB_URL: (optional('APP_WEB_URL') ?? 'https://loopfield.expo.app').replace(/\/+$/, ''),
+    CONSOLE_URL: optional('CONSOLE_URL')?.replace(/\/+$/, ''),
     RELEASE: optional('RELEASE') ?? 'dev',
     MAPBOX_DIRECTIONS_TOKEN: optional('MAPBOX_DIRECTIONS_TOKEN')
   };

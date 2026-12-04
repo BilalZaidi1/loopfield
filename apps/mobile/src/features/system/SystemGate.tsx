@@ -7,7 +7,6 @@ import { installedVersion, storeUrl, storeWebUrl, versionBelow } from '@/lib/ver
 import { fmtDate } from '@/lib/format';
 import { useNow } from '@/lib/useNow';
 import { activeSession } from '@/recording/db';
-import { useSession } from '@/state/session';
 import { LoopMark } from '@/components/Brand';
 import { Button, Sheet, Txt } from '@/components/ui';
 import { Icon } from '@/components/icons';
@@ -54,24 +53,13 @@ async function openStore(): Promise<void> {
  */
 export function SystemGate({ children, promptReady }: { children: ReactNode; promptReady: boolean }) {
   const { settings, refetch } = useAppConfigSync();
-  const { staff } = useSession();
-  const isStaff = staff.permissions.length > 0;
   const installed = installedVersion();
   const maintenance = settings.maintenance.enabled;
   const mustUpdate = Boolean(settings.minSupportedVersion && versionBelow(installed, settings.minSupportedVersion));
   const recording = useRunInProgress(maintenance || mustUpdate);
 
-  // Staff may continue past one maintenance window; the choice ends with it.
-  const [staffPast, setStaffPast] = useState(false);
-  const [seenMaintenance, setSeenMaintenance] = useState(maintenance);
-  if (seenMaintenance !== maintenance) {
-    setSeenMaintenance(maintenance);
-    if (!maintenance) setStaffPast(false);
-  }
-
-  if (maintenance && !recording && !(staffPast && isStaff)) {
-    return <MaintenanceScreen maintenance={settings.maintenance} onCheck={refetch} onContinue={isStaff ? () => setStaffPast(true) : undefined} />;
-  }
+  // Nobody gets past maintenance in the app: the operations team works in the back office, with accounts of their own.
+  if (maintenance && !recording) return <MaintenanceScreen maintenance={settings.maintenance} onCheck={refetch} />;
   if (mustUpdate && !recording) return <UpdateRequiredScreen installed={installed} required={settings.minSupportedVersion!} onCheck={refetch} />;
   const platform = Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : null;
   const latest = platform ? settings.latestVersion[platform] : null;
@@ -103,7 +91,7 @@ function GateFrame({ icon, title, children }: { icon: 'settings' | 'download'; t
 }
 
 /** The full-screen maintenance notice, with the back office's message and when the app is expected back. */
-export function MaintenanceScreen({ maintenance, onCheck, onContinue }: { maintenance: Maintenance; onCheck: () => void; onContinue?: () => void }) {
+export function MaintenanceScreen({ maintenance, onCheck }: { maintenance: Maintenance; onCheck: () => void }) {
   const p = usePalette();
   const now = useNow();
   const back = maintenance.until && Date.parse(maintenance.until) > now ? maintenance.until : null;
@@ -121,7 +109,6 @@ export function MaintenanceScreen({ maintenance, onCheck, onContinue }: { mainte
       <Txt color="textMuted">Runs you recorded are safe on this phone and upload once Loopfield is back.</Txt>
       <View style={{ gap: spacing.sm, marginTop: spacing.md }}>
         <Button label="Check again" icon="refresh" onPress={onCheck} />
-        {onContinue ? <Button variant="ghost" label="Continue as staff" onPress={onContinue} hint="Staff can keep working during maintenance." /> : null}
       </View>
     </GateFrame>
   );

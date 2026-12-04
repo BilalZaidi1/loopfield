@@ -22,9 +22,13 @@ create table if not exists auth.users (
   email text unique,
   email_confirmed_at timestamptz,
   raw_user_meta_data jsonb not null default '{}',
+  raw_app_meta_data jsonb not null default '{}',
+  last_sign_in_at timestamptz,
   created_at timestamptz not null default now(),
   is_anonymous boolean not null default false
 );
+-- Two-step sign-in factors (the console lists who has set one up).
+create table if not exists auth.mfa_factors (id uuid primary key default gen_random_uuid(), user_id uuid not null, status text not null);
 
 create or replace function auth.uid() returns uuid language sql stable as $$
   select nullif(coalesce(current_setting('request.jwt.claim.sub', true), (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')), '')::uuid;
