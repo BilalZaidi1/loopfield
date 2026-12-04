@@ -29,7 +29,7 @@ const configRow = (key: string, value: unknown, label: string, category: string,
 export function fixture(fn: string): unknown {
   switch (fn) {
     case 'ops_whoami':
-      return { user_id: me, handle: 'bilal', display_name: 'Bilal Zaidi', status: 'active', roles: ['admin'], role_labels: ['Admin'], require_mfa: false,
+      return { user_id: me, kind: 'console', name: 'Bilal Zaidi', display_name: 'Bilal Zaidi', handle: null, email: 'bilal@example.test', status: 'active', roles: ['admin'], role_labels: ['Admin'], require_mfa: false,
         permissions: ['moderation', 'integrity', 'routes', 'territory', 'rules.edit', 'rules.apply', 'users.view', 'users.manage', 'support', 'analytics', 'sql', 'config', 'monetization', 'jobs', 'audit', 'staff'] };
     case 'ops_overview':
       return {
@@ -59,7 +59,7 @@ export function fixture(fn: string): unknown {
       return [
         configRow('territory_capture_enabled', true, 'Land capture', 'switch', 'boolean', { help: 'Off stops new land claims. Private recording keeps working.' }),
         configRow('speed_titles_enabled', true, 'Speed titles', 'switch', 'boolean', { help: 'Off stops new speed titles from being awarded.' }),
-        configRow('reclaim_enabled', false, 'Reclaim', 'switch', 'boolean', { help: 'Off stops spending movement points to reclaim land.', last_changed_by: 'bilal', last_reason: 'Pausing reclaim while we fix cell refunds', last_changed_at: ago(42) }),
+        configRow('reclaim_enabled', false, 'Reclaim', 'switch', 'boolean', { help: 'Off stops spending movement points to reclaim land.', last_changed_by: 'Bilal Zaidi', last_reason: 'Pausing reclaim while we fix cell refunds', last_changed_at: ago(42) }),
         configRow('disabled_health_cards', ['training'], 'Suspended health cards', 'switch', 'string_array', {
           allowed: ['heart_rate', 'steps', 'calories', 'sleep', 'resting_hr', 'hrv', 'vo2_max', 'training', 'imported_routes'],
           help: 'Health cards hidden in the app because of a known data-quality fault. Training and maps of imported runs can be hidden here too.' }),
@@ -92,7 +92,7 @@ export function fixture(fn: string): unknown {
         configRow('analytics_time_zone', 'Asia/Karachi', 'Reporting time zone', 'system', 'string', { help: 'Analytics days start at midnight in this time zone, for example Asia/Karachi or UTC.' })
       ];
     case 'ops_config_history':
-      return [{ id: 3, key: 'reclaim_enabled', old_value: true, new_value: false, reason: 'Pausing reclaim while we fix cell refunds', actor_handle: 'bilal', created_at: ago(42) }];
+      return [{ id: 3, key: 'reclaim_enabled', old_value: true, new_value: false, reason: 'Pausing reclaim while we fix cell refunds', actor_name: 'Bilal Zaidi', created_at: ago(42) }];
     case 'ops_moderation_queue':
       return [
         { id: '9f1c2d3e-0000-4000-8000-000000000001', object_type: 'post', object_id: '5a1b2c3d-0000-4000-8000-000000000001', priority: 'urgent', status: 'open', report_count: 3, created_at: ago(95), categories: ['harassment'] },
@@ -136,19 +136,25 @@ export function fixture(fn: string): unknown {
       ];
     case 'ops_end_live_links':
       return { links_ended: 2, friend_sharing_off: true };
-    case 'ops_staff_list':
+    case 'ops_console_users':
       return [
-        { user_id: me, handle: 'bilal', display_name: 'Bilal Zaidi', status: 'active', roles: ['admin'], granted_at: ago(60 * 24 * 3), mfa_enabled: true, last_sign_in_at: ago(5) },
-        { user_id: 'b1', handle: 'ayesha', display_name: 'Ayesha Khan', status: 'active', roles: ['moderator', 'support'], granted_at: ago(60 * 24), mfa_enabled: false, last_sign_in_at: ago(60 * 30) }
+        { user_id: me, name: 'Bilal Zaidi', email: 'bilal@example.test', status: 'active', status_changed_at: null, created_at: ago(60 * 24 * 20), created_by: null,
+          roles: ['admin'], mfa_enabled: true, last_sign_in_at: ago(5), password_email_at: null, is_self: true, can_manage: true },
+        { user_id: '1b9c6f1e-3d2a-4e5b-9c7d-1a2b3c4d5e70', name: 'Ayesha Khan', email: 'ayesha@example.test', status: 'active', status_changed_at: null, created_at: ago(60 * 24 * 6),
+          created_by: 'Bilal Zaidi', roles: ['moderator', 'support'], mfa_enabled: true, last_sign_in_at: ago(60 * 30), password_email_at: null, is_self: false, can_manage: true },
+        { user_id: '2b9c6f1e-3d2a-4e5b-9c7d-1a2b3c4d5e71', name: 'Omar Siddiqui', email: 'omar@example.test', status: 'active', status_changed_at: null, created_at: ago(60 * 3),
+          created_by: 'Bilal Zaidi', roles: ['analyst'], mfa_enabled: false, last_sign_in_at: null, password_email_at: ago(60 * 3), is_self: false, can_manage: true },
+        { user_id: '3b9c6f1e-3d2a-4e5b-9c7d-1a2b3c4d5e72', name: 'Sana Malik', email: 'sana@example.test', status: 'disabled', status_changed_at: ago(60 * 24 * 2), created_at: ago(60 * 24 * 30),
+          created_by: 'Bilal Zaidi', roles: ['support'], mfa_enabled: true, last_sign_in_at: ago(60 * 24 * 4), password_email_at: null, is_self: false, can_manage: true }
       ];
     case 'ops_users_search':
-      return [{ user_id: 'c1', handle: 'saba_runs', display_name: 'Saba', status: 'active', city_label: 'Karachi', created_at: ago(60 * 24 * 40), roles: [], matched_by: 'handle' }];
+      return [{ user_id: 'c1', handle: 'saba_runs', display_name: 'Saba', status: 'active', city_label: 'Karachi', created_at: ago(60 * 24 * 40), matched_by: 'handle' }];
     case 'ops_audit_log':
       return [
-        { id: 121, created_at: ago(12), actor_id: me, actor_handle: 'bilal', actor_kind: 'staff', action: 'end_live_links', object_type: 'profile', object_id: 'c7', details: { reason: 'Runner reports a stranger has her standing link', links_ended: 1, friend_sharing_off: true } },
-        { id: 120, created_at: ago(42), actor_id: me, actor_handle: 'bilal', actor_kind: 'staff', action: 'config_changed', object_type: 'app_config', object_id: 'reclaim_enabled', details: { old: true, new: false, reason: 'Pausing reclaim while we fix cell refunds' } },
-        { id: 119, created_at: ago(180), actor_id: me, actor_handle: 'bilal', actor_kind: 'staff', action: 'role_granted', object_type: 'profile', object_id: 'b1', details: { role: 'moderator' } },
-        { id: 118, created_at: ago(300), actor_id: null, actor_handle: null, actor_kind: 'system', action: 'season_started', object_type: 'season', object_id: 's3', details: {} }
+        { id: 121, created_at: ago(12), actor_id: me, actor_name: 'Bilal Zaidi', actor_kind: 'staff', action: 'end_live_links', object_type: 'profile', object_id: 'c7', details: { reason: 'Runner reports a stranger has her standing link', links_ended: 1, friend_sharing_off: true } },
+        { id: 120, created_at: ago(42), actor_id: me, actor_name: 'Bilal Zaidi', actor_kind: 'staff', action: 'config_changed', object_type: 'app_config', object_id: 'reclaim_enabled', details: { old: true, new: false, reason: 'Pausing reclaim while we fix cell refunds' } },
+        { id: 119, created_at: ago(180), actor_id: me, actor_name: 'Bilal Zaidi', actor_kind: 'staff', action: 'role_granted', object_type: 'console_user', object_id: 'b1', details: { role: 'moderator' } },
+        { id: 118, created_at: ago(300), actor_id: null, actor_name: null, actor_kind: 'system', action: 'season_started', object_type: 'season', object_id: 's3', details: {} }
       ];
     case 'ops_dead_jobs':
       return [{ id: 5531, queue: 'notifications', kind: 'push_pending', attempts: 8, last_error: 'expo push http 503', updated_at: ago(25) }];

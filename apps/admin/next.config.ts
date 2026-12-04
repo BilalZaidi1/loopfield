@@ -25,6 +25,10 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   transpilePackages: ['@loopfield/core'],
+  // Staff is now Users (console users have accounts of their own).
+  async redirects() {
+    return [{ source: '/staff', destination: '/users', permanent: false }];
+  },
   async headers() {
     return [
       {

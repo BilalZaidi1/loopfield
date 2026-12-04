@@ -42,7 +42,7 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
       label: 'Platform',
       items: [
         ...item(can('jobs'), '/jobs', 'Jobs', 'layers', deadJobs),
-        ...item(can('staff'), '/staff', 'Staff', 'user'),
+        ...item(can('staff'), '/users', 'Users', 'user'),
         ...item(true, '/roles', 'Roles & permissions', 'key'),
         ...item(can('audit'), '/audit', 'Audit log', 'list')
       ]
@@ -68,9 +68,9 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
           <div className="ml-auto flex items-center gap-2">
             <ThemeToggle initial={theme === 'light' || theme === 'dark' ? theme : 'system'} />
             <div className="hidden sm:flex items-center gap-2.5 rounded-full bg-surface py-1 pl-1 pr-4">
-              <Avatar name={ctx.displayName} size={34} />
+              <Avatar name={ctx.name} size={34} />
               <div className="leading-tight">
-                <div className="type-label">@{ctx.handle}</div>
+                <div className="type-label">{ctx.name}</div>
                 <div className="type-micro text-muted">{roleText}</div>
               </div>
             </div>

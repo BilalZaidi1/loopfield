@@ -25,7 +25,7 @@ export const PERMISSION_LABEL: Record<Permission, string> = {
   monetization: 'Monetization',
   jobs: 'Jobs',
   audit: 'Audit log',
-  staff: 'Staff'
+  staff: 'Users'
 };
 
 export function hasPermission(permissions: readonly string[], permission: Permission): boolean {

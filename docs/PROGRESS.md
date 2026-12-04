@@ -2,6 +2,15 @@
 
 Working file kept current so work survives context limits. Newest first.
 
+## 4 Dec 2026: console users have accounts of their own
+
+* Asked by the owner: the console let staff roles be given to runner accounts; console users are now created as accounts of their own with separate IDs, and Staff is renamed Users. Asked during the work, the owner chose to remove the app's operator tools rather than let console accounts open them. Branch `feat/console-users` from `enhancements` at `29f16c3` (after PR #19), back as a pull request into `enhancements`. Decisions in `DECISIONS.md` ("Console users"), how it works in `BACK_OFFICE.md` ("Console users").
+* Database (`20261204100000_console_users.sql`): `internal.console_users`, roles only for console users, an account never both a runner and a console user, the staff columns pointing at `auth.users`, the invitation path in `internal.handle_new_user`, user management RPCs (MFA-verified, no managing upwards, last admin kept), names in the console's history, no roles on runners. On loopfield-dev the migration makes `admin@loopfield.live` the console user "Admin" and removes the revoked role on @bzaidi.
+* Edge function `console-users`: adds a console user (auth user created with the secret key, then the set-password email through Resend), sends password emails, and answers *Forgot password?*. The auth email hook speaks about the console to console accounts and sends their reset to the console's `/welcome` page. New optional function secret `CONSOLE_URL`.
+* Console: **Users** (add, rename, roles, password emails, disable and enable) replaces Staff, `/staff` redirects there; sign-in refuses runner accounts, *Forgot password?*, `/welcome` (link or code) and `/welcome/password`; *No access* says why; names instead of @handles across the console.
+* App: operator tools, the staff maintenance bypass and operator events removed; group challenges unchanged; a console account sees *This is a console account*.
+* Checks: `npm run verify`, all 14 steps (core 176, worker 79, pgTAP 1,145 in 26 suites with 41 migrations, the CLI push rehearsal, edge smoke 51, jest 316 in 30 suites, lint 0 errors); console tests 42, lint, type check, `next build` and screenshots. Not yet deployed: owner's step A18.
+
 ## 3 Dec 2026: new tabs, stories and one kind of group
 
 * The owner's plan of 3 Dec (project doc *navigation-plan*), built on branch `feat/navigation-stories-groups` from `enhancements` at `e5877b9` (after PR #17 and PR #18 were merged), back as PR #19 into `enhancements` (open, for the owner to merge). Decisions in `DECISIONS.md` ("Navigation, stories and groups"); stories in `docs/STORIES.md`; chat changes in `CHAT.md` section 15; traced as NV1–NV4, ST1–ST4 and GR1–GR4 in `TRACEABILITY.md`.

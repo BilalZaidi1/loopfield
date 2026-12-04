@@ -33,7 +33,7 @@ AppState.addEventListener('change', (s) => focusManager.setFocused(s === 'active
 function Gate({ fontsReady }: { fontsReady: boolean }) {
   const t = useTheme();
   const p = t.palette;
-  const { session, profile, loading, userId, refresh, signOut } = useSession();
+  const { session, profile, consoleAccount, loading, userId, refresh, signOut } = useSession();
   const [splashDone, setSplashDone] = useState(false);
   const onSplashDone = useCallback(() => setSplashDone(true), []);
   useBackgroundServices(profile?.onboarding_completed_at ? userId : null);
@@ -43,7 +43,14 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
     // Maintenance mode and forced updates from the back office cover everything below, signed in or not.
     content = (
       <SystemGate promptReady={splashDone}>
-        {session && !profile ? (
+        {session && consoleAccount ? (
+          // Back-office (console) accounts are separate from runner accounts and never use the app.
+          <View style={{ flex: 1, justifyContent: 'center', padding: spacing.xl, backgroundColor: p.bg, gap: spacing.md }}>
+            <Txt variant="title">This is a console account</Txt>
+            <Txt color="textMuted">Console accounts are for the Loopfield back office and cannot be used in the app. To run, sign in with your runner account, or create one.</Txt>
+            <Button label="Sign out" onPress={() => void signOut()} />
+          </View>
+        ) : session && !profile ? (
           <View style={{ flex: 1, justifyContent: 'center', padding: spacing.xl, backgroundColor: p.bg, gap: spacing.md }}>
             <ErrorState title="Your profile could not be loaded" error={new Error('Check your connection and try again.')} onRetry={() => void refresh()} support={false} />
             <Button variant="ghost" label="Sign out" onPress={() => void signOut()} />

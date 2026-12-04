@@ -12,7 +12,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           {env.appEnv !== 'production' ? <Badge label={ENV_LABEL[env.appEnv]} tone="warning" /> : null}
         </div>
         <div className="rounded-lg bg-surface p-7 flex flex-col gap-5">{children}</div>
-        <p className="type-caption text-muted text-center">Staff only. Every action is recorded with your name and reason.</p>
+        <p className="type-caption text-muted text-center">For console users only. Every action is recorded with your name and reason.</p>
       </div>
     </main>
   );

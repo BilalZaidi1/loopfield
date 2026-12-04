@@ -17,7 +17,7 @@ export async function saveRole(input: RoleInput, reason: string): Promise<Action
   return runAction(async () => {
     await rpc('ops_save_role', { p_key: key, p_label: input.label.trim(), p_description: input.description.trim(), p_permissions: input.permissions, p_reason: reason });
     revalidatePath('/roles');
-    revalidatePath('/staff');
+    revalidatePath('/users');
   }, 'Role saved');
 }
 

@@ -66,7 +66,7 @@ export function ReplyBox({ id, status, reply }: {
         ) : null}
       </div>
       <textarea aria-label={internal ? 'Internal note' : 'Reply'} value={body} onChange={(e) => setBody(e.target.value)} rows={5} maxLength={4000}
-        placeholder={internal ? 'Only staff see notes.' : 'The runner sees this as “Loopfield support”.'}
+        placeholder={internal ? 'Only console users see notes.' : 'The runner sees this as “Loopfield support”.'}
         className={cx(inputClass, 'py-3 min-h-28 resize-y w-full')}
         onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && body.trim()) send(internal ? null : 'pending'); }} />
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -82,7 +82,7 @@ export function ReplyBox({ id, status, reply }: {
           )}
         </div>
       </div>
-      {status === 'closed' ? <p className="type-caption text-muted">This conversation is closed. A reply reopens it for staff, but the runner has to start a new conversation to answer.</p> : null}
+      {status === 'closed' ? <p className="type-caption text-muted">This conversation is closed. A reply reopens it in the console, but the runner has to start a new conversation to answer.</p> : null}
     </div>
   );
 }
@@ -93,7 +93,7 @@ export function TicketControls({ id, status, priority, assignee, agents, me, upd
   status: SupportStatus;
   priority: SupportPriority;
   assignee: string | null;
-  agents: { id: string; handle: string }[];
+  agents: { id: string; name: string }[];
   me: string;
   update: (id: string, change: { status?: SupportStatus; priority?: SupportPriority; assignee?: string | null }) => Promise<ActionResult>;
 }) {
@@ -129,7 +129,7 @@ export function TicketControls({ id, status, priority, assignee, agents, me, upd
         <span className="type-label">Assigned to</span>
         <select className={select} value={assignee ?? ''} disabled={pending} onChange={(e) => run({ assignee: e.target.value || null })}>
           <option value="">Nobody</option>
-          {agents.map((a) => <option key={a.id} value={a.id}>@{a.handle}{a.id === me ? ' (you)' : ''}</option>)}
+          {agents.map((a) => <option key={a.id} value={a.id}>{a.name}{a.id === me ? ' (you)' : ''}</option>)}
         </select>
       </label>
       {assignee !== me ? <Button variant="secondary" size="sm" onClick={() => run({ assignee: me })} disabled={pending}>Assign to me</Button> : null}

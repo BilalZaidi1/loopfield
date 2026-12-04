@@ -179,13 +179,20 @@ export const isAuthEmailAction = (a: string): a is AuthEmailAction =>
   ['signup', 'recovery', 'magiclink', 'email', 'email_change', 'email_change_new', 'invite', 'reauthentication', ...AUTH_NOTIFICATION_ACTIONS].includes(a);
 
 const NOT_YOU = 'If this was not you, reset your password from the sign-in screen straight away, then tell us through Help in the app.';
+const CONSOLE_NOT_YOU = 'If this was not you, tell an admin straight away: they can disable the account and send you a new password email.';
 
-/** Templates for the Supabase Send Email Hook (single delivery path for auth email). */
+/**
+ * Templates for the Supabase Send Email Hook (single delivery path for auth email). `console` marks a back-office
+ * account (app_metadata.loopfield_account): its reset email and security notices speak about the console.
+ */
 export function authEmail(
   appName: string,
   action: AuthEmailAction,
-  opts: { url: string | null; token: string; oldEmail?: string; newEmail?: string; provider?: string; factorType?: string }
+  opts: { url: string | null; token: string; oldEmail?: string; newEmail?: string; provider?: string; factorType?: string; console?: boolean }
 ): RenderedEmail {
+  if (opts.console && action === 'recovery') return consolePasswordEmail(appName, { name: null, url: opts.url, code: opts.token, first: false });
+  if (opts.console) appName = `${appName} console`;
+  const notYou = opts.console ? CONSOLE_NOT_YOU : NOT_YOU;
   const codeLine = opts.token ? `Or enter this code in the app: ${opts.token}` : '';
   const withCode = (sentence: string, label: string, subject: string, preheader: string): RenderedEmail =>
     renderEmail(`${subject} — ${appName}`, {
@@ -195,7 +202,7 @@ export function authEmail(
       reason: SECURITY_REASON
     });
   const notice = (subject: string, sentence: string): RenderedEmail =>
-    renderEmail(`${subject} — ${appName}`, { appName, preheader: sentence, accent: 'orange', title: subject, paragraphs: [sentence, NOT_YOU], reason: SECURITY_REASON });
+    renderEmail(`${subject} — ${appName}`, { appName, preheader: sentence, accent: 'orange', title: subject, paragraphs: [sentence, notYou], reason: SECURITY_REASON });
   switch (action) {
     case 'signup':
       return withCode(`Confirm your email address to finish creating your ${appName} account.`, 'Confirm email', 'Confirm your email', 'One tap to finish signing up.');
@@ -230,6 +237,52 @@ export function authEmail(
     case 'mfa_factor_unenrolled_notification':
       return notice('A verification method was removed', `A ${opts.factorType ? `${opts.factorType.toUpperCase()} ` : ''}verification method was removed from your ${appName} account.`);
   }
+}
+
+// ---- Console (back office) account email -------------------------------------------------------------
+const CONSOLE_REASON = 'This is an account security email for the Loopfield console. It is sent even when other emails are turned off.';
+
+const listJoin = (items: string[]) => (items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
+
+/** How to use a console password code when there is no button or it does not work. */
+function consoleCodeLines(url: string | null, code: string): string[] {
+  const where = 'open the console, choose "Forgot password?" and then "I have a code"';
+  return [
+    url ? `If the button does not work, ${where}, and enter this code: ${code}` : `To continue, ${where}, and enter this code: ${code}`,
+    'The link and code work once and expire soon. Never share them; nobody from Loopfield will ask you for them.'
+  ];
+}
+
+/** Someone added you to the console: set a password, then add an authenticator app. */
+export function consoleInviteEmail(appName: string, d: { name: string; invitedBy: string | null; roles: string[]; url: string | null; code: string }): RenderedEmail {
+  const product = `${appName} console`;
+  return renderEmail(`You have been added to the ${product}`, {
+    appName: product, preheader: 'Set a password to get started.', accent: 'violet', title: `Welcome, ${d.name}`,
+    paragraphs: [
+      `${d.invitedBy ? `${d.invitedBy} added you` : 'You have been added'} to the ${product}${d.roles.length ? ` as ${listJoin(d.roles)}` : ''}.`,
+      'Set a password to sign in. The console then asks you to add an authenticator app, and asks for its code every time you sign in.',
+      ...consoleCodeLines(d.url, d.code),
+      `This account is only for the console. Runners use the ${appName} app with an account of their own.`
+    ],
+    cta: d.url ? { label: 'Set your password', url: d.url } : undefined,
+    reason: CONSOLE_REASON
+  });
+}
+
+/** A console user's first password (sent again by an admin) or a reset ("Forgot password?"). */
+export function consolePasswordEmail(appName: string, d: { name: string | null; url: string | null; code: string; first: boolean }): RenderedEmail {
+  const product = `${appName} console`;
+  const title = d.first ? 'Set your password' : 'Reset your password';
+  return renderEmail(`${title} — ${product}`, {
+    appName: product, preheader: d.first ? 'Set a password to get started.' : 'Choose a new password.', accent: 'violet', title,
+    paragraphs: [
+      `${d.name ? `Hello ${d.name}. ` : ''}Use the button below to ${d.first ? 'set the password for' : 'choose a new password for'} your ${product} account.`,
+      ...consoleCodeLines(d.url, d.code),
+      'If you did not ask for this, ignore this email: nothing changes until the link or code is used. Tell an admin if it keeps happening.'
+    ],
+    cta: d.url ? { label: d.first ? 'Set your password' : 'Choose a new password', url: d.url } : undefined,
+    reason: CONSOLE_REASON
+  });
 }
 
 const providerName = (p: string) => ({ apple: 'Apple', google: 'Google', email: 'Email and password' })[p] ?? p.charAt(0).toUpperCase() + p.slice(1);

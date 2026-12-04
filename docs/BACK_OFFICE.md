@@ -1,17 +1,30 @@
 # Back office (apps/admin)
 
-Web console for running Loopfield: a customizable Overview, Analytics, runners and support, trust and safety queues, game rules and app settings, a read-only SQL editor, staff, roles and permissions, jobs and the audit log. Next.js 16 on Vercel, in the app's November redesign (`docs/DESIGN.md`): the same tokens (`apps/mobile/src/theme/tokens.ts`, mirrored in `apps/admin/src/app/globals.css`), Figtree, the loop mark, pill buttons, flat cards and block colours, in light and dark.
+Web console for running Loopfield: a customizable Overview, Analytics, runners and support, trust and safety queues, game rules and app settings, a read-only SQL editor, users (console accounts), roles and permissions, jobs and the audit log. Next.js 16 on Vercel, in the app's November redesign (`docs/DESIGN.md`): the same tokens (`apps/mobile/src/theme/tokens.ts`, mirrored in `apps/admin/src/app/globals.css`), Figtree, the loop mark, pill buttons, flat cards and block colours, in light and dark.
 
 ## How it works
 
-* **No backdoor.** The console signs staff in with Supabase Auth and calls the `ops_*` RPCs with the staff member's own session. Permission checks, validation and the audit trail all live in Postgres, so the console and the app's operator screens can never disagree.
+* **Console users are not runners.** Everyone who signs in to the console has a console account of their own (`internal.console_users`), added on **Users**. Runner accounts from the app never hold a role, cannot sign in to the console, and the app has no operator screens (see [Console users](#console-users)).
+* **No backdoor.** The console signs console users in with Supabase Auth and calls the `ops_*` RPCs with their own session. Permission checks, validation and the audit trail all live in Postgres.
 * **No secret key on Vercel.** The deployment only holds the project URL, the publishable key and a public Mapbox token.
 * **Two-step sign-in.** Every console session must be MFA-verified (TOTP). The first sign-in enrols an authenticator app.
 * **MFA in the database.** `app_config.ops_require_mfa` (default off) makes every `ops_*` function refuse sessions that are not `aal2`. The SQL editor always requires `aal2`.
 
+## Console users
+
+Owner's decision, 4 Dec 2026: console users are accounts of their own with separate IDs, never runner accounts. The section that used to be **Staff** is **Users**.
+
+* **Separate accounts.** A console user is a row in `internal.console_users` (name, status) for an auth user that has no runner profile. Roles (`public.staff_roles`) can only belong to console users (foreign key), the database refuses a runner profile for a console account and a console account for a runner (`internal.guard_account_kind`), and `ops_grant_role` refuses runner accounts. An email address with a Loopfield app account cannot become a console user: console users use an address of their own (a work address).
+* **Adding someone.** **Users → Add a user** (the `staff` permission, shown as *Users*): name, email and roles, never beyond your own permissions, and only admins add admins. The console's server calls the `console-users` edge function with the console user's own session. The function asks `internal.console_invite` (permission, MFA level, address, roles) for a one-time token, creates the auth user with that token in its user metadata and `app_metadata.loopfield_account = 'console'`, and `internal.handle_new_user` turns that new account into a console user instead of a runner (a forged, used, expired or mismatched token signs up a runner as before). The function then emails a link and a code to set a password (Resend, `consoleInviteEmail`).
+* **Setting and resetting a password.** The link opens the console's `/welcome` page, which checks the token only when the person presses *Continue* (mail scanners use nothing up); the code works there too (*I have a code*). Then `/welcome/password`, and someone new sets up their authenticator app. *Forgot password?* on the sign-in page sends a code to an active console user only, at most once a minute and ten times a day, and answers the same for any address. **Users → Send password email** sends a new link and code. An account with an authenticator app confirms its code before choosing a new password (Supabase Auth requires it). Links point at the `CONSOLE_URL` function secret when it is set, otherwise at the console that asked (code only for *Forgot password?*).
+* **Managing.** Rename, give or remove roles, send a password email, disable or enable. Disabling needs a reason, ends the person's sessions, keeps their roles for when they are enabled again, and makes every role check fail at once (`authz.has_role` only counts active console users). Nobody manages someone with more access than themselves (admins manage everyone), nobody disables their own account, and the last active admin keeps the role. Every change needs an MFA-verified session (`aal2`), whatever `ops_require_mfa` says, and is audited (`object_type = 'console_user'`).
+* **Sign-in.** The console signs in only accounts marked as console accounts; a runner who tries is signed straight out with an explanation. `ops_whoami()` returns `kind` (`console` or `runner`), and the console shows *No access* for a runner, a disabled account or one without a role. The header shows the console user's name.
+* **Names.** Wherever the console says who did something (audit log, setting history, game rule versions, saved queries, support assignees and replies, console actions on a runner) it shows the console user's name (`internal.person_label`); older entries made by runner accounts still show their @handle.
+* **In the app.** A console account signed in to the app sees *This is a console account* and can only sign out. Runners never see operator screens: they were removed with this change (owner's choice). Seasons, events, regions, exclusion zones and season replay therefore have no screen until Phase 2 brings them to the console; until then their `ops_*` functions are called from SQL by an admin (they still check roles and audit).
+
 ## Roles and permissions
 
-Access is granted through permissions (`internal.staff_permissions`); roles bundle them (`internal.staff_role_defs`) and are edited on **Roles & permissions**. Admin holds every permission. Admins can change what the built-in roles may do and create custom roles. Staff with the `staff` permission can grant roles, but never a role with permissions they don't hold themselves, and only admins grant admin. The last admin cannot be removed.
+Access is granted through permissions (`internal.staff_permissions`); roles bundle them (`internal.staff_role_defs`) and are edited on **Roles & permissions**. Admin holds every permission. Admins can change what the built-in roles may do and create custom roles. Console users with the *Users* permission (key `staff`) can give roles, but never a role with permissions they don't hold themselves, and only admins grant admin. The last active admin cannot be removed.
 
 | Built-in role | Permissions |
 |---|---|
@@ -23,17 +36,17 @@ Access is granted through permissions (`internal.staff_permissions`); roles bund
 | support | view runners, support inbox |
 | analyst | analytics, SQL editor |
 
-Other permissions: edit game rules, apply rules to running seasons, suspend and sign out runners, app settings, monetization, jobs, audit log, staff. `authz.has_role(user, name)` resolves role names to permissions, so every existing function and RLS policy follows the same model.
+Other permissions: edit game rules, apply rules to running seasons, suspend and sign out runners, app settings, monetization, jobs, audit log, users. `authz.has_role(user, name)` resolves role names to permissions, so every existing function and RLS policy follows the same model.
 
 ### First admin
 
-`ops_grant_role` needs an existing admin, so the first one is granted once in SQL:
+A new project has nobody to add the first console user, so the first admin is made once in SQL:
 
-```sql
-insert into public.staff_roles (user_id, role)
-select id, 'admin' from auth.users where email = '<your email>'
-on conflict (user_id, role) do update set revoked_at = null;
-```
+1. Supabase dashboard → Authentication → Users → *Add user* → *Create new user*: a work email (not one with a Loopfield app account), a password, *Auto Confirm User* on. Sign-up makes it an empty runner profile for a moment.
+2. SQL editor: `select internal.make_console_user(id, 'Your name', array['admin']) from auth.users where email = '<that email>';` This removes the empty runner profile, marks the account as a console account and gives it the admin role (audited as `console_user_converted`). It refuses an account already used as a runner.
+3. Sign in to the console with that email and password and set up the authenticator app. Add everyone else on **Users**.
+
+On loopfield-dev the migration did this for the existing `admin@loopfield.live` account (named "Admin"; rename it on Users). The revoked admin role on the runner account @bzaidi was removed; its earlier actions keep their @handle in the history.
 
 ## Screens
 
@@ -48,7 +61,8 @@ on conflict (user_id, role) do update set revoked_at = null;
 * **Live sharing** (support ticket and runner page): whether the runner's live links work and whether sharing with friends is on, never where they are or who they share with. *End live links* (support permission, with a reason) ends them all at once and can turn off sharing with friends; the runner is told in the app.
 * **Chat** (runner page, support conversation, Analytics → Chat, two Overview tiles, a reported message on its moderation case): whether chat works for the runner and their own chat choices, counts that help judge a report, daily totals. Never what anyone wrote or whom they write to, except a reported message as evidence. See [Chat](#chat).
 * **Stories and groups** (a reported story or group on its moderation case, the queue's *What was reported* filter, App control, Analytics → Stories and groups): see [Stories and groups](#stories-and-groups).
-* Moderation, Integrity, Appeals, Jobs, Staff, Roles & permissions, Audit log.
+* **Users:** console users (accounts of their own, never runner accounts): add, rename, roles, password emails, disable and enable. See [Console users](#console-users).
+* Moderation, Integrity, Appeals, Jobs, Roles & permissions, Audit log.
 
 ## Run locally
 
@@ -59,13 +73,13 @@ npm run dev -w @loopfield/admin                    # http://localhost:3100
 npm run dev:fixtures -w @loopfield/admin           # sample data, no database or sign-in (dev only)
 CONSOLE_FIXTURES_FAIL=ops_metrics npm run dev:fixtures -w @loopfield/admin   # make chosen calls fail, to see how pages degrade
 npm run typecheck -w @loopfield/admin && npm run lint -w @loopfield/admin && npm run test -w @loopfield/admin
-npm run test:db                                    # includes 12_backoffice.sql, 13_backoffice_controls.sql and 14_api_guards.sql
+npm run test:db                                    # includes 12_backoffice.sql, 13_backoffice_controls.sql, 14_api_guards.sql and 26_console_users.sql
 ```
 
 ## Deploy
 
 * **Console (Vercel):** project root directory `apps/admin`, framework Next.js, Node 22.x, function region `bom1` (beside Supabase ap-south-1). Environment variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_MAPBOX_TOKEN`, `NEXT_PUBLIC_APP_ENV` (`preview` / `production`). Keep Deployment Protection on for production.
-* **Database and edge functions:** the *Deploy backend* workflow (`.github/workflows/deploy-staging.yml`) applies migrations and deploys every function. Game rule versions and season timings are read by the edge functions (`session-ticket`, `activity-upload`, `jobs`), so deploy them with the migrations.
+* **Database and edge functions:** the *Deploy backend* workflow (`.github/workflows/deploy-staging.yml`) applies migrations and deploys every function, `console-users` included. Set the function secret `CONSOLE_URL` to the console's production address so set-password and reset emails carry a button (without it they carry the code only). Game rule versions and season timings are read by the edge functions (`session-ticket`, `activity-upload`, `jobs`), so deploy them with the migrations.
 * **App:** JavaScript only, so it ships as an over-the-air update to the pilot build (`apps/mobile/.eas/workflows/publish-pilot-update.yml`); see [App](#app) for what it reads. The server enforces every rule either way.
 
 ## App
@@ -77,7 +91,7 @@ The mobile app follows the back office through the database, without copies of s
 | What | Read from | Where the app uses it |
 |---|---|---|
 | All readable settings | One query of `public.app_config` (row-level security returns the `is_public` rows): `src/lib/appConfig.ts`. Read on launch, whenever the app returns to the foreground, and every five minutes while it is open (`useAppConfigSync`, mounted once at the root); screens share the cached copy (`useAppConfig`) | Everything in this table that says "settings" |
-| `maintenance_mode` | settings | Full-screen maintenance screen with the message and the "Back by" time (`src/features/system/SystemGate.tsx`). It waits while a run is recording or paused, then shows; the finished run stays queued and uploads as soon as maintenance ends (`src/state/services.ts`). Staff with any permission can tap *Continue as staff* for that maintenance window |
+| `maintenance_mode` | settings | Full-screen maintenance screen with the message and the "Back by" time (`src/features/system/SystemGate.tsx`). It waits while a run is recording or paused, then shows; the finished run stays queued and uploads as soon as maintenance ends (`src/state/services.ts`). Nobody gets past it in the app (the operations team works in the back office) |
 | `min_supported_app_version` | settings | Hard block: an *Update Loopfield* screen with a store button (never over a recording run) |
 | `latest_app_version` (`ios`, `android`) | settings | *Update available* sheet with *Update* (opens the store) and *Not now*; shown once per version, remembered on the phone |
 | Kill switches | settings | `comments_enabled`: comment box replaced by a paused note; `avatar_uploads_enabled`: the photo button hidden with a note, drawn avatars still saved (the storage policy lets `<user>/avatar-cartoon-*.jpg` through); `club_creation_enabled`: *New group* / *New community* hidden, create form disabled; `route_proposals_enabled`: *Propose* disabled with a note, propose form disabled; `territory_capture_enabled` and `speed_titles_enabled`: run types marked paused before a run, GO blocked with *Record privately instead*; `reclaim_enabled` (and capture): reclaiming shown as paused on the Map, and lost cells give `reclaim_paused` as their reason; `messaging_enabled`: Messages, conversations and *Message* on profiles show a paused note; `photo_uploads_enabled`: *Add photos* replaced by a note; `public_publication_enabled`: a note on the Map that results are held back. The server's `feature_paused` error stays as a fallback |
@@ -90,10 +104,8 @@ The mobile app follows the back office through the database, without copies of s
 | `group_max_members` | settings | Group members |
 | `integrity_overrides` | settings, read when a run starts | Live movement check |
 | Game rules | `game_rules()`: `useTerritoryRules`, `useSpeedRules` in `src/lib/gameRules.ts`, read again when a screen opens and the copy is over a minute old | Live loop hint and GPS indicators, Help, the tour, the onboarding territory consent, propose-route validation, the route title margin, cell detail, and the "not counted" explanations on run results (with numbers only when the result was judged under the same rule version, or the built-in one) |
-| Staff access and account status | `ops_whoami()`: permissions, role labels, `require_mfa`, status. Read at sign-in and again on returning to the foreground (at most once a minute) | Operator tools shown by permission, so custom roles work (`src/features/ops/tools.ts`); *Create an event*; the maintenance bypass; the suspended state |
-| Kill switches for operators | `ops_config()` (category `switch`), changed with `ops_set_config` and a reason | Operator tools → System lists every switch the back office registers (`src/features/ops/SwitchList.tsx`) |
+| Account status and kind | `ops_whoami()`: the account's status, read at sign-in and again on returning to the foreground (at most once a minute); `app_metadata.loopfield_account` in the session | The suspended state; a console account (`isConsoleAccount` in `src/state/session.tsx`) sees *This is a console account* and can only sign out (`app/_layout.tsx`) |
 | Support | `support_unread_count()`, `support_inbox()`, `support_thread()`, `support_create()`, `support_reply()` | Badge on Settings → Message support (refreshed on focus and after any push); *Contact support* links that prefill `/support/new`: a run whose loop or route time did not count (`competition`, `run:<id>`), the suspended state (`account`, `account:suspended`) and error states (`bug`, `error:<message>`) |
-| Authenticator code | Supabase Auth MFA (`getAuthenticatorAssuranceLevel`, `listFactors`, `enroll`, `challengeAndVerify`) | Every operator screen opens through `StaffGate` (`src/features/ops/StaffGate.tsx`): in an `aal1` session it asks for the 6-digit code, enrolling a TOTP factor first when the account has none, then continues at `aal2` |
 | Where you run | `profiles.city_label` and `profiles.country_code` (ISO code, shown with the profile); the neighbourhood in `user_settings.area_label` and `show_area` (readable only by its owner; `profile_card` returns it only when shown) | Profile editor (`src/features/profile/LocationPicker.tsx`): *Use my location* asks the phone once and the phone's own geocoder names the city, country and neighbourhood anywhere in the world; everything stays editable, with a country search. City and country rankings (`achievement_leaderboard` scopes `city` and `country`), Discover (`search_profiles`, `discover_clubs` and `feed_discover` with `p_country` and `p_city`), the community list on the Clubs tab and a new community's home city use them |
 | Playing areas | `districts` with their `regions` (shapes only when the runner taps *Use my location*) | Never chosen by hand. The phone checks whether its position lies in one and saves it as the profile's district, which gives a new community its members' race; the land leaderboard still filters by district |
 
@@ -110,10 +122,10 @@ A runner whose profile status is `suspended` sees a clear state where the server
 | Latest version above the installed one (Settings shows the installed version) | *Update available* appears once; *Not now* or *Update* remembers that version |
 | Game rules: a shorter minimum loop, *apply now* | Help (opened again after a minute) and the live loop hint use it |
 | Support inbox: reply | A push arrives, Settings → Message support shows the badge, and the conversation opens |
-| A custom role with only `moderation` | Operator tools shows only the moderation queue, after the authenticator code |
+| Users → a console user's email and password | Signing in to the app shows *This is a console account* and offers only to sign out |
 | App control → Profile photo uploads off | Edit profile hides *Photo* with a note; *Avatar* still saves a drawn avatar |
 | App control → Reclaim off | Lost cells on the Map say reclaiming is paused |
-| Users → suspend a runner | Their app shows the suspended state; *Ask for a review* puts an appeal in Appeals → Waiting, and accepting it reinstates the account |
+| Runners → suspend a runner | Their app shows the suspended state; *Ask for a review* puts an appeal in Appeals → Waiting, and accepting it reinstates the account |
 
 ### Server gaps found while wiring the app
 
@@ -140,6 +152,7 @@ Still open:
 * `*_backoffice_running_features.sql` (26 Nov, after the app's four running-feature stages): `ops_end_live_links`, live-sharing status in `ops_user_overview` and `ops_support_ticket`, the running figures in `ops_overview`, the extra columns of `ops_route_queue` (stretch, shape, hours waited, quick checks), twelve daily metrics in a *Running tools* group, the `max` total in `ops_metrics`, `route_review_target_hours`, health-card options checked by `validate_config_value`, start-to-finish routes behind `rules.edit`, and a fixed search path for `internal.metric_catalog`. See [Running features](#running-features-r1-to-r4).
 * `*_in_house_chat.sql` (2 Dec, the in-house chat; `docs/CHAT.md`): a reported message's evidence (`chat_report`, `ops_moderation_case`), held media readable by moderators for the case, removal by a moderator, the chat switches, limits and rate limits in the registry.
 * `*_backoffice_chat.sql` (3 Dec, after the chat): `internal.chat_status` and `internal.chat_activity` in `ops_user_overview` (and the status alone in `ops_support_ticket`), twelve daily metrics in a *Chat* group, `internal.period_distinct` so a "distinct" metric's range total counts each runner once, block-range indexes on message and reaction times, and the index on `internal.chat_held_media.case_id`. See [Chat](#chat).
+* `*_console_users.sql` (4 Dec): `internal.console_users` and `internal.console_invites`; roles only for console users and the staff columns (`assigned_to`, `decided_by`, `reviewed_by`, `created_by`, `set_by`, `actor_id`, `author_id`) pointing at `auth.users`; `internal.handle_new_user` with the invitation path; `internal.make_console_user`, `internal.console_invite`, `internal.console_password_target`, `internal.console_forgot_target`; `ops_console_users`, `ops_console_user_update`; `ops_whoami` with `kind`; `ops_grant_role` for console users only and in `aal2`; names through `internal.person_label` in `ops_audit_log` and `ops_config_history` (`actor_name`), `ops_config`, `ops_rules`, `ops_sql_saved`, `ops_support_queue`, `ops_support_ticket` and `ops_user_overview`; no roles on runners in `ops_users_list`, `ops_users_search` and `ops_user_overview`; `ops_staff_list` dropped. Existing role holders converted as described under [First admin](#first-admin).
 * `*_location_and_review_fixes.sql` (app, 18 Nov): `profiles.country_code`, `profiles.status_changed_at`, `user_settings.area_label` and `show_area`, `clubs.country_code`; city and country in `profile_card`, `search_profiles`, `feed_discover`, `discover_clubs` and `achievement_leaderboard`; the drawn-avatar storage exception; `submit_appeal` for suspended accounts; `reclaim_paused` in `my_lost_cells`. Back-office functions are unchanged: the user overview still shows the city and district, not the country or the private area.
 
 ## Running features (R1 to R4)
@@ -177,4 +190,5 @@ What the back office does for stories and the one kind of group (3 Dec; `docs/ST
 
 * **Phase 2, game ops:** regions, districts and exclusion zones on a map; seasons and events; replay preview; challenges; movement ledger.
 * **Phase 3, growth:** push broadcasts, announcements, email.
-* **App:** done (see [App](#app)). `ops_require_mfa` can be switched on: the app's operator screens ask for the authenticator code first.
+* **App:** done (see [App](#app)). The app has no operator screens since 4 Dec, so `ops_require_mfa` affects only the console, which always signs in with the authenticator code: it can be switched on.
+* **Phase 2 first:** seasons, events, regions, exclusion zones and season replay lost their app screens with the operator tools (4 Dec); until the console has them, an admin calls their `ops_*` functions from SQL.

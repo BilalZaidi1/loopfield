@@ -33,7 +33,7 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title="Game rules" description="Rules are versioned per season. A change starts with the next season, so everyone in a season plays by the same rules; staff allowed to can also apply it to running seasons straight away. The server judges every run, so changes need no app update." />
+      <PageHeader title="Game rules" description="Rules are versioned per season. A change starts with the next season, so everyone in a season plays by the same rules; console users allowed to can also apply it to running seasons straight away. The server judges every run, so changes need no app update." />
       <SegmentedLinks label="Rule families" value={family} options={FAMILIES.map((x) => ({ value: x.value, label: x.label, href: `/rules?family=${x.value}` }))} />
       <p className="type-body text-muted -mt-2">{meta.blurb}</p>
       {pending ? (
@@ -83,7 +83,7 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
                   {v.version === rules.next[family] ? <Badge label="Next season" tone="violet" /> : null}
                   {v.version === runningV?.version ? <Badge label="Running" tone="success" /> : null}
                 </div>
-                <div className="type-caption text-muted mt-1">{v.is_builtin ? 'Built in' : `By @${v.created_by ?? 'unknown'} ${relativeTime(v.created_at)}`}</div>
+                <div className="type-caption text-muted mt-1">{v.is_builtin ? 'Built in' : `By ${v.created_by ?? 'someone'} ${relativeTime(v.created_at)}`}</div>
               </td>
               <td className="max-w-[420px]">
                 <div>{v.note}</div>

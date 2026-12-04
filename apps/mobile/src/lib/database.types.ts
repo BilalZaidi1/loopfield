@@ -288,13 +288,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "appeals_decided_by_fkey"
-            columns: ["decided_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "appeals_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
@@ -918,13 +911,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "competitions_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "competitions_host_club_id_fkey"
             columns: ["host_club_id"]
             isOneToOne: false
@@ -1491,13 +1477,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "exclusion_zones_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "exclusion_zones_region_id_fkey"
             columns: ["region_id"]
             isOneToOne: false
@@ -1684,13 +1663,6 @@ export type Database = {
           subject_user_id?: string | null
         }
         Relationships: [
-          {
-            foreignKeyName: "integrity_cases_assigned_to_fkey"
-            columns: ["assigned_to"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "integrity_cases_subject_user_id_fkey"
             columns: ["subject_user_id"]
@@ -2029,13 +2001,6 @@ export type Database = {
           subject_user_id?: string | null
         }
         Relationships: [
-          {
-            foreignKeyName: "moderation_cases_assigned_to_fkey"
-            columns: ["assigned_to"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "moderation_cases_subject_user_id_fkey"
             columns: ["subject_user_id"]
@@ -2762,13 +2727,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "route_proposals_reviewed_by_fkey"
-            columns: ["reviewed_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "route_proposals_source_activity_id_fkey"
             columns: ["source_activity_id"]
             isOneToOne: false
@@ -2978,22 +2936,7 @@ export type Database = {
           role?: string
           user_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "staff_roles_granted_by_fkey"
-            columns: ["granted_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "staff_roles_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       stories: {
         Row: {
@@ -3208,13 +3151,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "support_messages_author_id_fkey"
-            columns: ["author_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "support_messages_ticket_id_fkey"
             columns: ["ticket_id"]
             isOneToOne: false
@@ -3289,13 +3225,6 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "support_tickets_assigned_to_fkey"
-            columns: ["assigned_to"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "support_tickets_user_id_fkey"
             columns: ["user_id"]
@@ -4010,9 +3939,9 @@ export type Database = {
         }
         Returns: {
           action: string
-          actor_handle: string
           actor_id: string
           actor_kind: string
+          actor_name: string
           created_at: string
           details: Json
           id: number
@@ -4046,7 +3975,7 @@ export type Database = {
       ops_config_history: {
         Args: { p_key?: string; p_limit?: number }
         Returns: {
-          actor_handle: string
+          actor_name: string
           created_at: string
           id: number
           key: string
@@ -4055,6 +3984,16 @@ export type Database = {
           reason: string
         }[]
       }
+      ops_console_user_update: {
+        Args: {
+          p_name?: string
+          p_reason?: string
+          p_status?: string
+          p_user: string
+        }
+        Returns: undefined
+      }
+      ops_console_users: { Args: Record<PropertyKey, never>; Returns: Json }
       ops_create_event: {
         Args: {
           p_description: string
@@ -4259,19 +4198,6 @@ export type Database = {
         Returns: string
       }
       ops_sql_saved: { Args: Record<PropertyKey, never>; Returns: Json }
-      ops_staff_list: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          display_name: string
-          granted_at: string
-          handle: string
-          last_sign_in_at: string
-          mfa_enabled: boolean
-          roles: string[]
-          status: string
-          user_id: string
-        }[]
-      }
       ops_support_queue: {
         Args: {
           p_before?: string
@@ -4320,7 +4246,6 @@ export type Database = {
           display_name: string
           handle: string
           matched_by: string
-          roles: string[]
           status: string
           user_id: string
         }[]

@@ -40,7 +40,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader title="Audit log" description="Every staff, organizer and system action recorded by the database, newest first. Entries cannot be edited or deleted from the console." />
+      <PageHeader title="Audit log" description="Every console, organizer and system action recorded by the database, newest first. Entries cannot be edited or deleted from the console." />
       <Card>
         <form className="grid gap-2 sm:grid-cols-2 xl:grid-cols-[repeat(4,minmax(0,1fr))_auto] items-end [&_input]:min-w-0 [&_select]:min-w-0" action="/audit">
           <label className="flex flex-col gap-1"><span className="type-label">Action starts with</span><input name="action" defaultValue={filters.action ?? ''} placeholder="config_, moderation_" className={field} /></label>
@@ -60,8 +60,8 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
               <tr key={r.id}>
                 <td className="whitespace-nowrap" title={dateTime(r.created_at, tz ?? 'UTC')}>{relativeTime(r.created_at)}</td>
                 <td className="whitespace-nowrap">
-                  {r.actor_handle ? <Link className="text-primary" href={`/audit?actor=${r.actor_id}`}>@{r.actor_handle}</Link> : <span className="text-muted">{r.actor_kind}</span>}
-                  {r.actor_kind !== 'staff' && r.actor_handle ? <span className="type-caption text-muted"> · {r.actor_kind}</span> : null}
+                  {r.actor_name ? <Link className="text-primary" href={`/audit?actor=${r.actor_id}`}>{r.actor_name}</Link> : <span className="text-muted">{r.actor_kind}</span>}
+                  {r.actor_kind !== 'staff' && r.actor_name ? <span className="type-caption text-muted"> · {r.actor_kind}</span> : null}
                 </td>
                 <td><Badge label={humanize(r.action)} tone={/remov|suspend|invalid|revoke|dead|end_live/.test(r.action) ? 'danger' : 'info'} /></td>
                 <td className="whitespace-nowrap">

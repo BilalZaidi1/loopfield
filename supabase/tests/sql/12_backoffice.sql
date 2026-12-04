@@ -14,14 +14,12 @@ insert into auth.users (id, email) values
   ('a4000000-0000-4000-8000-000000000004', 'support@backoffice.test'),
   ('a5000000-0000-4000-8000-000000000005', 'runner@backoffice.test'),
   ('a6000000-0000-4000-8000-000000000006', 'integrity@backoffice.test');
-update public.profiles set handle = 'ops_admin' where id = 'a1000000-0000-4000-8000-000000000001';
 update public.profiles set handle = 'trailfox' where id = 'a5000000-0000-4000-8000-000000000005';
-insert into public.staff_roles (user_id, role) values
-  ('a1000000-0000-4000-8000-000000000001', 'admin'),
-  ('a2000000-0000-4000-8000-000000000002', 'territory_operator'),
-  ('a3000000-0000-4000-8000-000000000003', 'moderator'),
-  ('a4000000-0000-4000-8000-000000000004', 'support'),
-  ('a6000000-0000-4000-8000-000000000006', 'integrity_reviewer');
+select internal.make_console_user('a1000000-0000-4000-8000-000000000001', 'Ops Admin', array['admin']);
+select internal.make_console_user('a2000000-0000-4000-8000-000000000002', 'Operator', array['territory_operator']);
+select internal.make_console_user('a3000000-0000-4000-8000-000000000003', 'Moderator', array['moderator']);
+select internal.make_console_user('a4000000-0000-4000-8000-000000000004', 'Support', array['support']);
+select internal.make_console_user('a6000000-0000-4000-8000-000000000006', 'Integrity', array['integrity_reviewer']);
 insert into auth.mfa_factors (user_id, status) values ('a1000000-0000-4000-8000-000000000001', 'verified');
 
 create function pg_temp.as_user(p uuid, aal text default 'aal1') returns void language sql as $$
@@ -99,8 +97,10 @@ select throws_ok($$select * from public.ops_users_search('trail')$$, '42501', nu
 select throws_ok($$select * from public.ops_audit_log()$$, '42501', null, 'only admins read the audit log');
 select pg_temp.as_user('a1000000-0000-4000-8000-000000000001');
 select ok((select count(*) from public.ops_audit_log()) > 0, 'admin reads the audit log');
-select is((select count(*)::int from public.ops_staff_list()), 5, 'staff list has every active staff member');
-select is((select mfa_enabled from public.ops_staff_list() where handle = 'ops_admin'), true, 'staff list shows MFA status');
+select is((select count(*)::int from jsonb_array_elements(public.ops_console_users()) u where u ->> 'user_id' like 'a%-0000-4000-8000-%'), 5,
+          'the users list has every console user');
+select is((select (u ->> 'mfa_enabled')::boolean from jsonb_array_elements(public.ops_console_users()) u where u ->> 'name' = 'Ops Admin'), true,
+          'the users list shows MFA status');
 reset role;
 insert into internal.jobs (queue, kind, dedupe_key, status, updated_at) values
   ('media', 'x', 'dk1', 'dead', now() - interval '2 hours'),

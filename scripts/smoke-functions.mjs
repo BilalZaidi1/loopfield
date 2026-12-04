@@ -69,6 +69,12 @@ const cases = {
     { name: 'the web page with an unknown token is refused', body: JSON.stringify({ token: 'x'.repeat(32), category: 'runs' }), status: 400, expect: { error: 'invalid_link' } },
     { name: 'browser preflight from the web app is allowed', method: 'OPTIONS', headers: { origin: 'https://loopfield.expo.app', 'access-control-request-method': 'POST', 'access-control-request-headers': 'apikey, content-type' }, status: 204, expectHeaders: { 'access-control-allow-origin': 'https://loopfield.expo.app' } }
   ],
+  'console-users': [
+    { name: 'no session', body: '{}', status: 401, expect: { error: 'unauthenticated' } },
+    { name: 'adding a user needs a session', body: JSON.stringify({ action: 'invite', email: 'new@example.test', name: 'New', roles: ['support'] }), status: 401, expect: { error: 'unauthenticated' } },
+    { name: 'unverifiable session', body: JSON.stringify({ action: 'password_email' }), headers: { authorization: 'Bearer not-a-real-session' }, status: 401, expect: { error: 'unauthenticated' } },
+    { name: '"forgot password" answers the same for an unknown address', body: JSON.stringify({ action: 'forgot', email: 'nobody@example.test' }), status: 200, expect: { ok: true } }
+  ],
   jobs: [
     { name: 'missing runner secret', body: '{}', status: 401 },
     { name: 'authorized run on an empty queue', body: '{}', headers: { 'x-jobs-secret': secrets.JOBS_RUNNER_SECRET }, status: 200, expect: { claimed: 0, failed: 0 } }

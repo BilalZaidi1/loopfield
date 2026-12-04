@@ -28,7 +28,7 @@ export default function MyProfile() {
   const p = usePalette();
   const { gutter, contentMax } = useLayout();
   const units = useUnits();
-  const { userId, profile, settings, staff } = useSession();
+  const { userId, profile, settings } = useSession();
   const { competition, season, home, homeSeason } = useCompetition();
   const card = useProfileCard(userId ?? undefined);
   const avatar = useSignedUrl('avatars', profile?.avatar_path);
@@ -140,7 +140,6 @@ export default function MyProfile() {
         <Row icon="calendar" title="Season history" onPress={() => router.push('/seasons')} />
         {gearOn ? <Row icon="shoe" title="Shoes" subtitle={shoesSubtitle(gear.data)} onPress={() => router.push('/shoes')} /> : null}
         <Row icon="settings" title="Settings" subtitle="Privacy, notifications, theme and account" onPress={() => router.push('/settings')} />
-        {staff.permissions.length ? <Row icon="shield" title="Operator tools" onPress={() => router.push('/ops')} /> : null}
       </ListGroup>
       <Txt variant="headline">Your posts</Txt>
     </View>
