@@ -366,49 +366,6 @@ function ProgressScreen() {
   );
 }
 
-/** A group page, opened from Home's header. */
-function GroupsScreen() {
-  const standings = [
-    { n: 1, name: 'Canal Crew', v: '1,410' },
-    { n: 2, name: 'Night Owls RC', v: '1,240', you: true },
-    { n: 3, name: 'Hill Harriers', v: '1,105' }
-  ];
-  return (
-    <>
-      <StatusBar />
-      <div className="relative mx-4 mt-1 h-[92px] overflow-hidden rounded-[20px] bg-[linear-gradient(120deg,#0A74E0_0%,#13263B_75%)] p-3.5">
-        <p className="text-[16px] font-extrabold tracking-[-0.02em] text-white">Night Owls RC</p>
-        <p className="text-[10.5px] font-semibold text-white/75">38 members · Season 4</p>
-        <span className="absolute bottom-3 left-3.5">
-          <Pill tone="active">Group race · Sat 07:00</Pill>
-        </span>
-      </div>
-      <div className="mx-4 mt-3 rounded-[20px] bg-surface p-3.5">
-        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-orange-text">Standings · City</p>
-        <ul className="mt-2 grid gap-1.5">
-          {standings.map((s) => (
-            <li key={s.n} className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[12px] font-bold ${s.you ? 'bg-primary-soft text-on-primary-soft' : 'text-ink'}`}>
-              <span className="w-3 font-display font-black italic">{s.n}</span>
-              <span className="flex-1">{s.name}</span>
-              <span className="tabular">{s.v}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="mx-4 mt-3 grid gap-2 rounded-[20px] bg-surface p-3.5">
-        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-subtle">Chat</p>
-        <p className="max-w-[85%] rounded-2xl rounded-bl-md bg-surface-alt px-3 py-2 text-[11px] font-semibold text-ink">
-          <span className="block text-[9.5px] font-bold text-muted">Mara</span>Canal loop at 6? Bring the new folks.
-        </p>
-        <p className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-primary-fill px-3 py-2 text-[11px] font-semibold text-white">
-          In. Let’s take the bridge back.
-        </p>
-      </div>
-      <TabBar active="home" />
-    </>
-  );
-}
-
 export function AppScreen({ id }: { id: ScreenId }) {
   switch (id) {
     case 'home':
