@@ -19,6 +19,7 @@ import { Progress } from '@/sections/Progress';
 import { Rivals } from '@/sections/Rivals';
 import { RouteTitles } from '@/sections/RouteTitles';
 import { RunSmarter } from '@/sections/RunSmarter';
+import { RunSmarter } from '@/sections/RunSmarter';
 import { YourTurn } from '@/sections/YourTurn';
 import { buildField, FIELD_RADIUS } from '@/story/world';
 
