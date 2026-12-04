@@ -96,12 +96,13 @@ export function Clubs() {
             {copy.clubs.scopes.map((s) => (
               <li
                 key={s}
-                className={`t-label rounded-full px-3.5 py-2 ${s === 'Group' ? 'bg-ink text-block-ink' : 'bg-white/[0.06] text-muted ring-1 ring-inset ring-white/10'}`}
+                className={`t-label rounded-full px-3.5 py-2 ${s === 'Groups' ? 'bg-ink text-block-ink' : 'bg-white/[0.06] text-muted ring-1 ring-inset ring-white/10'}`}
               >
                 {s}
               </li>
             ))}
           </ul>
+          <p className="t-caption mt-4 max-w-[42ch] text-subtle">{copy.clubs.disclaimer}</p>
         </div>
       </div>
     </section>
