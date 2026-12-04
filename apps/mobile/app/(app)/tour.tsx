@@ -14,7 +14,7 @@ import { radius, spacing, usePalette } from '@/theme/tokens';
 /** First-run walkthrough of the whole app: how land, rivals, titles, progress and clubs fit together. */
 const SLIDES: { title: string; body: string; art: (h: number) => ReactNode }[] = [
   {
-    title: 'Run a loop, claim the ground',
+    title: 'Your Ground, Your Game',
     body: 'Start a territory run, run a loop and finish near where you began. The cells fully inside an eligible loop become yours on the shared map.',
     art: (h) => <HexBoard variant="claim" height={h} />
   },
