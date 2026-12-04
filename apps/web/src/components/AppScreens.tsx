@@ -4,11 +4,11 @@ import { metals, palette, territory } from '@/theme/brand';
 import { Icon } from './Icon';
 
 /*
- * The five app screens of the tour, drawn in HTML in the app's dark scheme with invented runners, groups and places,
+ * The five app tabs in the tour, drawn in HTML in the app's dark scheme with invented runners, groups and places,
  * until real screenshots replace them (public/screens). Designed on a 280 × 600 screen.
  */
 
-export type ScreenId = 'map' | 'record' | 'summary' | 'progress' | 'clubs';
+export type ScreenId = 'home' | 'map' | 'record' | 'summary' | 'progress' | 'inbox';
 
 function StatusBar() {
   return (
@@ -58,6 +58,61 @@ function TabBar({ active }: { active: (typeof tabs)[number]['id'] }) {
     </div>
   );
 }
+
+/** Home: stories, discovery and the community feed (all names and activity are illustrative). */
+function HomeScreen() {
+  const stories = ['You', 'Mara', 'Dev', 'Kai', 'Nia'];
+  return (
+    <>
+      <StatusBar />
+      <div className="flex items-center justify-between px-4 pt-1">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-primary">Loopfield</p>
+          <p className="mt-1 text-[19px] font-extrabold text-ink">Your running circle</p>
+        </div>
+        <span className="grid size-9 place-items-center rounded-full bg-surface text-ink">
+          <Icon name="compass" size={18} />
+        </span>
+      </div>
+      <div className="mt-4 flex gap-3 overflow-hidden px-4">
+        {stories.map((name, i) => (
+          <div key={name} className="flex w-10 shrink-0 flex-col items-center gap-1.5">
+            <span className={`grid size-10 place-items-center rounded-full p-[2px] ${i === 0 ? 'bg-surface-alt' : 'bg-gradient-to-br from-orange to-primary'}`}>
+              <span className="grid size-full place-items-center rounded-full bg-surface text-[11px] font-extrabold text-ink">{name[0]}</span>
+            </span>
+            <span className="text-[9px] font-semibold text-muted">{name}</span>
+          </div>
+        ))}
+      </div>
+      <div className="mx-4 mt-4 rounded-[18px] bg-surface p-3.5">
+        <div className="flex items-center justify-between">
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-green-text">Out running</p>
+          <span className="text-[10px] font-bold text-muted">City · 8 nearby</span>
+        </div>
+        <p className="mt-1 text-[14px] font-extrabold text-ink">Your city is moving.</p>
+        <p className="mt-1 text-[10.5px] leading-4 text-muted">A city-level count, never a list of live positions.</p>
+      </div>
+      <div className="mx-4 mt-3 rounded-[18px] bg-surface p-3.5">
+        <div className="flex items-center gap-2">
+          <span className="grid size-8 place-items-center rounded-full bg-blue-soft text-[11px] font-black text-blue-text">M</span>
+          <div>
+            <p className="text-[11px] font-extrabold text-ink">Mara</p>
+            <p className="text-[9px] font-semibold text-subtle">Shared a run · 2h ago</p>
+          </div>
+        </div>
+        <div className="mt-3 rounded-[14px] bg-surface-alt p-3">
+          <p className="text-[10px] font-bold text-primary">5.2 km · Riverside loop</p>
+          <p className="mt-1 text-[11px] leading-4 text-ink">A new personal best on the evening route.</p>
+        </div>
+        <div className="mt-2 flex gap-4 text-[10px] font-bold text-muted">
+          <span>♡ 18</span><span>Comment</span><span>Share</span>
+        </div>
+      </div>
+      <TabBar active="home" />
+    </>
+  );
+}
+
 
 /** A patch of the shared map: your violet land, two rivals and a green route, on the app's hexagon grid. */
 const mapCells = (() => {
@@ -356,6 +411,8 @@ function GroupsScreen() {
 
 export function AppScreen({ id }: { id: ScreenId }) {
   switch (id) {
+    case 'home':
+      return <HomeScreen />;
     case 'map':
       return <MapScreen />;
     case 'record':
@@ -364,7 +421,7 @@ export function AppScreen({ id }: { id: ScreenId }) {
       return <SummaryScreen />;
     case 'progress':
       return <ProgressScreen />;
-    case 'clubs':
-      return <GroupsScreen />;
+    case 'inbox':
+      return <MessagesScreen />;
   }
 }
