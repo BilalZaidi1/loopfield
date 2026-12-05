@@ -57,7 +57,7 @@ export function AppTour() {
             </div>
             <div className="mt-5 flex items-center gap-1.5" aria-hidden>
               {screens.map((s, i) => (
-                <span key={s.id} className={`h-1.5 rounded-full transition-[width,background-color] duration-500 ${i === index ? 'w-6 bg-primary' : 'w-1.5 bg-white/20'}`} />
+                <span key={s.id} className={`h-1.5 rounded-full transition-[width,background-color] duration-500 ${i === index ? 'w-6 bg-primary' : 'w-1.5 bg-line-strong'}`} />
               ))}
             </div>
             <p className="t-caption mt-6 text-subtle">{copy.app.disclaimer}</p>
