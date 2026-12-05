@@ -13,7 +13,7 @@ const card = copy.clubs.card;
 function ClubCard({ shown }: { shown: boolean }) {
   return (
     <div
-      className={`w-full max-w-[360px] overflow-hidden rounded-[24px] bg-surface/95 shadow-[var(--lf-shadow-floating)] ring-1 ring-white/10 backdrop-blur-md transition-[opacity,translate,scale] duration-[var(--dur-sheet)] ease-[var(--ease-sheet)] ${
+      className={`theme-dark w-full max-w-[360px] overflow-hidden rounded-[24px] bg-surface/95 shadow-[var(--lf-shadow-floating)] ring-1 ring-white/10 backdrop-blur-md transition-[opacity,translate,scale] duration-[var(--dur-sheet)] ease-[var(--ease-sheet)] ${
         shown ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'
       }`}
     >
@@ -96,7 +96,7 @@ export function Clubs() {
             {copy.clubs.scopes.map((s) => (
               <li
                 key={s}
-                className={`t-label rounded-full px-3.5 py-2 ${s === 'Groups' ? 'bg-ink text-block-ink' : 'bg-white/[0.06] text-muted ring-1 ring-inset ring-white/10'}`}
+                className={`t-label rounded-full px-3.5 py-2 ${s === 'Groups' ? 'bg-ink text-block-ink' : 'bg-surface-alt text-muted ring-1 ring-inset ring-line'}`}
               >
                 {s}
               </li>
