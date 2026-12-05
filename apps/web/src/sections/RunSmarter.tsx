@@ -19,7 +19,7 @@ export function RunSmarter() {
         <ul className="mt-12 grid gap-3 sm:grid-cols-2 lg:mt-16 lg:grid-cols-3">
           {copy.run.features.map((feature, i) => (
             <FadeUp key={feature.title} as="li" delay={(i % 2) * 80}>
-              <div className="flex h-full min-h-[190px] gap-5 rounded-[24px] bg-surface/85 p-6 ring-1 ring-white/[0.08] backdrop-blur-xl sm:p-7">
+              <div className="flex h-full min-h-[190px] gap-5 rounded-[24px] bg-surface p-6 ring-1 ring-line shadow-[var(--lf-shadow-raised)] backdrop-blur-xl sm:p-7">
                 <span className="grid size-12 shrink-0 place-items-center rounded-full bg-green-soft text-green-text">
                   <Icon name={feature.icon} size={22} />
                 </span>
