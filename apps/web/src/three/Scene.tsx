@@ -65,7 +65,7 @@ function SkyDome({ horizon, zenith }: { horizon: THREE.Color; zenith: THREE.Colo
             #include <colorspace_fragment>
           }`
       }),
-    [horizon]
+    [horizon, zenith]
   );
   useFrame(({ camera }) => {
     // keep the dome centred on the camera so it never clips
@@ -138,12 +138,14 @@ function World({ compact, onReady }: { compact: boolean; onReady: () => void }) 
     const h = camera.position.y;
     const near = 22 + h * 0.65;
     const far = 80 + h * 1.6;
-    uniforms.uFogNear.value = THREE.MathUtils.lerp(near, near + 15, lightMode);
-    uniforms.uFogFar.value = THREE.MathUtils.lerp(far, far + 45, lightMode);
+    const fogNear = THREE.MathUtils.lerp(near, near + 15, lightMode);
+    const fogFar = THREE.MathUtils.lerp(far, far + 45, lightMode);
+    uniforms.uFogNear.value = fogNear;
+    uniforms.uFogFar.value = fogFar;
     if (scene.fog instanceof THREE.Fog) {
       scene.fog.color.copy(horizon);
-      scene.fog.near = near;
-      scene.fog.far = far;
+      scene.fog.near = fogNear;
+      scene.fog.far = fogFar;
     }
 
     if (!readyRef.current) {
