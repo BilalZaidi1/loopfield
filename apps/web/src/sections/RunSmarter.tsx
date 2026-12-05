@@ -5,7 +5,7 @@ import { copy } from '@/content/en';
 /** A product-breadth section that reuses the site's existing card, reveal and icon language. */
 export function RunSmarter() {
   return (
-    <section id="run" data-section="run" className="relative py-28 md:py-36">
+    <section id="run" data-section="run" className="theme-light relative py-28 md:py-36">
       <div aria-hidden className="scrim-left pointer-events-none absolute inset-y-0 left-0 hidden w-[58%] md:block" />
       <div className="relative mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12">
         <div className="grid items-end gap-7 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-14">
