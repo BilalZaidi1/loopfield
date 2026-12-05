@@ -74,17 +74,17 @@ export function Clubs() {
 
   return (
     <section id="clubs" data-section="clubs" className="theme-light relative h-[220vh]">
-      <div className="sticky top-0 flex h-[100svh] items-end overflow-hidden pb-24 md:items-center md:pb-0">
+      <div className="sticky top-0 flex h-[100svh] items-end overflow-hidden pb-24 md:items-center md:pb-0 md:pt-16">
         <div aria-hidden className="scrim-left absolute inset-y-0 left-0 hidden w-[70%] md:block" />
         <div aria-hidden className="scrim-bottom absolute inset-x-0 bottom-0 h-[80%] md:hidden" />
 
-        <div aria-hidden className="absolute inset-x-5 top-20 z-10 flex justify-center max-md:[@media(max-height:780px)]:hidden sm:inset-x-8 md:inset-x-auto md:bottom-[9%] md:right-[5%] md:top-auto lg:right-[7%]">
+        <div aria-hidden className="absolute inset-x-5 top-20 z-10 flex justify-center max-md:[@media(max-height:1020px)]:hidden md:max-lg:hidden sm:inset-x-8 md:inset-x-auto md:bottom-[9%] md:right-[5%] md:top-auto lg:right-[7%]">
           <ClubCard shown={shown} />
         </div>
 
         <div className="relative mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12">
           <p className="t-kicker text-blue-text">{copy.clubs.kicker}</p>
-          <Lines lines={copy.clubs.lines} className="t-display mt-4 max-w-[9em] text-ink" />
+          <Lines lines={copy.clubs.lines} className="t-display mt-4 max-w-[9.5em] text-ink" />
           <p className="t-body mt-6 max-w-[38ch] text-muted">{copy.clubs.body}</p>
           <p className="t-label mt-5 flex max-w-[40ch] items-center gap-2.5 text-ink">
             <span className="grid size-8 shrink-0 place-items-center rounded-full bg-orange-soft text-orange-text">
@@ -96,7 +96,7 @@ export function Clubs() {
             {copy.clubs.scopes.map((s) => (
               <li
                 key={s}
-                className={`t-label rounded-full px-3.5 py-2 ${s === 'Groups' ? 'bg-ink text-block-ink' : 'bg-surface-alt text-muted ring-1 ring-inset ring-line'}`}
+                className={`t-label rounded-full px-3.5 py-2 ${s === 'Groups' ? 'bg-ink text-bg' : 'bg-surface-alt text-muted ring-1 ring-inset ring-line'}`}
               >
                 {s}
               </li>

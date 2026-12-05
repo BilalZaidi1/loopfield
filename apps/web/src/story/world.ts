@@ -20,6 +20,9 @@ export const SECTIONS = ['hero', 'how', 'turn', 'rivals', 'titles', 'run', 'club
 export type SectionId = (typeof SECTIONS)[number];
 export const sectionIndex = (id: SectionId) => SECTIONS.indexOf(id);
 
+/** The dark chapters (how it works, rivals, the final call): the header and the phone bar switch to them. */
+export const darkChapterAt = (T: number) => (T >= 1.0 && T < 2.03) || (T >= 3.0 && T < 4.03) || (T >= 9.98 && T < 11.02);
+
 /** When each beat happens on the story clock. Tall pinned sections run their beats between ~0.2 and ~0.8. */
 export const beats = {
   hero: { closeAt: 0.62, claimAt: 0.74 },

@@ -86,6 +86,8 @@ function World({ compact, onReady }: { compact: boolean; onReady: () => void }) 
   const horizon = useMemo(() => DUSK.clone(), []);
   const zenith = useMemo(() => ZENITH.clone(), []);
   const groundColor = useMemo(() => new THREE.Color(palette.surfaceSunken), []);
+  // The material keeps its own copy of the colour, so the light chapters' ground is written to it every frame.
+  const groundMaterial = useRef<THREE.MeshBasicMaterial>(null);
   const { scene, camera } = useThree();
   const readyRef = useRef(false);
   const introDelay = useRef(0.45);
@@ -128,6 +130,7 @@ function World({ compact, onReady }: { compact: boolean; onReady: () => void }) 
     uniforms.uClub.value.lerpColors(DARK_CLUB, LIGHT_CLUB, lightMode);
     uniforms.uClubLine.value.lerpColors(DARK_CLUB_LINE, LIGHT_CLUB_LINE, lightMode);
     groundColor.lerpColors(DARK_GROUND, LIGHT_GROUND, lightMode);
+    groundMaterial.current?.color.copy(groundColor);
 
     const pulseX = (T - beats.final.pulse) * 9;
     uniforms.uPulse.value = Math.exp(-pulseX * pulseX);
@@ -159,7 +162,7 @@ function World({ compact, onReady }: { compact: boolean; onReady: () => void }) 
       <SkyDome horizon={horizon} zenith={zenith} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]}>
         <planeGeometry args={[600, 600]} />
-        <meshBasicMaterial color={groundColor} />
+        <meshBasicMaterial ref={groundMaterial} color={groundColor} />
       </mesh>
       <mesh geometry={geometry} material={material} frustumCulled={false} />
       <Actors />

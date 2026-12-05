@@ -5,6 +5,7 @@ import { copy } from '@/content/en';
 import { track } from '@/lib/analytics';
 import { getHref, overallState, waitlistOnly } from '@/lib/stores';
 import { smoothstep, story } from '@/story/state';
+import { darkChapterAt } from '@/story/world';
 import { mark } from '@/theme/brand';
 import { Wordmark } from './LoopMark';
 import { PillLink } from './Pill';
@@ -49,7 +50,7 @@ export function Header() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
   useStory((T) => {
-    const dark = (T >= 1.0 && T < 2.03) || (T >= 3.0 && T < 4.03) || (T >= 9.98 && T < 11.02);
+    const dark = darkChapterAt(T);
     if (dark !== themeDark) setThemeDark(dark);
   });
   const waitlist = waitlistOnly();
@@ -57,7 +58,7 @@ export function Header() {
   return (
     <header
       data-theme={themeDark ? 'dark' : 'light'}
-      className={`site-header fixed inset-x-0 top-0 z-40 transition-[background-color,border-color,backdrop-filter] duration-300 ${
+      className={`site-header fixed inset-x-0 top-0 z-40 text-ink transition-[background-color,border-color,backdrop-filter] duration-300 ${
         scrolled ? 'border-b border-line/80 bg-bg/85 backdrop-blur-xl' : 'border-b border-transparent'
       }`}
     >

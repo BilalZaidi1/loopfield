@@ -38,7 +38,7 @@ export function HowItWorks({ cells }: { cells: number }) {
 
   return (
     <section id="how" data-section="how" className="theme-dark relative h-[280vh] md:h-[300vh]">
-      <div className="sticky top-0 flex h-[100svh] flex-col justify-between overflow-hidden pb-28 pt-20 md:justify-center md:pb-0 md:pt-0">
+      <div className="sticky top-0 flex h-[100svh] flex-col justify-between overflow-hidden pb-28 pt-20 md:pb-0 md:pt-16 md:[justify-content:safe_center]">
         <div aria-hidden className="scrim-left absolute inset-y-0 left-0 hidden w-[62%] md:block" />
         <div aria-hidden className="absolute inset-x-0 top-0 h-[42%] bg-gradient-to-b from-bg/95 via-bg/70 to-transparent md:hidden" />
         <div aria-hidden className="scrim-bottom absolute inset-x-0 bottom-0 h-[46%] md:hidden" />
@@ -46,7 +46,7 @@ export function HowItWorks({ cells }: { cells: number }) {
         <div className="relative mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12">
           <p className="t-kicker text-primary">{copy.how.kicker}</p>
           <Lines lines={copy.how.lines} className="t-display mt-4 max-w-[9em] text-ink" />
-          <ol className="mt-10 hidden max-w-[460px] gap-1.5 md:grid">
+          <ol className="mt-10 hidden max-w-[460px] gap-1.5 md:grid [@media(max-height:760px)]:mt-5">
             {steps.map((s, i) => {
               const active = i === step;
               const done = i < step;
@@ -54,7 +54,7 @@ export function HowItWorks({ cells }: { cells: number }) {
                 <li
                   key={s.title}
                   aria-current={active ? 'step' : undefined}
-                  className={`flex gap-4 rounded-[20px] px-4 py-3.5 transition-[background-color,opacity] duration-500 ${active ? 'bg-white/[0.06]' : ''} ${
+                  className={`flex gap-4 rounded-[20px] px-4 py-3.5 transition [@media(max-height:760px)]:py-2-[background-color,opacity] duration-500 ${active ? 'bg-white/[0.06]' : ''} ${
                     active || done ? 'opacity-100' : 'opacity-45'
                   }`}
                 >
@@ -67,16 +67,16 @@ export function HowItWorks({ cells }: { cells: number }) {
               );
             })}
           </ol>
-          <div ref={(el) => void (counterWraps.current[0] = el)} className="mt-8 hidden items-baseline gap-3 opacity-0 md:flex">
+          <div ref={(el) => void (counterWraps.current[0] = el)} className="mt-8 hidden items-baseline gap-3 opacity-0 md:flex [@media(max-height:760px)]:mt-4">
             <span
               ref={(el) => void (counters.current[0] = el)}
-              className="font-display text-[clamp(56px,7.5vw,112px)] font-black italic leading-none tracking-[-0.035em] text-primary tabular"
+              className="font-display text-[clamp(56px,min(7.5vw,10svh),112px)] font-black italic leading-none tracking-[-0.035em] text-primary tabular"
             >
               +0
             </span>
             <span className="t-kicker text-muted">{copy.how.counterLabel}</span>
           </div>
-          <div className="mt-8 hidden h-[3px] w-full max-w-[460px] overflow-hidden rounded-full bg-white/10 md:block" aria-hidden>
+          <div className="mt-8 hidden h-[3px] w-full max-w-[460px] overflow-hidden rounded-full bg-white/10 md:block [@media(max-height:760px)]:mt-4" aria-hidden>
             <div ref={(el) => void (bars.current[0] = el)} className="h-full origin-left scale-x-0 rounded-full bg-gradient-to-r from-[#4FA8FF] to-primary" />
           </div>
         </div>

@@ -6,8 +6,10 @@ import { copy } from '@/content/en';
 export function Privacy() {
   return (
     <section id="privacy" data-section="privacy" className="theme-light relative py-28 md:py-40">
+      <div aria-hidden className="scrim-center pointer-events-none absolute inset-x-0 top-0 hidden h-[64%] md:block" />
+      <div aria-hidden className="scrim-cover pointer-events-none absolute inset-0 md:hidden" />
       <div className="relative mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12">
-        <div className="mx-auto max-w-[780px] text-center">
+        <div className="mx-auto max-w-[960px] text-center">
           <p className="t-kicker text-on-primary-soft">{copy.privacy.kicker}</p>
           <Lines lines={copy.privacy.lines} className="t-display mt-4 text-ink" />
           <p className="t-body mx-auto mt-6 max-w-[42ch] text-ink/85">{copy.privacy.lead}</p>

@@ -37,7 +37,7 @@ export function Rivals({ lost, reclaimed }: { lost: number; reclaimed: number })
 
   return (
     <section id="rivals" data-section="rivals" className="theme-dark relative h-[220vh]">
-      <div className="sticky top-0 flex h-[100svh] items-end overflow-hidden pb-24 md:items-center md:pb-0">
+      <div className="sticky top-0 flex h-[100svh] items-end overflow-hidden pb-24 md:items-center md:pb-0 md:pt-16">
         <div aria-hidden className="scrim-left absolute inset-y-0 left-0 hidden w-[70%] md:block" />
         <div aria-hidden className="scrim-bottom absolute inset-x-0 bottom-0 h-[78%] md:hidden" />
 

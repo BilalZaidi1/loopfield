@@ -113,17 +113,18 @@ function WeekChart() {
 export function Progress() {
   return (
     <section id="progress" data-section="progress" className="theme-light relative py-24 md:py-36">
-      <div aria-hidden className="scrim-left pointer-events-none absolute inset-y-0 left-0 hidden w-[56%] md:block" />
-      <div className="relative mx-auto grid w-full max-w-[1280px] items-center gap-12 px-5 sm:px-8 md:grid-cols-2 md:gap-14 lg:gap-24 lg:px-12">
-        <div>
+      <div aria-hidden className="scrim-left pointer-events-none absolute inset-y-0 left-0 hidden w-[60%] xl:block" />
+      <div aria-hidden className="scrim-cover pointer-events-none absolute inset-0 xl:hidden" />
+      <div className="relative mx-auto grid w-full max-w-[1280px] items-center gap-12 px-5 sm:px-8 lg:px-12 xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-14">
+        <div className="@container">
           <p className="t-kicker text-green-text">{copy.progress.kicker}</p>
-          <Lines lines={copy.progress.lines} className="t-display mt-4 max-w-[8em] text-ink" />
+          <Lines lines={copy.progress.lines} className="t-display mt-4 max-w-[8em] text-ink [font-size:min(var(--display-size),12.4cqw)]!" />
           <p className="t-body mt-6 max-w-[40ch] text-muted">{copy.progress.body}</p>
           <FadeUp className="mt-10 max-w-[420px]">
             <WeekChart />
           </FadeUp>
         </div>
-        <ul className="grid grid-cols-2 gap-x-6 gap-y-8 sm:gap-x-10" aria-label="Badges">
+        <ul className="grid max-w-[440px] grid-cols-2 gap-x-6 gap-y-8 sm:gap-x-10" aria-label="Badges">
           {copy.progress.badges.map((b, i) => (
             <Badge key={b.metal} {...b} index={i} />
           ))}

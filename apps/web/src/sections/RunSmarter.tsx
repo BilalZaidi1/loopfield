@@ -7,13 +7,12 @@ export function RunSmarter() {
   return (
     <section id="run" data-section="run" className="theme-light relative py-28 md:py-36">
       <div aria-hidden className="scrim-left pointer-events-none absolute inset-y-0 left-0 hidden w-[58%] md:block" />
+      <div aria-hidden className="scrim-cover pointer-events-none absolute inset-0 md:hidden" />
       <div className="relative mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12">
-        <div className="grid items-end gap-7 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:gap-14">
-          <div>
-            <p className="t-kicker text-green-text">{copy.run.kicker}</p>
-            <Lines lines={copy.run.lines} className="t-display mt-4 max-w-[8em] text-ink" />
-          </div>
-          <p className="t-body max-w-[54ch] text-muted">{copy.run.body}</p>
+        <div>
+          <p className="t-kicker text-green-text">{copy.run.kicker}</p>
+          <Lines lines={copy.run.lines} className="t-display mt-4 max-w-[9em] text-ink" />
+          <p className="t-body mt-6 max-w-[54ch] text-muted">{copy.run.body}</p>
         </div>
 
         <ul className="mt-12 grid gap-3 sm:grid-cols-2 lg:mt-16 lg:grid-cols-3">
