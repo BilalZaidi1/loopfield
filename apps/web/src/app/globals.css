@@ -280,26 +280,15 @@ html.site-light .site-header[data-theme="dark"] {
   mask-size: calc(var(--iris-from) + var(--iris) * var(--iris-span));
 }
 
-/* Light sections use an airy wash over the fixed city scene; dark gameplay sections keep the original scrims. */
+/* Light editorial sections retain the animated city behind readable copy. */
 .theme-light .scrim-left {
-  background: linear-gradient(90deg, rgba(246, 247, 245, 0.96) 0%, rgba(246, 247, 245, 0.82) 45%, rgba(246, 247, 245, 0) 78%);
+  background: linear-gradient(90deg, rgba(246, 247, 245, 0.76) 0%, rgba(246, 247, 245, 0.48) 42%, rgba(246, 247, 245, 0) 78%);
 }
 .theme-light .scrim-bottom {
-  background: linear-gradient(0deg, rgba(246, 247, 245, 0.98) 0%, rgba(246, 247, 245, 0.78) 48%, rgba(246, 247, 245, 0) 100%);
+  background: linear-gradient(0deg, rgba(246, 247, 245, 0.84) 0%, rgba(246, 247, 245, 0.48) 46%, rgba(246, 247, 245, 0) 100%);
 }
 .theme-light .scrim-soft {
-  background: radial-gradient(120% 90% at 30% 50%, rgba(246, 247, 245, 0.94) 0%, rgba(246, 247, 245, 0.68) 55%, rgba(246, 247, 245, 0) 100%);
-}
-
-/* Light editorial sections keep the grid as a soft texture, not a competing dark scrim. */
-.theme-light .scrim-left {
-  background: linear-gradient(90deg, rgba(246, 247, 245, 0.96) 0%, rgba(246, 247, 245, 0.82) 45%, rgba(246, 247, 245, 0) 78%);
-}
-.theme-light .scrim-bottom {
-  background: linear-gradient(0deg, rgba(246, 247, 245, 0.98) 0%, rgba(246, 247, 245, 0.78) 48%, rgba(246, 247, 245, 0) 100%);
-}
-.theme-light .scrim-soft {
-  background: radial-gradient(120% 90% at 30% 50%, rgba(246, 247, 245, 0.94) 0%, rgba(246, 247, 245, 0.68) 55%, rgba(246, 247, 245, 0) 100%);
+  background: radial-gradient(120% 90% at 30% 50%, rgba(246, 247, 245, 0.72) 0%, rgba(246, 247, 245, 0.38) 55%, rgba(246, 247, 245, 0) 100%);
 }
 
 /* Hairline grid used by quiet surfaces. */
