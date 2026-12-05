@@ -29,7 +29,7 @@ export const copy = {
     body: 'What if your everyday running routes became a playing field? Loopfield turns your daily runs into a competition for virtual territory and fastest-time titles. Explore your city, challenge other runners and give every run a new purpose.',
     secondary: 'See how it works',
     chips: ['Claim virtual territory', 'Chase route titles', 'Run with friends', 'Health stays private'],
-    note: 'Free to download for iPhone and Android.',
+    note: 'Free pilot · iPhone and Android.',
     waitlistNote: 'Coming soon to iPhone and Android.',
     scan: 'Scan to get the app'
   },
@@ -213,7 +213,7 @@ export const copy = {
       {
         id: 'free',
         q: 'Is Loopfield free?',
-        a: 'Loopfield is free to download, and the pilot is free to play.'
+        a: 'Loopfield is free to play during the pilot. Paid subscriptions are turned off for now.'
       },
       {
         id: 'where',
