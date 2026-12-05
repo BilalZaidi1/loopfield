@@ -271,7 +271,7 @@ export const copy = {
   },
 
   footer: {
-    tagline: 'Run a loop. Claim the ground.',
+    tagline: 'Your ground. Your game.',
     iphone: 'Get it for iPhone',
     android: 'Get it for Android',
     links: [

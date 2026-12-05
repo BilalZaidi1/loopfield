@@ -22,13 +22,13 @@ With no variables set, the site is safe to deploy: it shows the waitlist, no sto
 
 | Variable | What it does |
 | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | Canonical URL, used for Open Graph, the sitemap, QR codes and email links. On Vercel it defaults to the project's production domain |
+| `NEXT_PUBLIC_SITE_URL` | Canonical URL, used for Open Graph, `robots.txt`, the sitemap, `llms.txt`, QR codes and email links. On Vercel it defaults to the project's production domain |
 | `NEXT_PUBLIC_IOS_STATE`, `NEXT_PUBLIC_ANDROID_STATE` | `waitlist` (default), `preorder` or `live`, set separately for each store |
 | `NEXT_PUBLIC_IOS_APP_ID` | The numeric Apple ID from App Store Connect |
 | `NEXT_PUBLIC_APPLE_PROVIDER_TOKEN` | The `pt` campaign token. It only exists once the app has analytics data |
 | `NEXT_PUBLIC_ANDROID_PACKAGE` | Defaults to `dev.loopfield.app`. It can't change once published |
 | `NEXT_PUBLIC_OFFICIAL_BADGES` | `1` once the official badge SVGs are in `public/badges` (see the README there) |
-| `NEXT_PUBLIC_PUBLISHER`, `NEXT_PUBLIC_SUPPORT_EMAIL` | Shown in the footer, support, privacy and deletion pages |
+| `NEXT_PUBLIC_PUBLISHER`, `NEXT_PUBLIC_SUPPORT_EMAIL` | Shown in the footer, the support, privacy, terms, press and deletion pages, and `llms.txt`. The support email defaults to `support@loopfield.live` |
 | `NEXT_PUBLIC_POSTHOG_KEY` | PostHog EU, cookieless. Turn on "Enable cookieless tracking" in the project |
 | `RESEND_API_KEY`, `RESEND_SEGMENT_ID`, `WAITLIST_FROM`, `WAITLIST_SECRET` | The waitlist's double opt-in. `WAITLIST_SECRET` must be at least 32 characters. Until all four are set, sign-ups answer "open soon" |
 
