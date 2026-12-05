@@ -12,7 +12,7 @@ import { finalCall } from '@/story/world';
 export function FinalCall() {
   const waitlist = waitlistOnly();
   return (
-    <section data-section="final" className="relative" style={{ height: `${finalCall.heightVh}vh` }}>
+    <section data-section="final" className="theme-dark relative" style={{ height: `${finalCall.heightVh}vh` }}>
       {/* Links to #download land here, with the form showing. Lenis lands 64px above an anchor and a plain jump lands on
           it, so the extra 32px puts both inside the open, pinned stretch. Placed before the stage, so Tab goes to the form. */}
       <span id="download" aria-hidden="true" className="pointer-events-none absolute left-0 h-px w-px" style={{ top: `calc(${finalCall.landVh}vh + 32px)` }} />
