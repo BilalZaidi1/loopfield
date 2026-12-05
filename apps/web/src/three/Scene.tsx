@@ -117,7 +117,7 @@ function World({ compact, onReady }: { compact: boolean; onReady: () => void }) 
     const lightMode = Math.max(heroLight, loopDemoLight, editorialLight, faqLight);
 
     // Retheme the live 3D world for the light marketing chapters instead of hiding it under a white overlay.
-    uniforms.uDim.value = dimAt(T) * (1 - lightMode * 0.42);
+    uniforms.uDim.value = dimAt(T) * (1 - lightMode * 0.76);
     uniforms.uBase.value.lerpColors(DARK_BASE, LIGHT_BASE, lightMode);
     uniforms.uMine.value.lerpColors(DARK_MINE, LIGHT_MINE, lightMode);
     uniforms.uMineLine.value.lerpColors(DARK_MINE_LINE, LIGHT_MINE_LINE, lightMode);
