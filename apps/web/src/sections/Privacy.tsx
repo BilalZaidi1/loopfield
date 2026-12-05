@@ -5,7 +5,7 @@ import { copy } from '@/content/en';
 /** The scene goes still and soft: only the shapes of land remain, never the path. */
 export function Privacy() {
   return (
-    <section id="privacy" data-section="privacy" className="relative py-28 md:py-40">
+    <section id="privacy" data-section="privacy" className="theme-light relative py-28 md:py-40">
       <div className="relative mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12">
         <div className="mx-auto max-w-[780px] text-center">
           <p className="t-kicker text-on-primary-soft">{copy.privacy.kicker}</p>
