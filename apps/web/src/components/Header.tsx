@@ -60,7 +60,7 @@ export function Header() {
           <ProgressMark />
           <Wordmark className="text-[22px] leading-none" />
         </a>
-        <nav aria-label="Sections" className="hidden items-center gap-7 lg:flex">
+        <nav aria-label="Sections" className="hidden items-center gap-5 xl:flex 2xl:gap-7">
           {copy.nav.map((item) => (
             <a key={item.id} href={`#${item.id}`} className="t-label text-muted transition-colors hover:text-ink">
               {item.label}
