@@ -16,7 +16,8 @@ mkdir -p "$LOG_DIR"
 
 step() {
   local name="$1"; shift
-  local log="$LOG_DIR/$(echo "$name" | tr ' /' '__').log"
+  local safe_name="$(printf '%s' "$name" | sed 's/[^A-Za-z0-9_.-]/_/g')"
+  local log="$LOG_DIR/$safe_name.log"
   printf '%-44s' "$name"
   if "$@" >"$log" 2>&1; then
     echo "PASS"; RESULTS+=("PASS  $name")
@@ -73,6 +74,14 @@ else
 fi
 step "mobile: lint (eslint)" npm run lint -w @loopfield/mobile --silent
 step "mobile: unit tests (jest)" npm run test -w @loopfield/mobile --silent -- --ci
+
+# The marketing site is deployed separately from the mobile app. Verify the complete Next.js app here too,
+# so its TypeScript, lint, tests and production build are checked on every pull request.
+step "web: typecheck (Next.js + TypeScript)" npm run typecheck -w @loopfield/web --silent
+step "web: lint (eslint)" npm run lint -w @loopfield/web --silent
+step "web: unit tests (vitest)" npm run test -w @loopfield/web --silent
+step "web: production build (Next.js)" npm run build -w @loopfield/web --silent
+
 step "secret scan" secret_scan
 
 echo
