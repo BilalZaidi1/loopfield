@@ -366,6 +366,55 @@ function ProgressScreen() {
   );
 }
 
+
+/** Messages: private conversations and group chats; all names and message content are illustrative. */
+function MessagesScreen() {
+  const conversations = [
+    { initials: 'M', name: 'Mara', preview: 'Canal loop tomorrow?', time: '2m', unread: true },
+    { initials: 'NO', name: 'Night Owls RC', preview: 'Dev: I will bring the new runners', time: '18m', unread: true },
+    { initials: 'K', name: 'Kai', preview: 'That route title is yours to take.', time: '1h', unread: false },
+    { initials: 'HC', name: 'Harbour Crew', preview: 'Race details are pinned in the group.', time: '3h', unread: false }
+  ];
+  return (
+    <>
+      <StatusBar />
+      <div className="flex items-center justify-between px-4 pt-2">
+        <p className="text-[19px] font-extrabold text-ink">Messages</p>
+        <span className="grid size-8 place-items-center rounded-full bg-primary-soft text-primary">
+          <Icon name="plus" size={17} />
+        </span>
+      </div>
+      <div className="mx-4 mt-4 flex gap-2">
+        <Pill tone="active">Chats</Pill>
+        <Pill>Requests</Pill>
+        <Pill>Archived</Pill>
+      </div>
+      <ul className="mt-3 divide-y divide-white/[0.06] px-4">
+        {conversations.map((item, i) => (
+          <li key={item.name} className="flex items-center gap-3 py-3">
+            <span className={`grid size-10 shrink-0 place-items-center rounded-full text-[11px] font-black ${i % 2 ? 'bg-blue-soft text-blue-text' : 'bg-primary-soft text-on-primary-soft'}`}>
+              {item.initials}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center justify-between gap-2">
+                <span className="truncate text-[11.5px] font-extrabold text-ink">{item.name}</span>
+                <span className="text-[9px] font-semibold text-subtle">{item.time}</span>
+              </span>
+              <span className="mt-1 block truncate text-[10px] font-medium text-muted">{item.preview}</span>
+            </span>
+            {item.unread ? <span className="size-2 rounded-full bg-primary" /> : null}
+          </li>
+        ))}
+      </ul>
+      <div className="mx-4 mt-3 rounded-[16px] bg-surface p-3">
+        <p className="text-[9.5px] font-bold uppercase tracking-[0.14em] text-subtle">Keep it yours</p>
+        <p className="mt-1 text-[10px] leading-4 text-muted">Message requests, privacy controls and group conversations in one place.</p>
+      </div>
+      <TabBar active="inbox" />
+    </>
+  );
+}
+
 export function AppScreen({ id }: { id: ScreenId }) {
   switch (id) {
     case 'home':
