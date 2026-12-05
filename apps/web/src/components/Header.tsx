@@ -41,18 +41,24 @@ function ProgressMark() {
 
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
+  const [themeDark, setThemeDark] = useState(true);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+  useStory((T) => {
+    const dark = T < 2.03 || (T >= 3.0 && T < 4.03) || (T >= 9.98 && T < 11.02);
+    if (dark !== themeDark) setThemeDark(dark);
+  });
   const waitlist = waitlistOnly();
 
   return (
     <header
-      className={`fixed inset-x-0 top-0 z-40 transition-[background-color,border-color,backdrop-filter] duration-300 ${
-        scrolled ? 'border-b border-white/[0.06] bg-bg/70 backdrop-blur-xl' : 'border-b border-transparent'
+      data-theme={themeDark ? 'dark' : 'light'}
+      className={`site-header fixed inset-x-0 top-0 z-40 transition-[background-color,border-color,backdrop-filter] duration-300 ${
+        scrolled ? 'border-b border-line/80 bg-bg/85 backdrop-blur-xl' : 'border-b border-transparent'
       }`}
     >
       <div className="mx-auto flex h-16 w-full max-w-[1280px] items-center justify-between gap-6 px-5 sm:px-8 lg:px-12">
