@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
 import { smoothstep, story, type Tier } from '@/story/state';
-import { beats } from '@/story/world';
+import { beats, cityLightAt, themeCoversAt } from '@/story/world';
 import { detectTier, isCompact } from '@/three/tiers';
 import { useStory } from './useStory';
 
@@ -47,6 +47,9 @@ export function Stage() {
   const [compact, setCompact] = useState(false);
   const [lightTheme, setLightTheme] = useState(true);
   const canvasWrap = useRef<HTMLDivElement>(null);
+  // Every section's cover, by theme, and the opacity last written to each set.
+  const covers = useRef<{ light: HTMLElement[]; dark: HTMLElement[] } | null>(null);
+  const shown = useRef({ light: -1, dark: -1 });
 
   useEffect(() => {
     // Decide the tier and start loading three.js once the page has painted and the browser is idle.
@@ -72,14 +75,25 @@ export function Stage() {
       const blur = smoothstep(beats.privacy.blurIn[0], beats.privacy.blurIn[1], T) * (1 - smoothstep(beats.privacy.blurOut[0], beats.privacy.blurOut[1], T));
       wrap.style.filter = blur > 0.01 && story.tier !== 'low' ? `blur(${(blur * 5).toFixed(2)}px) saturate(${(1 - blur * 0.35).toFixed(2)})` : '';
     }
-    // Keep the non-WebGL fallback in sync with the same light/dark chapter transitions as the live 3D scene.
-    const hero = 1 - smoothstep(0.84, 1.06, T);
-    const loopDemo = smoothstep(2.03, 2.22, T) * (1 - smoothstep(2.82, 3.04, T));
-    const editorial = smoothstep(3.94, 4.14, T) * (1 - smoothstep(9.98, 10.2, T));
-    const faq = smoothstep(10.92, 11.14, T);
-    const light = Math.max(hero, loopDemo, editorial, faq);
-    const nextLightTheme = light > 0.5;
+    // The still field changes theme with the live city, at the same moment, while the covers hide both.
+    const nextLightTheme = cityLightAt(T, story.spans) > 0.5;
     if (nextLightTheme !== lightTheme) setLightTheme(nextLightTheme);
+
+    // Each section hides the city, in its own colour, whenever the city is not in that section's theme.
+    if (!covers.current) {
+      const all = [...document.querySelectorAll<HTMLElement>('.city-cover')];
+      const dark = (el: HTMLElement) => el.parentElement?.classList.contains('theme-dark') ?? false;
+      covers.current = { light: all.filter((el) => !dark(el)), dark: all.filter(dark) };
+    }
+    const next = themeCoversAt(T, story.spans);
+    for (const theme of ['light', 'dark'] as const) {
+      // Never quite opaque: the browser skips drawing the canvas under anything it knows is opaque, and some renderers
+      // skip the mirror-image strip of a WebGL canvas instead. At 0.998 a cover looks the same and nothing is skipped.
+      const value = Math.min(0.998, Math.round(next[theme] * 500) / 500);
+      if (value === shown.current[theme]) continue;
+      shown.current[theme] = value;
+      for (const el of covers.current[theme]) el.style.opacity = String(value);
+    }
   });
 
   return (

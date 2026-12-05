@@ -6,6 +6,7 @@ import { copy } from '@/content/en';
 export function RunSmarter() {
   return (
     <section id="run" data-section="run" className="theme-light relative py-28 md:py-36">
+      <div aria-hidden className="city-cover" />
       <div aria-hidden className="scrim-left pointer-events-none absolute inset-y-0 left-0 hidden w-[58%] md:block" />
       <div aria-hidden className="scrim-cover pointer-events-none absolute inset-0 md:hidden" />
       <div className="relative mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12">

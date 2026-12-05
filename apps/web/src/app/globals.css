@@ -310,6 +310,42 @@ html.site-light .site-header[data-theme="dark"] {
   background: radial-gradient(120% 90% at 30% 50%, rgba(246, 247, 245, 0.72) 0%, rgba(246, 247, 245, 0.38) 55%, rgba(246, 247, 245, 0) 100%);
 }
 
+/*
+ * Each section's own colour over the 3D city, shown whenever the city is not in that section's theme (the stage sets
+ * the opacity as you scroll), so a light section never shows a dark city or a dark section a light one. Dark sections
+ * start covered, which is also how they read before any script has run. Never quite opaque (see Stage).
+ */
+.city-cover {
+  position: absolute;
+  inset: 0;
+  background: var(--lf-bg);
+  opacity: 0;
+  pointer-events: none;
+}
+.theme-dark > .city-cover {
+  opacity: 0.998;
+}
+
+/*
+ * Where a light section meets a dark one, each side fades the city into its own colour towards the edge, so the two
+ * colours meet in one clean line.
+ */
+.edge-top,
+.edge-bottom {
+  position: absolute;
+  inset-inline: 0;
+  height: 34svh;
+  pointer-events: none;
+}
+.edge-top {
+  top: 0;
+  background: linear-gradient(180deg, var(--lf-bg) 0%, color-mix(in srgb, var(--lf-bg) 88%, transparent) 26%, color-mix(in srgb, var(--lf-bg) 52%, transparent) 58%, transparent 100%);
+}
+.edge-bottom {
+  bottom: 0;
+  background: linear-gradient(0deg, var(--lf-bg) 0%, color-mix(in srgb, var(--lf-bg) 88%, transparent) 26%, color-mix(in srgb, var(--lf-bg) 52%, transparent) 58%, transparent 100%);
+}
+
 /* Hairline grid used by quiet surfaces. */
 .hairline {
   border-color: var(--lf-border);

@@ -6,6 +6,7 @@ import { copy } from '@/content/en';
 export function Privacy() {
   return (
     <section id="privacy" data-section="privacy" className="theme-light relative py-28 md:py-40">
+      <div aria-hidden className="city-cover" />
       <div aria-hidden className="scrim-center pointer-events-none absolute inset-x-0 top-0 hidden h-[64%] md:block" />
       <div aria-hidden className="scrim-cover pointer-events-none absolute inset-0 md:hidden" />
       <div className="relative mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12">

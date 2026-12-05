@@ -5,7 +5,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { smoothstep, story, type Tier } from '@/story/state';
-import { beats, buildField, FIELD_RADIUS, INTRO_SECONDS } from '@/story/world';
+import { beats, buildField, cityLightAt, FIELD_RADIUS, INTRO_SECONDS } from '@/story/world';
 import { palette } from '@/theme/brand';
 import { Actors } from './Actors';
 import { dimAt } from './dim';
@@ -112,11 +112,8 @@ function World({ compact, onReady }: { compact: boolean; onReady: () => void }) 
 
     uniforms.uT.value = T;
     uniforms.uIntro.value = introClock.current;
-    const heroLight = 1 - smoothstep(0.84, 1.06, T);
-    const loopDemoLight = smoothstep(2.03, 2.22, T) * (1 - smoothstep(2.82, 3.04, T));
-    const editorialLight = smoothstep(3.94, 4.14, T) * (1 - smoothstep(9.98, 10.2, T));
-    const faqLight = smoothstep(10.92, 11.14, T);
-    const lightMode = Math.max(heroLight, loopDemoLight, editorialLight, faqLight);
+    // Light behind the light sections, dark behind the dark ones; it changes while the page's covers hide it.
+    const lightMode = cityLightAt(T, story.spans);
 
     // Retheme the live 3D world for the light marketing chapters instead of hiding it under a white overlay.
     uniforms.uDim.value = dimAt(T) * (1 - lightMode * 0.76);

@@ -28,6 +28,8 @@ export function Faq() {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <section id="faq" data-section="faq" className="theme-light relative py-28 md:py-36">
+      <div aria-hidden className="city-cover" />
+      <div aria-hidden className="edge-top" />
       {/* The questions are read, not glanced at: an even wash with the city faint behind. */}
       <div aria-hidden className="scrim-cover pointer-events-none absolute inset-x-0 top-0 -bottom-[72px]" />
       <div className="relative mx-auto grid w-full max-w-[1280px] gap-10 px-5 sm:px-8 md:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] md:gap-16 lg:px-12">

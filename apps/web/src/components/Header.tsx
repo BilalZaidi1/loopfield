@@ -5,9 +5,9 @@ import { copy } from '@/content/en';
 import { track } from '@/lib/analytics';
 import { getHref, overallState, waitlistOnly } from '@/lib/stores';
 import { smoothstep, story } from '@/story/state';
-import { darkChapterAt } from '@/story/world';
 import { mark } from '@/theme/brand';
 import { Wordmark } from './LoopMark';
+import { darkAt } from './themeAt';
 import { PillLink } from './Pill';
 import { useStory } from './useStory';
 
@@ -49,8 +49,9 @@ export function Header() {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
-  useStory((T) => {
-    const dark = darkChapterAt(T);
+  useStory(() => {
+    // The section under the header's own middle line decides, not the middle of the screen.
+    const dark = darkAt(32);
     if (dark !== themeDark) setThemeDark(dark);
   });
   const waitlist = waitlistOnly();

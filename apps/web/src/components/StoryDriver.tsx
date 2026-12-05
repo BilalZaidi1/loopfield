@@ -31,6 +31,9 @@ export function StoryDriver() {
         })
         .filter((m) => m.index >= 0)
         .sort((a, b) => a.top - b.top);
+      const spans: number[] = [];
+      for (const m of marks) spans[m.index] = m.height / Math.max(1, window.innerHeight);
+      story.spans = spans;
     };
     measure();
     const resize = new ResizeObserver(measure);

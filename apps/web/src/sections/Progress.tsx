@@ -113,6 +113,7 @@ function WeekChart() {
 export function Progress() {
   return (
     <section id="progress" data-section="progress" className="theme-light relative py-24 md:py-36">
+      <div aria-hidden className="city-cover" />
       <div aria-hidden className="scrim-left pointer-events-none absolute inset-y-0 left-0 hidden w-[60%] xl:block" />
       <div aria-hidden className="scrim-cover pointer-events-none absolute inset-0 xl:hidden" />
       <div className="relative mx-auto grid w-full max-w-[1280px] items-center gap-12 px-5 sm:px-8 lg:px-12 xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-14">

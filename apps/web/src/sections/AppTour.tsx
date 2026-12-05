@@ -36,6 +36,8 @@ export function AppTour() {
 
   return (
     <section id="app" data-section="app" aria-label={copy.app.kicker} className="theme-light relative h-[360vh] md:h-[400vh]">
+      <div aria-hidden className="city-cover" />
+      <div aria-hidden className="edge-bottom" />
       <div className="sticky top-0 flex h-[100svh] items-center overflow-hidden pt-16">
         <div aria-hidden className="scrim-left absolute inset-y-0 left-0 hidden w-[64%] md:block" />
         <div aria-hidden className="scrim-bottom absolute inset-x-0 bottom-0 h-[52%] md:hidden" />

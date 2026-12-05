@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { copy } from '@/content/en';
 import { track } from '@/lib/analytics';
 import { getHref, overallState, waitlistOnly } from '@/lib/stores';
-import { darkChapterAt } from '@/story/world';
 import { PillLink } from './Pill';
+import { darkAt } from './themeAt';
 import { useStory } from './useStory';
 
 /**
@@ -19,7 +19,7 @@ export function StickyGetApp() {
     // Out of the way of the practice board and the final call, which carry their own buttons.
     const next = (T > 1.05 && T < 1.95) || (T > 3.05 && T < 8.92) || T > 10.45;
     if (next !== show) setShow(next);
-    const d = darkChapterAt(T);
+    const d = darkAt(window.innerHeight - 40);
     if (d !== dark) setDark(d);
   });
   const waitlist = waitlistOnly();

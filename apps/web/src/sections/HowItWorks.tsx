@@ -38,6 +38,9 @@ export function HowItWorks({ cells }: { cells: number }) {
 
   return (
     <section id="how" data-section="how" className="theme-dark relative h-[280vh] md:h-[300vh]">
+      <div aria-hidden className="city-cover" />
+      <div aria-hidden className="edge-top" />
+      <div aria-hidden className="edge-bottom" />
       <div className="sticky top-0 flex h-[100svh] flex-col justify-between overflow-hidden pb-28 pt-20 md:pb-0 md:pt-16 md:[justify-content:safe_center]">
         <div aria-hidden className="scrim-left absolute inset-y-0 left-0 hidden w-[62%] md:block" />
         <div aria-hidden className="absolute inset-x-0 top-0 h-[42%] bg-gradient-to-b from-bg/95 via-bg/70 to-transparent md:hidden" />
