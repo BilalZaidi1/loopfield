@@ -41,7 +41,7 @@ function ProgressMark() {
 
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
-  const [themeDark, setThemeDark] = useState(true);
+  const [themeDark, setThemeDark] = useState(false);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
