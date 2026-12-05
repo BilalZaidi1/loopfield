@@ -16,7 +16,7 @@ const chipTones = [
 export function Hero() {
   const waitlist = waitlistOnly();
   return (
-    <section id="top" data-section="hero" className="theme-dark relative flex min-h-[100svh] items-end overflow-hidden pb-10 pt-28 md:items-center md:pb-20">
+    <section id="top" data-section="hero" className="theme-light relative flex min-h-[100svh] items-end overflow-hidden pb-10 pt-28 md:items-center md:pb-20">
       <div aria-hidden className="scrim-left absolute inset-y-0 left-0 hidden w-[68%] md:block" />
       <div aria-hidden className="scrim-bottom absolute inset-x-0 bottom-0 h-[78%] md:hidden" />
       <div className="relative mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12">
