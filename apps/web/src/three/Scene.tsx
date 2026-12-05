@@ -18,14 +18,31 @@ const ZENITH = new THREE.Color('#0D0E12');
 const DUSK = new THREE.Color('#1C1731');
 const FIRST_LIGHT = new THREE.Color('#1B2638');
 
-function SkyDome({ horizon }: { horizon: THREE.Color }) {
+const LIGHT_ZENITH = new THREE.Color('#FAFBFD');
+const LIGHT_HORIZON = new THREE.Color('#E6EBF2');
+const DARK_GROUND = new THREE.Color('#0B0C0E');
+const LIGHT_GROUND = new THREE.Color('#EEF1F5');
+const DARK_BASE = new THREE.Color('#1A1B21');
+const LIGHT_BASE = new THREE.Color('#D2D9E3');
+const DARK_MINE = new THREE.Color('#7C78FF');
+const LIGHT_MINE = new THREE.Color('#7772E8');
+const DARK_MINE_LINE = new THREE.Color('#A9A6FF');
+const LIGHT_MINE_LINE = new THREE.Color('#5550C6');
+const LIGHT_GREY = new THREE.Color('#BEC6D2');
+const LIGHT_GREY_LINE = new THREE.Color('#788598');
+const LIGHT_PARK = new THREE.Color('#D7E9DC');
+const LIGHT_BUILDING = new THREE.Color('#BFC9D6');
+const LIGHT_CLUB = new THREE.Color('#4A91D8');
+const LIGHT_CLUB_LINE = new THREE.Color('#175FA7');
+
+function SkyDome({ horizon, zenith }: { horizon: THREE.Color; zenith: THREE.Color }) {
   const meshRef = useRef<THREE.Mesh>(null);
   const material = useMemo(
     () =>
       new THREE.ShaderMaterial({
         side: THREE.BackSide,
         depthWrite: false,
-        uniforms: { uZenith: { value: ZENITH }, uHorizon: { value: horizon } },
+        uniforms: { uZenith: { value: zenith }, uHorizon: { value: horizon } },
         vertexShader: /* glsl */ `
           varying vec3 vDir;
           void main() {
@@ -61,6 +78,7 @@ function World({ compact, onReady }: { compact: boolean; onReady: () => void }) 
   const geometry = useMemo(() => createFieldGeometry(data), [data]);
   const material = useMemo(() => createFieldMaterial(uniforms), [uniforms]);
   const horizon = useMemo(() => DUSK.clone(), []);
+  const zenith = useMemo(() => ZENITH.clone(), []);
   const groundColor = useMemo(() => new THREE.Color(palette.surfaceSunken), []);
   const { scene, camera } = useThree();
   const readyRef = useRef(false);
@@ -86,17 +104,36 @@ function World({ compact, onReady }: { compact: boolean; onReady: () => void }) 
 
     uniforms.uT.value = T;
     uniforms.uIntro.value = introClock.current;
-    uniforms.uDim.value = dimAt(T);
+    const heroLight = 1 - smoothstep(0.84, 1.06, T);
+    const loopDemoLight = smoothstep(2.03, 2.22, T) * (1 - smoothstep(2.82, 3.04, T));
+    const editorialLight = smoothstep(3.94, 4.14, T) * (1 - smoothstep(9.98, 10.2, T));
+    const faqLight = smoothstep(10.92, 11.14, T);
+    const lightMode = Math.max(heroLight, loopDemoLight, editorialLight, faqLight);
+
+    // Retheme the live 3D world for the light marketing chapters instead of hiding it under a white overlay.
+    uniforms.uDim.value = dimAt(T) * (1 - lightMode * 0.42);
+    uniforms.uBase.value.lerpColors(DARK_BASE, LIGHT_BASE, lightMode);
+    uniforms.uMine.value.lerpColors(DARK_MINE, LIGHT_MINE, lightMode);
+    uniforms.uMineLine.value.lerpColors(DARK_MINE_LINE, LIGHT_MINE_LINE, lightMode);
+    uniforms.uGrey.value.lerpColors(new THREE.Color('#7A7E8C'), LIGHT_GREY, lightMode);
+    uniforms.uGreyLine.value.lerpColors(new THREE.Color('#9CA0AE'), LIGHT_GREY_LINE, lightMode);
+    uniforms.uPark.value.lerpColors(new THREE.Color(palette.greenSoft), LIGHT_PARK, lightMode);
+    uniforms.uBuilding.value.lerpColors(new THREE.Color('#2A2D37'), LIGHT_BUILDING, lightMode);
+    uniforms.uClub.value.lerpColors(new THREE.Color(palette.blue), LIGHT_CLUB, lightMode);
+    uniforms.uClubLine.value.lerpColors(new THREE.Color(palette.blueText), LIGHT_CLUB_LINE, lightMode);
+    groundColor.lerpColors(DARK_GROUND, LIGHT_GROUND, lightMode);
+
     const pulseX = (T - beats.final.pulse) * 9;
     uniforms.uPulse.value = Math.exp(-pulseX * pulseX);
 
-    horizon.copy(DUSK).lerp(FIRST_LIGHT, smoothstep(0.6, 10.6, T));
+    horizon.copy(DUSK).lerp(FIRST_LIGHT, smoothstep(0.6, 10.6, T)).lerp(LIGHT_HORIZON, lightMode);
+    zenith.copy(ZENITH).lerp(LIGHT_ZENITH, lightMode);
     uniforms.uFog.value.copy(horizon);
     const h = camera.position.y;
     const near = 22 + h * 0.65;
     const far = 80 + h * 1.6;
-    uniforms.uFogNear.value = near;
-    uniforms.uFogFar.value = far;
+    uniforms.uFogNear.value = THREE.MathUtils.lerp(near, near + 15, lightMode);
+    uniforms.uFogFar.value = THREE.MathUtils.lerp(far, far + 45, lightMode);
     if (scene.fog instanceof THREE.Fog) {
       scene.fog.color.copy(horizon);
       scene.fog.near = near;
@@ -111,7 +148,7 @@ function World({ compact, onReady }: { compact: boolean; onReady: () => void }) 
 
   return (
     <>
-      <SkyDome horizon={horizon} />
+      <SkyDome horizon={horizon} zenith={zenith} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]}>
         <planeGeometry args={[600, 600]} />
         <meshBasicMaterial color={groundColor} />
