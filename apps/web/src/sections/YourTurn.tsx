@@ -20,7 +20,7 @@ export function YourTurn() {
           <Lines lines={copy.turn.lines} className="t-display mt-4 text-ink" />
           <p className="t-body mt-6 max-w-[34ch] text-muted">{copy.turn.body}</p>
         </div>
-        <div className="md:col-start-2 md:row-span-2 md:row-start-1 md:self-center">
+        <div className="theme-dark md:col-start-2 md:row-span-2 md:row-start-1 md:self-center">
           <DrawPad onClaim={onClaim} />
         </div>
         <div
