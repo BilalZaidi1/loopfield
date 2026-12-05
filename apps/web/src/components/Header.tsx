@@ -49,7 +49,7 @@ export function Header() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
   useStory((T) => {
-    const dark = T < 2.03 || (T >= 3.0 && T < 4.03) || (T >= 9.98 && T < 11.02);
+    const dark = (T >= 1.0 && T < 2.03) || (T >= 3.0 && T < 4.03) || (T >= 9.98 && T < 11.02);
     if (dark !== themeDark) setThemeDark(dark);
   });
   const waitlist = waitlistOnly();
