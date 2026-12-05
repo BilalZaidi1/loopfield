@@ -48,8 +48,8 @@ export function HowItWorks({ cells }: { cells: number }) {
 
         <div className="relative mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12">
           <p className="t-kicker text-primary">{copy.how.kicker}</p>
-          <Lines lines={copy.how.lines} className="t-display mt-4 max-w-[9em] text-ink" />
-          <ol className="mt-10 hidden max-w-[460px] gap-1.5 md:grid [@media(max-height:760px)]:mt-5">
+          <Lines lines={copy.how.lines} className="t-display mt-4 max-w-[9em] text-ink [@media(max-height:900px)]:[font-size:min(var(--display-size),10svh)]!" />
+          <ol className="mt-10 hidden max-w-[460px] gap-1.5 md:grid [@media(max-height:900px)]:mt-6">
             {steps.map((s, i) => {
               const active = i === step;
               const done = i < step;
@@ -57,29 +57,38 @@ export function HowItWorks({ cells }: { cells: number }) {
                 <li
                   key={s.title}
                   aria-current={active ? 'step' : undefined}
-                  className={`flex gap-4 rounded-[20px] px-4 py-3.5 transition [@media(max-height:760px)]:py-2-[background-color,opacity] duration-500 ${active ? 'bg-white/[0.06]' : ''} ${
+                  className={`flex gap-4 rounded-[20px] px-4 py-3.5 transition-[background-color,opacity] duration-500 [@media(max-height:900px)]:py-2.5 ${active ? 'bg-white/[0.06]' : ''} ${
                     active || done ? 'opacity-100' : 'opacity-45'
                   }`}
                 >
                   <span className={`mt-0.5 ${badge(i, active, done)}`}>{i + 1}</span>
                   <span>
-                    <span className="t-headline block text-ink">{s.title}</span>
-                    <span className="mt-1 block text-[16px] leading-6 text-muted">{s.body}</span>
+                    {/* As tall as the number beside it on short windows, so a step's height is its title plus its open
+                        description and the list keeps one height while one step closes and the next opens. */}
+                    <span className="t-headline block text-ink [@media(max-height:800px)]:flex [@media(max-height:800px)]:min-h-[34px] [@media(max-height:800px)]:items-center">
+                      {s.title}
+                    </span>
+                    {/* On short windows only the current step keeps its description open, as phones show it. */}
+                    <span className={`grid grid-rows-[1fr] transition-[grid-template-rows] duration-500 ${active ? '' : '[@media(max-height:800px)]:grid-rows-[0fr]'}`}>
+                      <span className="min-h-0 overflow-hidden">
+                        <span className="block pt-1 text-[16px] leading-6 text-muted">{s.body}</span>
+                      </span>
+                    </span>
                   </span>
                 </li>
               );
             })}
           </ol>
-          <div ref={(el) => void (counterWraps.current[0] = el)} className="mt-8 hidden items-baseline gap-3 opacity-0 md:flex [@media(max-height:760px)]:mt-4">
+          <div ref={(el) => void (counterWraps.current[0] = el)} className="mt-8 hidden items-baseline gap-3 opacity-0 md:flex [@media(max-height:900px)]:mt-5">
             <span
               ref={(el) => void (counters.current[0] = el)}
-              className="font-display text-[clamp(56px,min(7.5vw,10svh),112px)] font-black italic leading-none tracking-[-0.035em] text-primary tabular"
+              className="font-display text-[clamp(56px,min(7.5vw,10svh),112px)] font-black italic leading-none tracking-[-0.035em] text-primary tabular [@media(max-height:900px)]:text-[clamp(48px,min(7.5vw,9svh),112px)]"
             >
               +0
             </span>
             <span className="t-kicker text-muted">{copy.how.counterLabel}</span>
           </div>
-          <div className="mt-8 hidden h-[3px] w-full max-w-[460px] overflow-hidden rounded-full bg-white/10 md:block [@media(max-height:760px)]:mt-4" aria-hidden>
+          <div className="mt-8 hidden h-[3px] w-full max-w-[460px] overflow-hidden rounded-full bg-white/10 md:block [@media(max-height:900px)]:mt-5" aria-hidden>
             <div ref={(el) => void (bars.current[0] = el)} className="h-full origin-left scale-x-0 rounded-full bg-gradient-to-r from-[#4FA8FF] to-primary" />
           </div>
         </div>
