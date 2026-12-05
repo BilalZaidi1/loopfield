@@ -47,6 +47,7 @@ export function Stage() {
   const [compact, setCompact] = useState(false);
   const canvasWrap = useRef<HTMLDivElement>(null);
   const veil = useRef<HTMLDivElement>(null);
+  const lightWash = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     // Decide the tier and start loading three.js once the page has painted and the browser is idle.
@@ -73,6 +74,13 @@ export function Stage() {
       wrap.style.filter = blur > 0.01 && story.tier !== 'low' ? `blur(${(blur * 5).toFixed(2)}px) saturate(${(1 - blur * 0.35).toFixed(2)})` : '';
     }
     if (veil.current) veil.current.style.opacity = String(smoothstep(11.1, 11.6, T) * 0.7);
+
+    // Let the 3D city lead the dark gameplay chapters, then wash it back for the light editorial sections.
+    const loopDemo = smoothstep(2.03, 2.22, T) * (1 - smoothstep(2.82, 3.04, T));
+    const editorial = smoothstep(3.94, 4.14, T) * (1 - smoothstep(9.98, 10.2, T));
+    const faq = smoothstep(10.92, 11.14, T);
+    const light = Math.max(loopDemo, editorial, faq);
+    if (lightWash.current) lightWash.current.style.opacity = String((light * 0.97).toFixed(3));
   });
 
   return (
@@ -81,7 +89,8 @@ export function Stage() {
       <div ref={canvasWrap} className={`absolute inset-0 transition-opacity duration-1000 ${ready ? 'opacity-100' : 'opacity-0'}`}>
         {load && tier !== 'none' ? <Scene tier={tier} compact={compact} onReady={() => setReady(true)} /> : null}
       </div>
-      <div ref={veil} className="absolute inset-0 bg-bg opacity-0" />
+      <div ref={veil} className="absolute inset-0 bg-[#101114] opacity-0" />
+      <div ref={lightWash} className="absolute inset-0 bg-bg opacity-0 transition-opacity duration-500" />
     </div>
   );
 }
