@@ -76,10 +76,11 @@ export function Stage() {
     if (veil.current) veil.current.style.opacity = String(smoothstep(11.1, 11.6, T) * 0.7);
 
     // Let the 3D city lead the dark gameplay chapters, then wash it back for the light editorial sections.
+    const hero = 1 - smoothstep(0.84, 1.06, T);
     const loopDemo = smoothstep(2.03, 2.22, T) * (1 - smoothstep(2.82, 3.04, T));
     const editorial = smoothstep(3.94, 4.14, T) * (1 - smoothstep(9.98, 10.2, T));
     const faq = smoothstep(10.92, 11.14, T);
-    const light = Math.max(loopDemo, editorial, faq);
+    const light = Math.max(hero, loopDemo, editorial, faq);
     if (lightWash.current) lightWash.current.style.opacity = String((light * 0.97).toFixed(3));
   });
 
