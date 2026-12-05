@@ -79,7 +79,7 @@ function WeekChart() {
   const { week } = copy.progress;
   const max = Math.max(...week.days.map((d) => d.v));
   return (
-    <div ref={ref} className="rounded-[24px] bg-surface/90 p-5 ring-1 ring-white/[0.08] backdrop-blur-md sm:p-6">
+    <div ref={ref} className="rounded-[24px] bg-surface p-5 ring-1 ring-line shadow-[var(--lf-shadow-raised)] backdrop-blur-md sm:p-6">
       <div className="flex items-end justify-between gap-4">
         <div>
           <p className="t-kicker text-green-text">{week.label}</p>
