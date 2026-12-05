@@ -68,7 +68,7 @@ export function AppTour() {
             <div className="relative h-[484px] w-[234px] [@media(max-height:740px)]:h-[384px] [@media(max-height:740px)]:w-[186px] sm:h-[620px] sm:w-[300px] sm:[@media(max-height:740px)]:h-[484px] sm:[@media(max-height:740px)]:w-[234px] md:[@media(max-height:820px)]:h-[527px] md:[@media(max-height:820px)]:w-[255px]">
               <div className="absolute left-0 top-0 origin-top-left scale-[0.78] [perspective:1400px] [@media(max-height:740px)]:scale-[0.62] sm:scale-100 sm:[@media(max-height:740px)]:scale-[0.78] md:[@media(max-height:820px)]:scale-[0.85]">
                 <div ref={phone} className="phone w-[300px] will-change-transform [transform-style:preserve-3d]">
-                  <div className="phone-screen h-[600px] w-[280px]">
+                  <div className="phone-screen theme-dark h-[600px] w-[280px]">
                     {screens.map((s, i) => (
                       <div
                         key={s.id}
