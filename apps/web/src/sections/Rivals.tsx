@@ -8,7 +8,7 @@ import { copy } from '@/content/en';
 import { beats } from '@/story/world';
 import { territory } from '@/theme/brand';
 
-const factTones = ['bg-primary-soft text-on-primary-soft', 'bg-green-soft text-green-text', 'bg-white/[0.07] text-muted'] as const;
+const factTones = ['bg-primary-soft text-on-primary-soft', 'bg-green-soft text-green-text', 'bg-blue-soft text-blue-text', 'bg-white/[0.07] text-muted'] as const;
 
 /** A notification card in the app's style, dropping in on its beat. */
 function Toast({ shown, avatar, who, text, when }: { shown: boolean; avatar: ReactNode; who: string; text: string; when: string }) {
@@ -36,8 +36,11 @@ export function Rivals({ lost, reclaimed }: { lost: number; reclaimed: number })
   });
 
   return (
-    <section id="rivals" data-section="rivals" className="relative h-[220vh]">
-      <div className="sticky top-0 flex h-[100svh] items-end overflow-hidden pb-24 md:items-center md:pb-0">
+    <section id="rivals" data-section="rivals" className="theme-dark relative h-[220vh]">
+      <div aria-hidden className="city-cover" />
+      <div aria-hidden className="edge-top" />
+      <div aria-hidden className="edge-bottom" />
+      <div className="sticky top-0 flex h-[100svh] items-end overflow-hidden pb-24 md:items-center md:pb-0 md:pt-16">
         <div aria-hidden className="scrim-left absolute inset-y-0 left-0 hidden w-[70%] md:block" />
         <div aria-hidden className="scrim-bottom absolute inset-x-0 bottom-0 h-[78%] md:hidden" />
 

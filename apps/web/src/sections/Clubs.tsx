@@ -13,7 +13,7 @@ const card = copy.clubs.card;
 function ClubCard({ shown }: { shown: boolean }) {
   return (
     <div
-      className={`w-full max-w-[360px] overflow-hidden rounded-[24px] bg-surface/95 shadow-[var(--lf-shadow-floating)] ring-1 ring-white/10 backdrop-blur-md transition-[opacity,translate,scale] duration-[var(--dur-sheet)] ease-[var(--ease-sheet)] ${
+      className={`theme-dark w-full max-w-[360px] overflow-hidden rounded-[24px] bg-surface/95 shadow-[var(--lf-shadow-floating)] ring-1 ring-white/10 backdrop-blur-md transition-[opacity,translate,scale] duration-[var(--dur-sheet)] ease-[var(--ease-sheet)] ${
         shown ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'
       }`}
     >
@@ -68,23 +68,24 @@ function ClubCard({ shown }: { shown: boolean }) {
 export function Clubs() {
   const [shown, setShown] = useState(false);
   useStory((T) => {
-    const s = T >= beats.clubs.claim + 0.02 && T < 5.98;
+    const s = T >= beats.clubs.claim + 0.02 && T < 6.98;
     if (s !== shown) setShown(s);
   });
 
   return (
-    <section id="clubs" data-section="clubs" className="relative h-[220vh]">
-      <div className="sticky top-0 flex h-[100svh] items-end overflow-hidden pb-24 md:items-center md:pb-0">
+    <section id="clubs" data-section="clubs" className="theme-light relative h-[220vh]">
+      <div aria-hidden className="city-cover" />
+      <div className="sticky top-0 flex h-[100svh] items-end overflow-hidden pb-24 md:items-center md:pb-0 md:pt-16">
         <div aria-hidden className="scrim-left absolute inset-y-0 left-0 hidden w-[70%] md:block" />
         <div aria-hidden className="scrim-bottom absolute inset-x-0 bottom-0 h-[80%] md:hidden" />
 
-        <div aria-hidden className="absolute inset-x-5 top-20 z-10 flex justify-center max-md:[@media(max-height:780px)]:hidden sm:inset-x-8 md:inset-x-auto md:bottom-[9%] md:right-[5%] md:top-auto lg:right-[7%]">
+        <div aria-hidden className="absolute inset-x-5 top-20 z-10 flex justify-center max-md:[@media(max-height:1020px)]:hidden md:max-lg:hidden sm:inset-x-8 md:inset-x-auto md:bottom-[9%] md:right-[5%] md:top-auto lg:right-[7%]">
           <ClubCard shown={shown} />
         </div>
 
         <div className="relative mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-12">
           <p className="t-kicker text-blue-text">{copy.clubs.kicker}</p>
-          <Lines lines={copy.clubs.lines} className="t-display mt-4 max-w-[9em] text-ink" />
+          <Lines lines={copy.clubs.lines} className="t-display mt-4 max-w-[9.5em] text-ink" />
           <p className="t-body mt-6 max-w-[38ch] text-muted">{copy.clubs.body}</p>
           <p className="t-label mt-5 flex max-w-[40ch] items-center gap-2.5 text-ink">
             <span className="grid size-8 shrink-0 place-items-center rounded-full bg-orange-soft text-orange-text">
@@ -92,16 +93,17 @@ export function Clubs() {
             </span>
             {copy.clubs.season}
           </p>
-          <ul className="mt-7 flex flex-wrap gap-2" aria-label="Rankings">
+          <ul className="mt-7 flex flex-wrap gap-2" aria-label="Community features">
             {copy.clubs.scopes.map((s) => (
               <li
                 key={s}
-                className={`t-label rounded-full px-3.5 py-2 ${s === 'Group' ? 'bg-ink text-block-ink' : 'bg-white/[0.06] text-muted ring-1 ring-inset ring-white/10'}`}
+                className={`t-label rounded-full px-3.5 py-2 ${s === 'Groups' ? 'bg-ink text-bg' : 'bg-surface-alt text-muted ring-1 ring-inset ring-line'}`}
               >
                 {s}
               </li>
             ))}
           </ul>
+          <p className="t-caption mt-4 max-w-[42ch] text-subtle">{copy.clubs.disclaimer}</p>
         </div>
       </div>
     </section>

@@ -5,15 +5,17 @@
  */
 export const copy = {
   meta: {
-    title: 'Loopfield: Run a loop. Claim the ground.',
+    title: 'Loopfield: Your ground. Your game.',
     description:
-      'Loopfield turns the loops you run into territory on a shared map. Hold your ground, race for route titles and run with your group.'
+      'A social running game where GPS runs fuel territory battles, route titles, training insights and community. Your health data stays on your phone.'
   },
   nav: [
     { id: 'how', label: 'How it works' },
-    { id: 'rivals', label: 'Rivals' },
-    { id: 'titles', label: 'Titles' },
+    { id: 'turn', label: 'Territory' },
+    { id: 'titles', label: 'Route titles' },
+    { id: 'run', label: 'Run smarter' },
     { id: 'clubs', label: 'Groups' },
+    { id: 'progress', label: 'Progress' },
     { id: 'privacy', label: 'Privacy' },
     { id: 'faq', label: 'FAQ' }
   ],
@@ -22,39 +24,39 @@ export const copy = {
   joinWaitlist: 'Join the waitlist',
 
   hero: {
-    kicker: 'The running game played on your streets',
-    lines: ['Run a loop.', 'Claim the ground.'],
-    body: 'Loopfield turns the loops you run into territory on a shared map. Hold your ground, race for route titles and run with your group.',
+    kicker: 'YOUR GROUND. YOUR GAME.',
+    lines: ['Your streets', 'just became a game.'],
+    body: 'What if your everyday running routes became a playing field? Loopfield turns your daily runs into a competition for virtual territory and fastest-time titles. Explore your city, challenge other runners and give every run a new purpose.',
     secondary: 'See how it works',
-    chips: ['Claim land with loops', 'Hold route titles', 'Run with groups', 'Health stays on your phone'],
-    note: 'Free to download for iPhone and Android.',
+    chips: ['Claim virtual territory', 'Chase route titles', 'Run with friends', 'Health stays private'],
+    note: 'Free pilot · iPhone and Android.',
     waitlistNote: 'Coming soon to iPhone and Android.',
     scan: 'Scan to get the app'
   },
 
   how: {
     kicker: 'How it works',
-    lines: ['Your run', 'draws the map.'],
+    lines: ['Every run can', 'change the map.'],
     steps: [
       { title: 'Start a territory run.', body: 'Tap Go, then Start, on your streets, in a park or round the block.' },
       { title: 'Close the loop.', body: 'Finish near where you started. The gap glows orange as you come back.' },
       {
         title: 'The ground turns violet.',
-        body: 'Every cell fully inside your loop becomes yours on the shared map, for every runner to see.'
+        body: 'When a loop meets the rules, eligible cells inside it can become yours on the shared map.'
       }
     ],
     counterLabel: 'cells'
   },
 
   turn: {
-    kicker: 'Your turn',
-    lines: ['Your turn.'],
-    body: 'Draw a loop with your finger or mouse. End where you began.',
+    kicker: 'PUT YOURSELF ON THE MAP',
+    lines: ['What could you claim?'],
+    body: 'Draw a loop on the practice board. Close it near your start to see which cells could be claimed.',
     start: 'Press on the board and draw a loop.',
     close: 'Come back to the start to close it.',
     small: 'Bigger. A loop needs ground inside.',
     yours: (n: number) => `${n} cells are yours.`,
-    took: (n: number) => `${n} taken from rivals. The newest loop wins.`,
+    took: (n: number) => String(n) + ' taken from rivals. A later valid loop can take them.',
     grey: 'Grey cells are never awarded.',
     cells: 'cells',
     cta: 'Now try your actual streets.',
@@ -65,12 +67,13 @@ export const copy = {
 
   rivals: {
     kicker: 'Rivals',
-    lines: ['Ground', 'changes hands.'],
-    body: 'The newest loop takes each cell. A rival can run through your streets tonight; you can take them back tomorrow.',
+    lines: ["The map doesn't", 'stay yours.'],
+    body: 'Every claimed cell can change hands. A later verified loop can take it; movement points give you a way to reclaim cells you used to hold.',
     facts: [
-      { icon: 'hexagon', text: 'Lost ground stays outlined in your colour.' },
-      { icon: 'bolt', text: 'Every run earns movement points to reclaim it.' },
-      { icon: 'lock', text: 'Grey zones are never awarded.' }
+      { icon: 'hexagon', text: 'Lost cells stay outlined so you can find them.' },
+      { icon: 'bolt', text: 'Use movement points to reclaim ground you held before.' },
+      { icon: 'compass', text: 'Your explored places stay private, even when territory changes hands.' },
+      { icon: 'lock', text: 'Grey and protected zones are never awarded.' }
     ],
     toast: { who: 'Kai', text: (n: number) => `took ${n} of your cells near the canal.`, when: 'now' },
     reclaim: { who: 'You', text: (n: number) => `took ${n} back with movement points.`, when: 'now' }
@@ -78,22 +81,38 @@ export const copy = {
 
   titles: {
     kicker: 'Route titles',
-    lines: ['Fastest time', 'holds the title.'],
-    body: 'Approved routes run one way. Make a timed attempt; the fastest valid time takes the title. Titles and land are separate games, so a sprinter and a long-hauler can both win.',
+    lines: ['Someone has the', 'fastest time. Take it.'],
+    body: 'Run a published route in its set direction. The fastest valid time holds the title — a separate competition from territory, so you can chase both.',
     time: { minutes: 11, seconds: 42 },
     chip: 'Title · Riverside 3K',
-    trust: 'Every attempt is checked for GPS quality, bikes and cars.'
+    trust: 'Attempts are checked for GPS quality and suspicious movement.'
+  },
+
+  run: {
+    kicker: 'Run smarter',
+    lines: ['More to every', 'kilometre.'],
+    body: 'Loopfield is built for the whole run, not just the territory it earns. Record your effort, understand your progress and revisit the routes that got you there.',
+    features: [
+      { icon: 'route', title: 'Track every detail', body: 'Record GPS runs, then review distance, pace, splits, activity history and personalised run highlights.' },
+      { icon: 'map', title: 'Plan your next route', body: 'Save routes for your next run, keep route maps available offline and get alerts when you drift off route.' },
+      { icon: 'heart', title: 'Understand your training', body: 'See heart-rate zones, effort, training load and estimated race times. Connect Apple Health or Health Connect for private health insights.' },
+      { icon: 'compass', title: 'Replay the route', body: 'Relive your own run in 3D, with pace-shaded sections and kilometre markers.' },
+      { icon: 'calendar', title: 'Look after your gear', body: 'Track mileage for each shoe pair and get reminders as your shoes approach their target distance.' },
+      { icon: 'flag', title: 'Explore beyond territory', body: 'Keep a private record of places you have explored, even when another runner takes the territory.' }
+    ],
+    privacyNote: 'Health readings and training insights stay on your phone. Training information is not medical advice.'
   },
 
   clubs: {
-    kicker: 'Groups and seasons',
-    lines: ['Bring your crew.'],
-    body: 'Join or start a group, public or private, chat, run group races and events, and climb the standings together.',
-    season: 'Seasons start empty. The all-time map remembers.',
-    scopes: ['Everyone', 'Country', 'City', 'Friends', 'Group'],
+    kicker: 'Groups and community',
+    lines: ['Bring your crew.', 'Take on the city.'],
+    body: 'Follow runners, post updates and 24-hour Stories, and message friends or groups. Start public or private groups, take on group races and events, and share live runs with friends you choose.',
+    season: 'Build shared goals, climb group standings and give your crew more reasons to run together.',
+    scopes: ['Following', 'Stories', 'Messages', 'Groups', 'Races', 'Live runs'],
+    disclaimer: 'Illustrative group names and standings — not live member data.',
     card: {
       name: 'Night Owls RC',
-      meta: '38 members · Group race',
+      meta: 'Sample group · Season race',
       standing: '2nd',
       standingLabel: 'this season',
       cells: '1,240',
@@ -107,8 +126,8 @@ export const copy = {
 
   progress: {
     kicker: 'Progress',
-    lines: ['Every run counts.'],
-    body: 'Weekly distance, goals, personal bests and badges. Connect Apple Health or Health Connect for a dashboard that stays on your phone.',
+    lines: ['Give every run', 'something to chase.'],
+    body: 'Set weekly goals, complete challenges across six categories and earn Bronze-to-Platinum badges. Follow personal bests, training load and effort trends, then compare achievement rankings with friends, your city, country or group.',
     badges: [
       { metal: 'bronze', icon: 'route', label: 'Route' },
       { metal: 'silver', icon: 'calendar', label: 'Streak' },
@@ -134,8 +153,8 @@ export const copy = {
 
   privacy: {
     kicker: 'Privacy',
-    lines: ['Your run', 'stays yours.'],
-    lead: 'Other runners see the ground you claim, never your raw GPS trace.',
+    lines: ['Compete openly.', 'Keep your route private.'],
+    lead: 'Your running should be yours. Public competition shows results, not your raw GPS trace or private health readings.',
     cards: [
       {
         icon: 'heart',
@@ -144,33 +163,33 @@ export const copy = {
       },
       { icon: 'eye-off', title: 'No raw traces.', body: 'Other runners see your results, not your GPS trace.' },
       { icon: 'flag', title: 'Start and finish hidden.', body: 'Shared runs are trimmed, so your front door stays private.' },
-      { icon: 'calendar', title: 'Published later.', body: 'Runs appear after a delay, so nobody can follow you live. Stories go out only when you post them.' },
+      { icon: 'calendar', title: 'Public results are delayed.', body: 'Public competition results appear after a delay. Live sharing is separate and only starts when you choose friends to share with.' },
       { icon: 'camera', title: 'Clean photos.', body: 'Location data is removed before a photo uploads.' },
       {
         icon: 'lock',
         title: 'Your audience, your call.',
-        body: 'Share each run with exactly who you choose. Analytics only if you opt in.'
+        body: 'Choose who sees your activities, stories and posts. Follow, mute or block people as needed.'
       }
     ]
   },
 
   app: {
     kicker: 'The app',
-    lines: ['The whole game', 'in your pocket.'],
+    lines: ['The whole game.', 'Right in your pocket.'],
     screens: [
-      { id: 'map', title: 'Map', body: 'See who holds what nearby.' },
-      { id: 'record', title: 'Go', body: 'One tap on Start, big numbers.' },
-      { id: 'summary', title: 'Run summary', body: 'Cells claimed, pace and splits.' },
-      { id: 'progress', title: 'Progress', body: 'Goals and personal bests.' },
-      { id: 'clubs', title: 'Groups', body: 'Chat, races and standings.' }
+      { id: 'home', title: 'Home', body: 'Stories, Following and Discover bring your running community together.' },
+      { id: 'progress', title: 'Progress', body: 'Goals, challenges, achievements and training insights.' },
+      { id: 'record', title: 'Go', body: 'Start a GPS run and follow distance, pace and your route.' },
+      { id: 'map', title: 'Map', body: 'See territory, rivals, route titles and your explorations.' },
+      { id: 'inbox', title: 'Messages', body: 'Keep up with friends and the groups you run with.' }
     ],
-    disclaimer: 'Screens show invented runners and places.'
+    disclaimer: 'Interface previews use illustrative runners, groups and activity data.'
   },
 
   final: {
-    lines: ['Your streets', 'are unclaimed.'],
-    body: 'For now. Get Loopfield and take them first.',
-    waitlistBody: 'For now. Join the waitlist and claim them first.'
+    lines: ['Your city is waiting', 'for its first challengers.'],
+    body: 'Make your next run count. Download Loopfield and take your place on the map.',
+    waitlistBody: 'Make your next run count. Join the waitlist and be among the first to play.'
   },
 
   waitlist: {
@@ -194,32 +213,52 @@ export const copy = {
       {
         id: 'free',
         q: 'Is Loopfield free?',
-        a: 'Loopfield is free to download, and the pilot is free to play.'
+        a: 'Loopfield is free to play during the pilot. Paid subscriptions are turned off for now.'
       },
       {
         id: 'where',
         q: 'Where can I play?',
-        a: 'Loopfield is opening city by city. Join the waitlist and we’ll email you when it launches.'
+        a: 'Loopfield is opening city by city. Join the waitlist and we will email you when it launches in your area.'
       },
       {
         id: 'loop',
-        q: 'What counts as a loop?',
-        a: 'Start a territory run and finish near where you started. Cells fully inside an eligible loop become yours. The rules are still being tuned in field tests.'
+        q: 'What counts as a territory loop?',
+        a: 'Start a territory run and finish near where you started. Only eligible virtual cells inside a valid loop can be claimed; this is map territory, not ownership of real-world property. Protected areas are never awarded.'
       },
       {
-        id: 'watch',
-        q: 'Do I need a watch?',
-        a: 'No. Loopfield records runs with your phone’s GPS. Apple Health and Health Connect are optional.'
+        id: 'private-run',
+        q: 'Can I record a run without competing?',
+        a: 'Yes. Private runs add to your activity history and can earn movement points, but they do not capture territory or earn route titles.'
       },
       {
         id: 'see',
         q: 'What do other runners see?',
-        a: 'The land you hold, your results and what you choose to share. Never your raw GPS trace or your health data.'
+        a: 'They see the territory you claim and the activity details you choose to publish — never your raw GPS trace or private health readings.'
+      },
+      {
+        id: 'live',
+        q: 'Can I share a live run?',
+        a: 'Live sharing is optional. You choose which friends can see your position, and protected areas stay hidden. Public competition results are delayed.'
+      },
+      {
+        id: 'health',
+        q: 'Do I need a watch or a health account?',
+        a: 'No. Loopfield records GPS runs on your phone. Apple Health and Health Connect are optional ways to add private health insights; their readings stay on your phone.'
+      },
+      {
+        id: 'training',
+        q: 'Does Loopfield give training advice?',
+        a: 'It shows effort, training load, heart-rate zones and estimated race times as informational tools, not medical advice.'
+      },
+      {
+        id: 'replay',
+        q: 'Can I replay a run?',
+        a: 'Yes. Completed runs can be replayed in 3D on your phone, with pace-shaded sections and distance markers.'
       },
       {
         id: 'cheat',
         q: 'Can people cheat?',
-        a: 'Every run is checked for GPS quality, bikes and cars, and suspicious results go to review.'
+        a: 'Runs are checked for GPS quality, suspicious movement and vehicle-speed patterns. Results that need another look can be reviewed.'
       },
       {
         id: 'delete',
@@ -232,7 +271,7 @@ export const copy = {
   },
 
   footer: {
-    tagline: 'Run a loop. Claim the ground.',
+    tagline: 'Your ground. Your game.',
     iphone: 'Get it for iPhone',
     android: 'Get it for Android',
     links: [

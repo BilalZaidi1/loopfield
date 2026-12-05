@@ -15,7 +15,7 @@ export const site = {
   name: 'Loopfield',
   url: (process.env.NEXT_PUBLIC_SITE_URL || (vercelProduction ? `https://${vercelProduction}` : 'http://localhost:3200')).replace(/\/$/, ''),
   publisher: process.env.NEXT_PUBLIC_PUBLISHER ?? 'Loopfield',
-  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? 'support@example.com',
+  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL || 'support@loopfield.live',
   ios: {
     state: storeState(process.env.NEXT_PUBLIC_IOS_STATE),
     /** The numeric Apple ID App Store Connect assigns when the app record is created. */

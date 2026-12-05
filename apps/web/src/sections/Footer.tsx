@@ -9,7 +9,7 @@ import { getHref, storeState, type StorePlatform } from '@/lib/stores';
 export function Footer({ onHome = false }: { onHome?: boolean }) {
   const stores = (['ios', 'android'] as StorePlatform[]).filter((p) => storeState(p) !== 'waitlist');
   return (
-    <footer className="relative border-t border-white/[0.06] bg-bg">
+    <footer className="theme-light relative border-t border-line bg-bg">
       <div className="mx-auto w-full max-w-[1280px] px-5 pb-32 pt-14 sm:px-8 md:py-16 lg:px-12">
         <div className="flex flex-col gap-10 md:flex-row md:items-start md:justify-between">
           <div>
@@ -59,7 +59,7 @@ export function Footer({ onHome = false }: { onHome?: boolean }) {
             </nav>
           </div>
         </div>
-        <div className="mt-12 flex flex-col gap-6 border-t border-white/[0.06] pt-8 md:flex-row md:items-end md:justify-between">
+        <div className="mt-12 flex flex-col gap-6 border-t border-line pt-8 md:flex-row md:items-end md:justify-between">
           <div className="t-caption grid max-w-[70ch] gap-1.5 text-subtle">
             <p>
               © {new Date().getFullYear()} {site.publisher}. {requirementsLine}.

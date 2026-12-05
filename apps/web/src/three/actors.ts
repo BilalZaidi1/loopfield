@@ -124,8 +124,8 @@ export const actors: ActorSpec[] = [
       solid: i === 2 ? territory.path : palette.blueText,
       dot: i === 2 ? palette.orange : palette.blueText,
       width: i === 2 ? 4 : 3,
-      visible: [5.06, fade],
-      dotVisible: [5.1, 5.72],
+      visible: [6.06, fade],
+      dotVisible: [6.1, 6.72],
       restOpacity: 0.45,
       loop: true
     })

@@ -17,7 +17,9 @@ export const story = {
   /** False with Reduce Motion or the footer's Pause motion: no easing, no camera flight, no intro. */
   motion: true,
   tier: 'none' as Tier,
-  pointer: { x: 0, y: 0 }
+  pointer: { x: 0, y: 0 },
+  /** Each section's height in screens, by its index in SECTIONS: where an edge between two sections sits on screen. */
+  spans: [] as number[]
 };
 
 const listeners = new Set<Listener>();

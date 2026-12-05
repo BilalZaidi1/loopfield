@@ -1,4 +1,5 @@
 import { catmullRom, cellsInCircle, cumulativeLengths, distanceToPolyline, mulberry32, pointInPolygon, type Vec2 } from '@/lib/hex';
+import { smoothstep } from './state';
 
 /*
  * The field: a fictional city laid out in the app's pointy-top hexagon cells, with the loops, rivals and route the
@@ -16,9 +17,63 @@ export const INTRO_SECONDS = 2.8;
 export const NEVER = 1e4;
 
 /** Section order on the story clock: T = index + progress through the section. */
-export const SECTIONS = ['hero', 'how', 'turn', 'rivals', 'titles', 'clubs', 'progress', 'privacy', 'app', 'final', 'faq'] as const;
+export const SECTIONS = ['hero', 'how', 'turn', 'rivals', 'titles', 'run', 'clubs', 'progress', 'privacy', 'app', 'final', 'faq'] as const;
 export type SectionId = (typeof SECTIONS)[number];
 export const sectionIndex = (id: SectionId) => SECTIONS.indexOf(id);
+
+/** The dark chapters. Every other section is light, and the 3D city takes the theme of the section it is behind. */
+export const DARK_SECTIONS: readonly SectionId[] = ['how', 'rivals', 'final'];
+const lightOf = (index: number) => {
+  const id = SECTIONS[index];
+  return id && DARK_SECTIONS.includes(id) ? 0 : 1;
+};
+
+/**
+ * Where a light section meets a dark one, as the story clock reads it when that edge crosses the middle of the screen:
+ * the arriving section's index. The city can only be in one theme at a time, so it changes theme there.
+ */
+export const THEME_MEETINGS = SECTIONS.map((_, i) => i).filter((i) => i > 0 && lightOf(i) !== lightOf(i - 1));
+
+/**
+ * Where the edge of meeting `at` sits on screen at T, as a fraction of the screen's height from the top (0.5: the
+ * middle). `spans` are the sections' heights in screens, by index. Worked out from the clock rather than the scroll,
+ * so the city and the covers agree even while the clock eases behind a fast scroll.
+ */
+function edgeAt(T: number, at: number, spans: readonly number[]): number {
+  return T < at ? 0.5 + (at - T) * (spans[at - 1] ?? 1) : 0.5 - (T - at) * (spans[at] ?? 1);
+}
+
+/** The city changes theme while a meeting's edge is this close to the middle of the screen (screens). */
+const SWITCH = 0.02;
+/** The leaving section lets go of the city while the edge rises through this band of the screen, before the switch. */
+const LEAVE = [0.66, 0.54] as const;
+/** The arriving section takes up the city while the edge rises through this band, after the switch. */
+const ARRIVE = [0.46, 0.34] as const;
+
+/** 0–1: how light the 3D city is at T. */
+export function cityLightAt(T: number, spans: readonly number[]): number {
+  let light = lightOf(0);
+  for (const at of THEME_MEETINGS) light += (lightOf(at) - light) * smoothstep(0.5 + SWITCH, 0.5 - SWITCH, edgeAt(T, at, spans));
+  return light;
+}
+
+/**
+ * How opaque the light and the dark sections' covers are at T: a section's cover, in its own colour, hides the city
+ * whenever the city is not fully in that section's theme. Around a meeting the leaving side lets the city go before
+ * it changes theme and the arriving side takes it up after, so the half-changed city never shows and the two colours
+ * meet in one clean edge.
+ */
+export function themeCoversAt(T: number, spans: readonly number[]): { light: number; dark: number } {
+  const cover = lightOf(0) ? { light: 0, dark: 1 } : { light: 1, dark: 0 };
+  for (const at of THEME_MEETINGS) {
+    const edge = edgeAt(T, at, spans);
+    const leaving = lightOf(at - 1) ? 'light' : 'dark';
+    const arriving = leaving === 'light' ? 'dark' : 'light';
+    cover[leaving] += (1 - cover[leaving]) * smoothstep(LEAVE[0], LEAVE[1], edge);
+    cover[arriving] -= cover[arriving] * smoothstep(ARRIVE[0], ARRIVE[1], edge);
+  }
+  return cover;
+}
 
 /** When each beat happens on the story clock. Tall pinned sections run their beats between ~0.2 and ~0.8. */
 export const beats = {
@@ -26,11 +81,11 @@ export const beats = {
   how: { run: [1.2, 1.55], close: [1.55, 1.62], claim: 1.62, ripple: 0.14 },
   rivals: { run: [3.12, 3.42], close: [3.42, 3.47], flip: 3.47, ripple: 0.08, reclaim: 3.72, reclaimRipple: 0.06 },
   titles: { iris: [4.08, 4.26], run: [4.2, 4.72], title: 4.74 },
-  clubs: { run: [5.14, 5.48], close: [5.48, 5.54], claim: 5.55, ripple: 0.1 },
-  privacy: { fade: [7.08, 7.34], blurIn: [7.12, 7.4], blurOut: [7.8, 8.06] },
-  app: { screens: [8.14, 8.86] },
+  clubs: { run: [6.14, 6.48], close: [6.48, 6.54], claim: 6.55, ripple: 0.1 },
+  privacy: { fade: [8.08, 8.34], blurIn: [8.12, 8.4], blurOut: [8.8, 9.06] },
+  app: { screens: [9.14, 9.86] },
   /** The patchwork spreads as the camera pulls back, your patch pulses as the header's loop closes, then the block opens. */
-  final: { patch: 9.04, patchSpread: 0.34, pulse: 9.42, iris: [9.44, 9.6] }
+  final: { patch: 10.04, patchSpread: 0.34, pulse: 10.42, iris: [10.44, 10.6] }
 } as const;
 
 /**

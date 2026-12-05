@@ -19,7 +19,7 @@ function Badge({ metal, icon, label, index }: (typeof copy.progress.badges)[numb
   const id = `badge-${metal}`;
 
   useStory((T) => {
-    const a = Math.max(-32, Math.min(32, (T - 6.45 - index * 0.04) * 70));
+    const a = Math.max(-32, Math.min(32, (T - 7.45 - index * 0.04) * 70));
     if (turn.current) turn.current.style.transform = `rotateY(${a.toFixed(2)}deg) rotateX(${(a * -0.18).toFixed(2)}deg)`;
     // The highlight slides across the face as it turns.
     const x = 50 - a * 3.2;
@@ -79,7 +79,7 @@ function WeekChart() {
   const { week } = copy.progress;
   const max = Math.max(...week.days.map((d) => d.v));
   return (
-    <div ref={ref} className="rounded-[24px] bg-surface/90 p-5 ring-1 ring-white/[0.08] backdrop-blur-md sm:p-6">
+    <div ref={ref} className="rounded-[24px] bg-surface p-5 ring-1 ring-line shadow-[var(--lf-shadow-raised)] backdrop-blur-md sm:p-6">
       <div className="flex items-end justify-between gap-4">
         <div>
           <p className="t-kicker text-green-text">{week.label}</p>
@@ -112,18 +112,20 @@ function WeekChart() {
 
 export function Progress() {
   return (
-    <section id="progress" data-section="progress" className="relative py-24 md:py-36">
-      <div aria-hidden className="scrim-left pointer-events-none absolute inset-y-0 left-0 hidden w-[56%] md:block" />
-      <div className="relative mx-auto grid w-full max-w-[1280px] items-center gap-12 px-5 sm:px-8 md:grid-cols-2 md:gap-14 lg:gap-24 lg:px-12">
-        <div>
+    <section id="progress" data-section="progress" className="theme-light relative py-24 md:py-36">
+      <div aria-hidden className="city-cover" />
+      <div aria-hidden className="scrim-left pointer-events-none absolute inset-y-0 left-0 hidden w-[60%] xl:block" />
+      <div aria-hidden className="scrim-cover pointer-events-none absolute inset-0 xl:hidden" />
+      <div className="relative mx-auto grid w-full max-w-[1280px] items-center gap-12 px-5 sm:px-8 lg:px-12 xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-14">
+        <div className="@container">
           <p className="t-kicker text-green-text">{copy.progress.kicker}</p>
-          <Lines lines={copy.progress.lines} className="t-display mt-4 max-w-[8em] text-ink" />
+          <Lines lines={copy.progress.lines} className="t-display mt-4 max-w-[8em] text-ink [font-size:min(var(--display-size),12.4cqw)]!" />
           <p className="t-body mt-6 max-w-[40ch] text-muted">{copy.progress.body}</p>
           <FadeUp className="mt-10 max-w-[420px]">
             <WeekChart />
           </FadeUp>
         </div>
-        <ul className="grid grid-cols-2 gap-x-6 gap-y-8 sm:gap-x-10" aria-label="Badges">
+        <ul className="grid max-w-[440px] grid-cols-2 gap-x-6 gap-y-8 sm:gap-x-10" aria-label="Badges">
           {copy.progress.badges.map((b, i) => (
             <Badge key={b.metal} {...b} index={i} />
           ))}

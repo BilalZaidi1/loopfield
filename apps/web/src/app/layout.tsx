@@ -49,8 +49,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#101114',
-  colorScheme: 'dark',
+  themeColor: '#f6f7f5',
+  colorScheme: 'light',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover'
@@ -67,7 +67,7 @@ const noScriptCss = '.reveal-line>span{transform:none!important}.fade-up{opacity
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${figtree.variable} ${figtreeDisplay.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`site-light ${figtree.variable} ${figtreeDisplay.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: bootScript }} />
         <noscript>

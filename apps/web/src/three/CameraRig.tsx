@@ -33,16 +33,16 @@ const KEYS: Key[] = [
   { t: 3.85, pos: [3.5, 19.5, 19.5], target: [-5.5, 0, 2], fov: 42, film: -9.5, lift: 0.05 },
   { t: 4.12, pos: [-27, 8, -6], target: [-33, 0, -19], fov: 44, film: -9, lift: -0.2 },
   { t: 4.86, pos: [37, 11, -5], target: [26, 0, -18], fov: 44, film: -9, lift: -0.2 },
-  { t: 5.1, pos: [33, 21, 35], target: [24, 0, 12], fov: 42, film: -9, lift: 0.06 },
-  { t: 5.85, pos: [30, 24, 33], target: [24, 0, 12], fov: 42, film: -9, lift: 0.06 },
-  { t: 6.3, pos: [0, 36, 42], target: [0, 0, 6], fov: 44, film: 0 },
-  { t: 7.15, pos: [0, 48, 15], target: [0, 0, 3], fov: 40, film: 0 },
-  { t: 7.9, pos: [2, 50, 13], target: [0, 0, 2], fov: 40, film: 0 },
-  { t: 8.3, pos: [-12, 30, 38], target: [0, 0, 0], fov: 44, film: 0 },
-  { t: 8.9, pos: [12, 30, 38], target: [0, 0, 0], fov: 44, film: 0 },
-  { t: 9.05, pos: [0, 38, 50], target: [0, 0, 0], fov: 44, film: 0 },
-  { t: 9.45, pos: [0, 74, 70], target: [0, 0, -4], fov: 46, film: 0 },
-  { t: 11.5, pos: [0, 82, 76], target: [0, 0, -6], fov: 46, film: 0 }
+  { t: 6.1, pos: [33, 21, 35], target: [24, 0, 12], fov: 42, film: -9, lift: 0.06 },
+  { t: 6.85, pos: [30, 24, 33], target: [24, 0, 12], fov: 42, film: -9, lift: 0.06 },
+  { t: 7.3, pos: [0, 36, 42], target: [0, 0, 6], fov: 44, film: 0 },
+  { t: 8.15, pos: [0, 48, 15], target: [0, 0, 3], fov: 40, film: 0 },
+  { t: 8.9, pos: [2, 50, 13], target: [0, 0, 2], fov: 40, film: 0 },
+  { t: 9.3, pos: [-12, 30, 38], target: [0, 0, 0], fov: 44, film: 0 },
+  { t: 9.9, pos: [12, 30, 38], target: [0, 0, 0], fov: 44, film: 0 },
+  { t: 10.05, pos: [0, 38, 50], target: [0, 0, 0], fov: 44, film: 0 },
+  { t: 10.45, pos: [0, 74, 70], target: [0, 0, -4], fov: 46, film: 0 },
+  { t: 12.5, pos: [0, 82, 76], target: [0, 0, -6], fov: 46, film: 0 }
 ];
 
 const cr = (p0: number, p1: number, p2: number, p3: number, u: number) =>

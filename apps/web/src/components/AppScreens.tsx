@@ -4,11 +4,11 @@ import { metals, palette, territory } from '@/theme/brand';
 import { Icon } from './Icon';
 
 /*
- * The five app screens of the tour, drawn in HTML in the app's dark scheme with invented runners, groups and places,
+ * The five app tabs in the tour, drawn in HTML in the app's dark scheme with invented runners, groups and places,
  * until real screenshots replace them (public/screens). Designed on a 280 × 600 screen.
  */
 
-export type ScreenId = 'map' | 'record' | 'summary' | 'progress' | 'clubs';
+export type ScreenId = 'home' | 'map' | 'record' | 'summary' | 'progress' | 'inbox';
 
 function StatusBar() {
   return (
@@ -58,6 +58,61 @@ function TabBar({ active }: { active: (typeof tabs)[number]['id'] }) {
     </div>
   );
 }
+
+/** Home: stories, discovery and the community feed (all names and activity are illustrative). */
+function HomeScreen() {
+  const stories = ['You', 'Mara', 'Dev', 'Kai', 'Nia'];
+  return (
+    <>
+      <StatusBar />
+      <div className="flex items-center justify-between px-4 pt-1">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-primary">Loopfield</p>
+          <p className="mt-1 text-[19px] font-extrabold text-ink">Your running circle</p>
+        </div>
+        <span className="grid size-9 place-items-center rounded-full bg-surface text-ink">
+          <Icon name="compass" size={18} />
+        </span>
+      </div>
+      <div className="mt-4 flex gap-3 overflow-hidden px-4">
+        {stories.map((name, i) => (
+          <div key={name} className="flex w-10 shrink-0 flex-col items-center gap-1.5">
+            <span className={`grid size-10 place-items-center rounded-full p-[2px] ${i === 0 ? 'bg-surface-alt' : 'bg-gradient-to-br from-orange to-primary'}`}>
+              <span className="grid size-full place-items-center rounded-full bg-surface text-[11px] font-extrabold text-ink">{name[0]}</span>
+            </span>
+            <span className="text-[9px] font-semibold text-muted">{name}</span>
+          </div>
+        ))}
+      </div>
+      <div className="mx-4 mt-4 rounded-[18px] bg-surface p-3.5">
+        <div className="flex items-center justify-between">
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-green-text">Out running</p>
+          <span className="text-[10px] font-bold text-muted">City · active runners</span>
+        </div>
+        <p className="mt-1 text-[14px] font-extrabold text-ink">Your city is moving.</p>
+        <p className="mt-1 text-[10.5px] leading-4 text-muted">A city-level count, never a list of live positions.</p>
+      </div>
+      <div className="mx-4 mt-3 rounded-[18px] bg-surface p-3.5">
+        <div className="flex items-center gap-2">
+          <span className="grid size-8 place-items-center rounded-full bg-blue-soft text-[11px] font-black text-blue-text">M</span>
+          <div>
+            <p className="text-[11px] font-extrabold text-ink">Mara</p>
+            <p className="text-[9px] font-semibold text-subtle">Shared a run · 2h ago</p>
+          </div>
+        </div>
+        <div className="mt-3 rounded-[14px] bg-surface-alt p-3">
+          <p className="text-[10px] font-bold text-primary">5.2 km · Riverside loop</p>
+          <p className="mt-1 text-[11px] leading-4 text-ink">A new personal best on the evening route.</p>
+        </div>
+        <div className="mt-2 flex gap-4 text-[10px] font-bold text-muted">
+          <span>♡ 18</span><span>Comment</span><span>Share</span>
+        </div>
+      </div>
+      <TabBar active="home" />
+    </>
+  );
+}
+
 
 /** A patch of the shared map: your violet land, two rivals and a green route, on the app's hexagon grid. */
 const mapCells = (() => {
@@ -311,51 +366,59 @@ function ProgressScreen() {
   );
 }
 
-/** A group page, opened from Home's header. */
-function GroupsScreen() {
-  const standings = [
-    { n: 1, name: 'Canal Crew', v: '1,410' },
-    { n: 2, name: 'Night Owls RC', v: '1,240', you: true },
-    { n: 3, name: 'Hill Harriers', v: '1,105' }
+
+/** Messages: private conversations and group chats; all names and message content are illustrative. */
+function MessagesScreen() {
+  const conversations = [
+    { initials: 'M', name: 'Mara', preview: 'Canal loop tomorrow?', time: '2m', unread: true },
+    { initials: 'NO', name: 'Night Owls RC', preview: 'Dev: I will bring the new runners', time: '18m', unread: true },
+    { initials: 'K', name: 'Kai', preview: 'That route title is yours to take.', time: '1h', unread: false },
+    { initials: 'HC', name: 'Harbour Crew', preview: 'Race details are pinned in the group.', time: '3h', unread: false }
   ];
   return (
     <>
       <StatusBar />
-      <div className="relative mx-4 mt-1 h-[92px] overflow-hidden rounded-[20px] bg-[linear-gradient(120deg,#0A74E0_0%,#13263B_75%)] p-3.5">
-        <p className="text-[16px] font-extrabold tracking-[-0.02em] text-white">Night Owls RC</p>
-        <p className="text-[10.5px] font-semibold text-white/75">38 members · Season 4</p>
-        <span className="absolute bottom-3 left-3.5">
-          <Pill tone="active">Group race · Sat 07:00</Pill>
+      <div className="flex items-center justify-between px-4 pt-2">
+        <p className="text-[19px] font-extrabold text-ink">Messages</p>
+        <span className="grid size-8 place-items-center rounded-full bg-primary-soft text-primary">
+          <Icon name="plus" size={17} />
         </span>
       </div>
-      <div className="mx-4 mt-3 rounded-[20px] bg-surface p-3.5">
-        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-orange-text">Standings · City</p>
-        <ul className="mt-2 grid gap-1.5">
-          {standings.map((s) => (
-            <li key={s.n} className={`flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[12px] font-bold ${s.you ? 'bg-primary-soft text-on-primary-soft' : 'text-ink'}`}>
-              <span className="w-3 font-display font-black italic">{s.n}</span>
-              <span className="flex-1">{s.name}</span>
-              <span className="tabular">{s.v}</span>
-            </li>
-          ))}
-        </ul>
+      <div className="mx-4 mt-4 flex gap-2">
+        <Pill tone="active">Chats</Pill>
+        <Pill>Requests</Pill>
+        <Pill>Archived</Pill>
       </div>
-      <div className="mx-4 mt-3 grid gap-2 rounded-[20px] bg-surface p-3.5">
-        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-subtle">Chat</p>
-        <p className="max-w-[85%] rounded-2xl rounded-bl-md bg-surface-alt px-3 py-2 text-[11px] font-semibold text-ink">
-          <span className="block text-[9.5px] font-bold text-muted">Mara</span>Canal loop at 6? Bring the new folks.
-        </p>
-        <p className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-primary-fill px-3 py-2 text-[11px] font-semibold text-white">
-          In. Let’s take the bridge back.
-        </p>
+      <ul className="mt-3 divide-y divide-white/[0.06] px-4">
+        {conversations.map((item, i) => (
+          <li key={item.name} className="flex items-center gap-3 py-3">
+            <span className={`grid size-10 shrink-0 place-items-center rounded-full text-[11px] font-black ${i % 2 ? 'bg-blue-soft text-blue-text' : 'bg-primary-soft text-on-primary-soft'}`}>
+              {item.initials}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center justify-between gap-2">
+                <span className="truncate text-[11.5px] font-extrabold text-ink">{item.name}</span>
+                <span className="text-[9px] font-semibold text-subtle">{item.time}</span>
+              </span>
+              <span className="mt-1 block truncate text-[10px] font-medium text-muted">{item.preview}</span>
+            </span>
+            {item.unread ? <span className="size-2 rounded-full bg-primary" /> : null}
+          </li>
+        ))}
+      </ul>
+      <div className="mx-4 mt-3 rounded-[16px] bg-surface p-3">
+        <p className="text-[9.5px] font-bold uppercase tracking-[0.14em] text-subtle">Keep it yours</p>
+        <p className="mt-1 text-[10px] leading-4 text-muted">Message requests, privacy controls and group conversations in one place.</p>
       </div>
-      <TabBar active="home" />
+      <TabBar active="inbox" />
     </>
   );
 }
 
 export function AppScreen({ id }: { id: ScreenId }) {
   switch (id) {
+    case 'home':
+      return <HomeScreen />;
     case 'map':
       return <MapScreen />;
     case 'record':
@@ -364,7 +427,7 @@ export function AppScreen({ id }: { id: ScreenId }) {
       return <SummaryScreen />;
     case 'progress':
       return <ProgressScreen />;
-    case 'clubs':
-      return <GroupsScreen />;
+    case 'inbox':
+      return <MessagesScreen />;
   }
 }

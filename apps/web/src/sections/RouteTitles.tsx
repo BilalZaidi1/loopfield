@@ -32,19 +32,22 @@ export function RouteTitles() {
   });
 
   return (
-    <section id="titles" data-section="titles" className="relative h-[260vh]">
-      <div className="sticky top-0 flex h-[100svh] items-start overflow-hidden pt-20 md:items-center md:pt-0">
+    <section id="titles" data-section="titles" className="theme-light relative h-[260vh]">
+      <div aria-hidden className="city-cover" />
+      <div aria-hidden className="edge-top" />
+      <div className="sticky top-0 flex h-[100svh] items-start overflow-hidden pt-20 md:items-center md:pt-16">
         <div className="relative mx-auto w-full max-w-[1280px] px-4 sm:px-8 lg:px-12">
           <div
             ref={block}
-            className="hex-iris w-full rounded-[28px] bg-orange p-6 text-block-ink sm:p-9 md:max-w-[540px] lg:max-w-[580px] lg:p-11"
+            className="hex-iris @container w-full rounded-[28px] bg-orange p-6 text-block-ink sm:p-9 md:max-w-[540px] lg:max-w-[600px] lg:p-11"
             style={{ '--iris-from': '56px', '--iris-span': '300%' } as CSSProperties}
           >
             <p className="t-kicker text-block-ink/70">{copy.titles.kicker}</p>
+            {/* Sized from the block's width, so each copy line ("Someone has the" / "fastest time. Take it.") fits whole. */}
             <Lines
               lines={copy.titles.lines}
               show={open}
-              className="mt-3 font-display text-[clamp(34px,4.3vw,66px)] font-black uppercase italic leading-[0.94] tracking-[-0.03em]"
+              className="mt-3 font-display text-[clamp(22px,8.7cqw,64px)] font-black uppercase italic leading-[0.94] tracking-[-0.03em]"
             />
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 sm:mt-7">
               <span

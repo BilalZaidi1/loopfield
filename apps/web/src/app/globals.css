@@ -49,6 +49,76 @@
   color-scheme: dark;
 }
 
+/* Web-only light canvas. The app's canonical dark tokens above remain unchanged. */
+html.site-light {
+  --lf-bg: #f6f7f5;
+  --lf-surface: #ffffff;
+  --lf-surface-alt: #eff1f4;
+  --lf-surface-sunken: #e8ebef;
+  --lf-text: #171920;
+  --lf-text-muted: #565d6b;
+  --lf-text-subtle: #7b8290;
+  --lf-border: #dfe3e8;
+  --lf-border-strong: #cbd1d9;
+  --lf-primary: #625dd7;
+  --lf-primary-fill: #625dd7;
+  --lf-primary-pressed: #514cc5;
+  --lf-primary-soft: #eeedff;
+  --lf-on-primary-soft: #514bb4;
+  --lf-blue: #176fc1;
+  --lf-blue-soft: #e9f3ff;
+  --lf-blue-text: #165d9f;
+  --lf-orange: #f47724;
+  --lf-orange-soft: #fff0e5;
+  --lf-orange-text: #b84e09;
+  --lf-green: #23864a;
+  --lf-green-soft: #e8f5eb;
+  --lf-green-text: #19733c;
+  --lf-magenta: #a954c9;
+  --lf-block-ink: #121318;
+  --lf-mine: #625dd7;
+  --lf-mine-line: #8581ef;
+  --lf-route: #15976a;
+  --lf-shadow-floating: 0px 18px 48px rgba(24, 31, 45, 0.12);
+  --lf-shadow-raised: 0px 5px 18px rgba(24, 31, 45, 0.08);
+  color-scheme: light;
+}
+
+/* The gameplay moments deliberately retain the original app palette. */
+html.site-light .theme-dark,
+html.site-light .site-header[data-theme="dark"] {
+  --lf-bg: #101114;
+  --lf-surface: #1c1d22;
+  --lf-surface-alt: #24252b;
+  --lf-surface-sunken: #0b0c0e;
+  --lf-text: #f5f6fa;
+  --lf-text-muted: #a3a7b5;
+  --lf-text-subtle: #7a7e8c;
+  --lf-border: #2c2e35;
+  --lf-border-strong: #3a3d46;
+  --lf-primary: #8b87ff;
+  --lf-primary-fill: #6762f0;
+  --lf-primary-pressed: #5853e0;
+  --lf-primary-soft: #25244a;
+  --lf-on-primary-soft: #c9c7ff;
+  --lf-blue: #0a74e0;
+  --lf-blue-soft: #13263b;
+  --lf-blue-text: #5ab4ff;
+  --lf-orange: #ff7a1a;
+  --lf-orange-soft: #35210f;
+  --lf-orange-text: #ff9a4d;
+  --lf-green: #5cc86a;
+  --lf-green-soft: #15301b;
+  --lf-green-text: #4ade80;
+  --lf-magenta: #d57af0;
+  --lf-block-ink: #121318;
+  --lf-mine: #7c78ff;
+  --lf-mine-line: #a9a6ff;
+  --lf-route: #2bd38a;
+  --lf-shadow-floating: 0px 10px 28px rgba(0, 0, 0, 0.55);
+  --lf-shadow-raised: 0px 4px 14px rgba(0, 0, 0, 0.4);
+}
+
 @theme inline {
   --color-bg: var(--lf-bg);
   --color-surface: var(--lf-surface);
@@ -93,7 +163,8 @@
   font-style: italic;
   font-weight: 900;
   text-transform: uppercase;
-  font-size: clamp(44px, 8vw, 128px);
+  /* Height counts too, so a wide but short laptop screen keeps a pinned section's copy below the header. */
+  font-size: clamp(44px, min(8vw, 13svh), 128px);
   line-height: 0.92;
   letter-spacing: -0.035em;
 }
@@ -102,7 +173,9 @@
   font-style: italic;
   font-weight: 900;
   text-transform: uppercase;
-  font-size: clamp(40px, 6.5vw, 104px);
+  /* A variable, so a headline in a narrow column can cap it by that column's width (see Progress). */
+  --display-size: clamp(40px, min(6.5vw, 11svh), 104px);
+  font-size: var(--display-size);
   line-height: 0.94;
   letter-spacing: -0.03em;
 }
@@ -210,6 +283,69 @@
   mask-size: calc(var(--iris-from) + var(--iris) * var(--iris-span));
 }
 
+/*
+ * Light editorial sections retain the animated city behind readable copy: the wash holds under the text and lets
+ * the city through beyond it.
+ */
+.theme-light .scrim-left {
+  background: linear-gradient(90deg, rgba(246, 247, 245, 0.94) 0%, rgba(246, 247, 245, 0.86) 40%, rgba(246, 247, 245, 0.5) 64%, rgba(246, 247, 245, 0) 90%);
+}
+.theme-light .scrim-bottom {
+  background: linear-gradient(0deg, rgba(246, 247, 245, 0.96) 0%, rgba(246, 247, 245, 0.88) 52%, rgba(246, 247, 245, 0.5) 80%, rgba(246, 247, 245, 0) 100%);
+}
+/* Phones and reading-heavy sections, where copy runs the full width: an even wash with the city faint behind. */
+.theme-light .scrim-cover {
+  background: rgba(246, 247, 245, 0.88);
+}
+/* Centred copy (privacy): a wash that is strongest behind the text and fades out around it. */
+.theme-light .scrim-center {
+  background: radial-gradient(62% 58% at 50% 46%, rgba(246, 247, 245, 0.92) 0%, rgba(246, 247, 245, 0.74) 50%, rgba(246, 247, 245, 0) 100%);
+}
+/* Soft top and bottom edges, so a wash never ends in a hard line as its section scrolls past. */
+.theme-light :is(.scrim-left, .scrim-cover, .scrim-center) {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 96px, #000 calc(100% - 72px), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 96px, #000 calc(100% - 72px), transparent 100%);
+}
+.theme-light .scrim-soft {
+  background: radial-gradient(120% 90% at 30% 50%, rgba(246, 247, 245, 0.72) 0%, rgba(246, 247, 245, 0.38) 55%, rgba(246, 247, 245, 0) 100%);
+}
+
+/*
+ * Each section's own colour over the 3D city, shown whenever the city is not in that section's theme (the stage sets
+ * the opacity as you scroll), so a light section never shows a dark city or a dark section a light one. Dark sections
+ * start covered, which is also how they read before any script has run. Never quite opaque (see Stage).
+ */
+.city-cover {
+  position: absolute;
+  inset: 0;
+  background: var(--lf-bg);
+  opacity: 0;
+  pointer-events: none;
+}
+.theme-dark > .city-cover {
+  opacity: 0.998;
+}
+
+/*
+ * Where a light section meets a dark one, each side fades the city into its own colour towards the edge, so the two
+ * colours meet in one clean line.
+ */
+.edge-top,
+.edge-bottom {
+  position: absolute;
+  inset-inline: 0;
+  height: 34svh;
+  pointer-events: none;
+}
+.edge-top {
+  top: 0;
+  background: linear-gradient(180deg, var(--lf-bg) 0%, color-mix(in srgb, var(--lf-bg) 88%, transparent) 26%, color-mix(in srgb, var(--lf-bg) 52%, transparent) 58%, transparent 100%);
+}
+.edge-bottom {
+  bottom: 0;
+  background: linear-gradient(0deg, var(--lf-bg) 0%, color-mix(in srgb, var(--lf-bg) 88%, transparent) 26%, color-mix(in srgb, var(--lf-bg) 52%, transparent) 58%, transparent 100%);
+}
+
 /* Hairline grid used by quiet surfaces. */
 .hairline {
   border-color: var(--lf-border);
@@ -219,6 +355,8 @@
 .reveal-line {
   display: block;
   overflow: hidden;
+  /* A copy line too long for its column wraps into even halves, never one word on its own. */
+  text-wrap: balance;
   padding-bottom: 0.08em;
   margin-bottom: -0.08em;
 }

@@ -5,7 +5,7 @@ type Variant = 'primary' | 'ghost' | 'ink' | 'light';
 
 const styles: Record<Variant, { pill: string; disc: string }> = {
   primary: { pill: 'bg-primary-fill text-white hover:bg-primary-pressed', disc: 'bg-white text-primary-fill' },
-  ghost: { pill: 'bg-white/[0.06] text-ink ring-1 ring-inset ring-white/15 hover:bg-white/[0.1]', disc: 'bg-white/10 text-ink' },
+  ghost: { pill: 'bg-surface-alt text-ink ring-1 ring-inset ring-line hover:bg-surface', disc: 'bg-surface text-ink' },
   ink: { pill: 'bg-block-ink text-white hover:bg-black', disc: 'bg-white text-block-ink' },
   light: { pill: 'bg-white text-block-ink hover:bg-white/90', disc: 'bg-primary-fill text-white' }
 };
