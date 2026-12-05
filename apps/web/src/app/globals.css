@@ -85,7 +85,8 @@ html.site-light {
 }
 
 /* The gameplay moments deliberately retain the original app palette. */
-:where(.theme-dark, .site-header[data-theme="dark"]) {
+html.site-light .theme-dark,
+html.site-light .site-header[data-theme="dark"] {
   --lf-bg: #101114;
   --lf-surface: #1c1d22;
   --lf-surface-alt: #24252b;
@@ -280,6 +281,17 @@ html.site-light {
 }
 
 /* Light sections use an airy wash over the fixed city scene; dark gameplay sections keep the original scrims. */
+.theme-light .scrim-left {
+  background: linear-gradient(90deg, rgba(246, 247, 245, 0.96) 0%, rgba(246, 247, 245, 0.82) 45%, rgba(246, 247, 245, 0) 78%);
+}
+.theme-light .scrim-bottom {
+  background: linear-gradient(0deg, rgba(246, 247, 245, 0.98) 0%, rgba(246, 247, 245, 0.78) 48%, rgba(246, 247, 245, 0) 100%);
+}
+.theme-light .scrim-soft {
+  background: radial-gradient(120% 90% at 30% 50%, rgba(246, 247, 245, 0.94) 0%, rgba(246, 247, 245, 0.68) 55%, rgba(246, 247, 245, 0) 100%);
+}
+
+/* Light editorial sections keep the grid as a soft texture, not a competing dark scrim. */
 .theme-light .scrim-left {
   background: linear-gradient(90deg, rgba(246, 247, 245, 0.96) 0%, rgba(246, 247, 245, 0.82) 45%, rgba(246, 247, 245, 0) 78%);
 }
