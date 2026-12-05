@@ -32,7 +32,7 @@ export function RouteTitles() {
   });
 
   return (
-    <section id="titles" data-section="titles" className="relative h-[260vh]">
+    <section id="titles" data-section="titles" className="theme-light relative h-[260vh]">
       <div className="sticky top-0 flex h-[100svh] items-start overflow-hidden pt-20 md:items-center md:pt-0">
         <div className="relative mx-auto w-full max-w-[1280px] px-4 sm:px-8 lg:px-12">
           <div
