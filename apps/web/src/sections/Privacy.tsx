@@ -15,7 +15,7 @@ export function Privacy() {
         <ul className="mt-14 grid gap-3 sm:grid-cols-2 md:mt-20 lg:grid-cols-3">
           {copy.privacy.cards.map((c, i) => (
             <FadeUp key={c.title} as="li" delay={(i % 3) * 90}>
-              <div className="h-full rounded-[24px] bg-surface/80 p-6 ring-1 ring-white/[0.08] backdrop-blur-xl transition-transform duration-300 hover:-translate-y-0.5 sm:p-7">
+              <div className="h-full rounded-[24px] bg-surface p-6 ring-1 ring-line shadow-[var(--lf-shadow-raised)] backdrop-blur-xl transition-transform duration-300 hover:-translate-y-0.5 sm:p-7">
                 <span className="grid size-11 place-items-center rounded-full bg-primary-soft text-on-primary-soft">
                   <Icon name={c.icon} size={20} />
                 </span>
