@@ -37,6 +37,11 @@ if (Platform.OS === 'web') {
   }
 }
 
+/** How long the camera must stay put before `onIdle` gets the visible area (a pan or zoom ends, a fly-to lands). */
+export const AREA_SETTLE_MS = 350;
+/** The part of Mapbox's camera and idle events that `onIdle` reads; any of it may be missing. */
+type CameraState = { properties?: { bounds?: { ne?: number[]; sw?: number[] }; zoom?: number } } | null | undefined;
+
 export interface MapMarker {
   id: string;
   coord: [number, number];
@@ -208,6 +213,16 @@ export function MapCanvas({
     flyTo: (coord, z) => camera.current?.setCamera({ centerCoordinate: coord, zoomLevel: z ?? 15, animationDuration: 700, animationMode: 'flyTo' }),
     setCamera: (config) => camera.current?.setCamera(config)
   }), []);
+  // The visible area for `onIdle`, once the camera has settled. Mapbox's idle event waits until the map stops
+  // drawing, which may never happen while the position dot pulses or moves with live fixes and your land
+  // breathes (on a phone it never came, 10 Dec), so it cannot be relied on: every camera change (the opening
+  // camera included) restarts a short timer, and an idle event, when one comes, reports at once. The same area
+  // is never reported twice.
+  const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reported = useRef('');
+  useEffect(() => () => {
+    if (settle.current) clearTimeout(settle.current);
+  }, []);
   const reduced = useReducedMotion();
   useEffect(() => {
     if (!Mapbox || initialPitch !== undefined) return;
@@ -265,6 +280,23 @@ export function MapCanvas({
   const onFeature = () => {
     featureTap.current = Date.now();
   };
+  const reportArea = (state: CameraState, delay: number) => {
+    const b = state?.properties?.bounds;
+    const z = state?.properties?.zoom;
+    if (!onIdle || !b?.ne || !b.sw || typeof z !== 'number') return;
+    const area: Bounds = { minLng: b.sw[0]!, minLat: b.sw[1]!, maxLng: b.ne[0]!, maxLat: b.ne[1]! };
+    if (![area.minLng, area.minLat, area.maxLng, area.maxLat].every(Number.isFinite)) return;
+    const send = () => {
+      settle.current = null;
+      const key = [area.minLng, area.minLat, area.maxLng, area.maxLat].map((v) => v.toFixed(5)).join(',') + `@${z.toFixed(2)}`;
+      if (key === reported.current) return;
+      reported.current = key;
+      onIdle(area, z);
+    };
+    if (settle.current) clearTimeout(settle.current);
+    if (delay > 0) settle.current = setTimeout(send, delay);
+    else send();
+  };
   return (
     <View style={frame} accessible accessibilityLabel={accessibilityLabel}>
       <MapView
@@ -285,11 +317,8 @@ export function MapCanvas({
         onPress={() => {
           if (Date.now() - featureTap.current > 300) onPressMap?.();
         }}
-        onMapIdle={(s) => {
-          if (!onIdle) return;
-          const { ne, sw } = s.properties.bounds;
-          onIdle({ minLng: sw[0]!, minLat: sw[1]!, maxLng: ne[0]!, maxLat: ne[1]! }, s.properties.zoom);
-        }}>
+        onCameraChanged={onIdle ? (s) => reportArea(s, AREA_SETTLE_MS) : undefined}
+        onMapIdle={onIdle ? (s) => reportArea(s, 0) : undefined}>
         <Camera
           ref={camera as never}
           defaultSettings={center ? { centerCoordinate: center, zoomLevel: zoom, ...(initialPitch !== undefined ? { pitch: initialPitch } : null), ...(initialHeading !== undefined ? { heading: initialHeading } : null) } : undefined}

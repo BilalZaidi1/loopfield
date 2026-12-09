@@ -21,7 +21,7 @@ import {
   WATCH_OPTIONS,
   type LivePosition
 } from '@/lib/livePosition';
-import { LivePuck } from '@/features/map/MapCanvas';
+import { AREA_SETTLE_MS, LivePuck, MapCanvas } from '@/features/map/MapCanvas';
 import { followPuckState, RunMap } from '@/features/map/RunMap';
 import { gpsFrom, useGpsReadiness } from '@/features/run/usePreRun';
 
@@ -65,8 +65,13 @@ jest.mock('@rnmapbox/maps', () => {
     return createElement(View, { ...props, testID: 'Viewport' });
   });
   Viewport.displayName = 'Viewport';
-  const names = ['MapView', 'Camera', 'ShapeSource', 'LineLayer', 'CircleLayer', 'FillLayer', 'SymbolLayer', 'FillExtrusionLayer', 'RasterDemSource', 'Terrain', 'SkyLayer', 'MarkerView', 'Images', 'CustomLocationProvider', 'LocationPuck'];
-  return { __esModule: true, default: { setAccessToken: jest.fn(async () => {}), setTelemetryEnabled: jest.fn() }, Viewport, ...Object.fromEntries(names.map((n) => [n, host(n)])) };
+  const Camera = forwardRef((props: object, ref: unknown) => {
+    useImperativeHandle(ref, () => ({ setCamera: jest.fn() }));
+    return createElement(View, { ...props, testID: 'Camera' });
+  });
+  Camera.displayName = 'Camera';
+  const names = ['MapView', 'ShapeSource', 'LineLayer', 'CircleLayer', 'FillLayer', 'SymbolLayer', 'FillExtrusionLayer', 'RasterDemSource', 'Terrain', 'SkyLayer', 'MarkerView', 'Images', 'CustomLocationProvider', 'LocationPuck'];
+  return { __esModule: true, default: { setAccessToken: jest.fn(async () => {}), setTelemetryEnabled: jest.fn() }, Viewport, Camera, ...Object.fromEntries(names.map((n) => [n, host(n)])) };
 });
 jest.mock('@/config/env', () => {
   const actual = jest.requireActual('@/config/env');
@@ -270,6 +275,65 @@ describe('the dot on the maps', () => {
     await settle();
     expect(Location.watchPositionAsync).not.toHaveBeenCalled();
     expect(screen.getByTestId('LocationPuck').props.visible).toBe(false);
+  });
+});
+
+describe('the area a map reports', () => {
+  // A camera or idle event as Mapbox sends it: the visible area and the zoom.
+  const at = (minLng: number, minLat: number, maxLng: number, maxLat: number, zoom = 15) => ({
+    properties: { bounds: { sw: [minLng, minLat], ne: [maxLng, maxLat] }, zoom, center: [(minLng + maxLng) / 2, (minLat + maxLat) / 2], heading: 0, pitch: 0 },
+    gestures: { isGestureActive: false }
+  });
+  type Events = { onCameraChanged?: (s: unknown) => void; onMapIdle?: (s: unknown) => void };
+  const map = () => screen.getByTestId('MapView').props as Events;
+  const frame = { minLng: 67.02, minLat: 24.84, maxLng: 67.04, maxLat: 24.86 };
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it('reports the opening camera and every pan once the camera settles, with no idle event (the dot keeps the map drawing)', async () => {
+    const onIdle = jest.fn();
+    await render(<MapCanvas layers={{}} center={[67.03, 24.85]} zoom={15} onIdle={onIdle} accessibilityLabel="Territory map" />);
+    await act(async () => map().onCameraChanged!(at(67.02, 24.84, 67.04, 24.86)));
+    expect(onIdle).not.toHaveBeenCalled();
+    await act(async () => jest.advanceTimersByTime(AREA_SETTLE_MS));
+    expect(onIdle).toHaveBeenCalledWith(frame, 15);
+    // A pan is many camera changes: one report, where it ended.
+    await act(async () => {
+      for (let i = 1; i < 20; i++) map().onCameraChanged!(at(67.02 + i / 2000, 24.84, 67.04 + i / 2000, 24.86));
+      map().onCameraChanged!(at(67.05, 24.84, 67.07, 24.86, 16));
+    });
+    await act(async () => jest.advanceTimersByTime(AREA_SETTLE_MS - 1));
+    expect(onIdle).toHaveBeenCalledTimes(1);
+    await act(async () => jest.advanceTimersByTime(1));
+    expect(onIdle).toHaveBeenCalledTimes(2);
+    expect(onIdle).toHaveBeenLastCalledWith({ minLng: 67.05, minLat: 24.84, maxLng: 67.07, maxLat: 24.86 }, 16);
+  });
+
+  it('reports at once when Mapbox does go idle, and never the same area twice', async () => {
+    const onIdle = jest.fn();
+    await render(<MapCanvas layers={{}} center={[67.03, 24.85]} zoom={15} onIdle={onIdle} accessibilityLabel="Territory map" />);
+    await act(async () => map().onCameraChanged!(at(67.02, 24.84, 67.04, 24.86)));
+    await act(async () => map().onMapIdle!(at(67.02, 24.84, 67.04, 24.86)));
+    expect(onIdle).toHaveBeenCalledTimes(1);
+    expect(onIdle).toHaveBeenCalledWith(frame, 15);
+    await act(async () => jest.advanceTimersByTime(AREA_SETTLE_MS * 2));
+    await act(async () => map().onMapIdle!(at(67.02, 24.84, 67.04, 24.86)));
+    expect(onIdle).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores events without an area, and maps that need no area do not listen for camera changes', async () => {
+    const onIdle = jest.fn();
+    const view = await render(<MapCanvas layers={{}} center={[67.03, 24.85]} zoom={15} onIdle={onIdle} accessibilityLabel="Territory map" />);
+    await act(async () => {
+      map().onCameraChanged!({ properties: { zoom: 15 } });
+      map().onMapIdle!(undefined);
+    });
+    await act(async () => jest.advanceTimersByTime(AREA_SETTLE_MS));
+    expect(onIdle).not.toHaveBeenCalled();
+    await view.rerender(<MapCanvas layers={{}} center={[67.03, 24.85]} zoom={15} accessibilityLabel="Run map" />);
+    expect(map().onCameraChanged).toBeUndefined();
+    expect(map().onMapIdle).toBeUndefined();
   });
 });
 
