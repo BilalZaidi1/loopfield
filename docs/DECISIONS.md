@@ -50,6 +50,7 @@ Raw competitive evidence: through the season plus 30 days after settlement, long
 - **Social sign-in is discovered, not assumed.** Buttons appear only for providers the Supabase project reports as enabled (`/auth/v1/settings`); OAuth uses PKCE through the existing `/auth/callback`. Age and terms consent stay in profile setup, so an OAuth account goes through the same gate.
 - **First-run tour** (`(app)/tour.tsx`) shows once per account per device after onboarding and can be replayed from Help or Settings.
 - **Reduce Motion** turns off the splash animation, press squeezes, the *Start* button's pulse, chart growth and the run-saved burst.
+- **Highlighted rows are bands, not pills (10 Dec).** A highlighted row (your entry in a ranking, an unread item) spans its card edge to edge and follows the card's corners, with its content in line with the other rows. Two highlighted rows in a row keep a thin divider in the card's colour, and icon tiles and avatars on the band take the card's colour so they never vanish into it. Cards give their rows their padding and fill; other containers use `RowFrame` and must not clip their sides (the Map tab panel's scroll view runs to the panel's edges for this). Outside any card a highlighted row stays a rounded pill.
 
 
 ## Movement points, reclaiming and achievements (11 Nov)

@@ -2,6 +2,13 @@
 
 Working file kept current so work survives context limits. Newest first.
 
+## 10 Dec 2026: highlighted rows line up with their card
+
+* Owner's report with screenshots of an event's Standings and of Notifications: the highlighted rows looked out of line, here and wherever rows are highlighted.
+* Cause: `Row`'s highlight was a pill 12 pt wider than the row on each side, with a 16 pt radius, inside list groups that pad rows 16 pt and round their corners at 24 pt. So it floated 4 pt inside the card with corners that did not follow the card's; unread notifications in a row were separate pills touching each other; icon tiles had the highlight's own colour and vanished, as did any avatar whose tint is that colour; and on the Map tab the panel's scroll view cut the pill's sides square, with "02." against its edge.
+* Fix (branch `fix/row-highlight` from `enhancements`): a highlighted row is a band across its container, edge to edge and clipped by the card's rounded corners, with its content in line with the other rows. Cards (and so list groups) give their rows their side padding and fill through a context; `RowFrame` does the same for other containers, used by the Map tab's "Holding the most here", whose scroll view now runs to the panel's edges. The band covers the separator above it, and two highlighted rows in a row keep a thin divider in the card's colour. Icon tiles on the band take the card's colour and avatars get a 2 pt ring in it, drawn outside them so nothing moves. Rows outside any card keep a rounded pill. This covers every highlighted row: notifications, event standings, the Leaderboard screen and Progress card, the Map tab's "Holding the most here", group rankings, speed route rankings, the achievement ranking, and Settings and Support with an unread reply.
+* Checks: mobile type check, lint (0 errors, the same 13 warnings), jest 321 in 30 suites (5 new in `redesign.test.tsx`, all failing on the old code), and the rows drawn on the web build in light and dark, before and after, with sample data. JavaScript only: the Android fingerprint is `7dc52d6…`, build 7's runtime, so after merging it reaches build 7 as a pilot update; a phone still on build 6 needs build 7 first. Not yet seen on a phone (`MANUAL_STEPS.md` B21).
+
 ## 4 Dec 2026: stale cleanup
 
 * Asked by the owner: clear stale code, database objects and doc paragraphs. Branch `chore/stale-cleanup` from `enhancements` at `d29d100`, back as a pull request into `enhancements`. Decisions in `DECISIONS.md` ("Stale cleanup").
