@@ -183,7 +183,7 @@ export async function finalizeActivity(sql: Sql, blobs: BlobStore, env: ServerEn
     receipt.territoryClaimId = claim!.id;
     receipt.competitive.territory = reasons.length ? reasons : 'queued';
     if (!reasons.length) {
-      // The same loop also counts on the region's all-time map and in territory events the runner joined
+      // The same loop also counts in the region's Conquest layer and in territory events the runner joined
       // (claims derived from this one, evaluated in the same job). Club races stay inside their club.
       await sql`select internal.derive_layer_claims(${claim!.id}::uuid)`;
       await sql`select internal.enqueue_job('territory', 'evaluate_loop', ${sql.json({ claim_id: claim!.id })}::jsonb, ${'loop:' + claim!.id})`;

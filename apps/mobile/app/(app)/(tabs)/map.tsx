@@ -337,7 +337,7 @@ export default function TerritoryMap() {
           <ScrollView style={{ maxHeight: 340, marginHorizontal: -spacing.xl }} contentContainerStyle={{ gap: spacing.md, paddingBottom: spacing.sm, paddingHorizontal: spacing.xl }}>
             {cells.tooLarge ? <Banner tone="info" text="Zoom in to load territory for this area." /> : null}
             {cells.error ? <Banner tone="danger" text="Territory could not be loaded for this view." action={{ label: 'Retry', onPress: () => void cells.refetch() }} /> : null}
-            {inEvent ? <Banner tone="info" text="Event land: only runners in this event, only runs since it started. It never changes the all-time map." action={{ label: 'Standings', onPress: () => router.push({ pathname: '/events/[id]', params: { id: layer!.id } }) }} /> : null}
+            {inEvent ? <Banner tone="info" text="Event land: only runners in this event, only runs since it started. It never changes Conquest." action={{ label: 'Standings', onPress: () => router.push({ pathname: '/events/[id]', params: { id: layer!.id } }) }} /> : null}
             {!participating && competition ? (
               <Banner tone="info" text="You are viewing the map without taking part. Turn on territory in Privacy settings to claim land." action={{ label: 'Privacy', onPress: () => router.push('/settings/privacy') }} />
             ) : null}
@@ -361,7 +361,7 @@ export default function TerritoryMap() {
             ) : null}
             <View>
               <Row icon="bolt" title="Movement points" subtitle={movement.data ? `${movement.data.balance.toLocaleString()} points · earned on every verified run` : 'Earned on every verified run'} onPress={() => router.push('/points')} />
-              <Row icon="medal" title="Leaderboard" subtitle="Who holds the most land, all-time and this season" onPress={() => router.push('/leaderboard')} />
+              <Row icon="medal" title="Leaderboard" subtitle="Who holds the most land, in Conquest and this season" onPress={() => router.push('/leaderboard')} />
               <Row icon="flag" title="Events" subtitle="Challenges with their own standings" onPress={() => router.push('/events')} />
               <Row icon="route" title="Speed routes" subtitle="Approved routes and their title holders" onPress={() => router.push('/routes')} />
               {cfg.enabled.route_builder_enabled ? <Row icon="pin" title="Planned routes" subtitle="Plan a route and follow it on a run" onPress={() => router.push('/plans')} /> : null}
@@ -403,7 +403,7 @@ export default function TerritoryMap() {
         ) : (
           <Txt color="textMuted">No competition is available in your area yet. You can still record private runs.</Txt>
         )}
-        <Txt variant="caption">Every loop you run for the public race counts on the all-time map, in this season&apos;s race and in territory events you joined. Group races stay inside their group.</Txt>
+        <Txt variant="caption">Every loop you run for the public race counts in Conquest, in this season&apos;s race and in territory events you joined. Group races stay inside their group.</Txt>
         <View style={{ flexDirection: 'row', gap: spacing.sm }}>
           <Button label="Events" variant="secondary" icon="flag" style={{ flex: 1 }} onPress={() => { setSheet(null); router.push('/events'); }} />
           <Button label="Seasons" variant="secondary" icon="calendar" style={{ flex: 1 }} onPress={() => { setSheet(null); router.push('/seasons'); }} />
@@ -595,7 +595,7 @@ function Legend() {
   const t = useTheme();
   const tc = t.territory;
   const items: { swatch: ReactNode; title: string; body: string }[] = [
-    { swatch: <Swatch color={tc.mineFill} />, title: 'Your ground', body: 'Cells you hold on the layer shown (the all-time map unless you pick a race or an event), outlined with a glow.' },
+    { swatch: <Swatch color={tc.mineFill} />, title: 'Your ground', body: 'Cells you hold on the layer shown (Conquest unless you pick a race or an event), outlined with a glow.' },
     { swatch: <View style={{ flexDirection: 'row' }}><Swatch color={tc.rivalHues[0]!} /><Swatch color={tc.rivalHues[1]!} /></View>, title: 'Rival ground', body: 'Held by other runners. Each runner keeps one colour so you can tell them apart.' },
     { swatch: <LostSwatch />, title: 'Was yours', body: 'Ground you held that another runner\'s loop took. Tap it to reclaim it with movement points (not in events).' },
     { swatch: <LostSwatch faded />, title: 'Taken back with points', body: 'A runner reclaimed it from you with points. Only a run can win it back.' },

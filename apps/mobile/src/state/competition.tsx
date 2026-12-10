@@ -7,9 +7,9 @@ import { useSession } from './session';
 
 /**
  * - `public`: a region's season race (standings start fresh each season).
- * - `permanent`: the region's all-time map: who holds each piece of ground now, kept until someone takes it.
+ * - `permanent`: Conquest (called the all-time map until 10 Dec): who holds each piece of ground now, kept until someone takes it.
  * - `club`: a club's members-only race.
- * - `event`: a time-boxed contest with its own standings; it never changes the all-time map.
+ * - `event`: a time-boxed contest with its own standings; it never changes Conquest.
  */
 export type CompetitionKind = 'public' | 'club' | 'permanent' | 'event';
 
@@ -35,21 +35,21 @@ export interface Season {
 }
 
 interface CompetitionState {
-  /** Every competition this runner can see: races, all-time maps, club races and events. */
+  /** Every competition this runner can see: races, Conquest, club races and events. */
   competitions: Competition[];
   /**
-   * Where runs are recorded (the session ticket): the region's public race, whose loops also count on
-   * the all-time map and in territory events the runner joined, or a club race (which stays inside the club).
+   * Where runs are recorded (the session ticket): the region's public race, whose loops also count in
+   * Conquest and in territory events the runner joined, or a club race (which stays inside the club).
    */
   competition: Competition | null;
   season: Season | null;
-  /** What the map shows: the all-time map by default, or the season race, a live territory event or a club race. */
+  /** What the map shows: Conquest by default, or the season race, a live territory event or a club race. */
   layer: Competition | null;
   layerSeason: Season | null;
-  /** The land a runner "holds now": the all-time map, or the club race when recording for a club. */
+  /** The land a runner "holds now": Conquest, or the club race when recording for a club. */
   home: Competition | null;
   homeSeason: Season | null;
-  /** Map layers worth offering: the all-time map, the season race, live territory events and club races. */
+  /** Map layers worth offering: Conquest, the season race, live territory events and club races. */
   layers: Competition[];
   /** Show a layer on the map; the recording competition follows (a club layer records for that club). */
   select: (id: string) => void;
@@ -145,7 +145,7 @@ export function useCompetition(): CompetitionState {
 
 /** Plain-language name of a layer for chips, pickers and captions. */
 export function layerTitle(c: Competition, season?: Season | null): string {
-  if (c.kind === 'permanent') return 'All-time map';
+  if (c.kind === 'permanent') return 'Conquest';
   if (c.kind === 'public') return season ? `Season ${season.number} race` : 'Season race';
   return c.name;
 }

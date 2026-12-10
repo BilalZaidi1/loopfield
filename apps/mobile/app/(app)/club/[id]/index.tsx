@@ -85,7 +85,7 @@ function ClubStatsCard({ clubId }: { clubId: string }) {
           </View>
         ))}
       </View>
-      {s.land_held_m2 > 0 ? <Txt color="textMuted">{`Members hold ${fmtArea(s.land_held_m2, units)} on the all-time map right now.`}</Txt> : null}
+      {s.land_held_m2 > 0 ? <Txt color="textMuted">{`Members hold ${fmtArea(s.land_held_m2, units)} in Conquest right now.`}</Txt> : null}
     </Card>
   );
 }
@@ -209,7 +209,7 @@ export default function ClubHome() {
             <Icon name="hexagon" color="#121318" size={22} />
             <Txt variant="heading" style={{ flex: 1 }}>Group race</Txt>
           </View>
-          <Txt color="textMuted">{`Land and route titles in ${clubCompetition.name} are separate from the all-time map and the public race.`}</Txt>
+          <Txt color="textMuted">{`Land and route titles in ${clubCompetition.name} are separate from Conquest and the public race.`}</Txt>
           <Button label="Open on the map" arrow onPress={() => { select(clubCompetition.id); router.push('/map'); }} />
         </Card>
       ) : null}

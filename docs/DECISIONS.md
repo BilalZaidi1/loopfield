@@ -127,11 +127,11 @@ Requested on 11 Nov in a 15-section brief, outside PRD v1.2. Traced as EN1–EN1
 - **On the phone.** 30 s at vehicle speed: warning. 60 s above the record envelope or 120 s at vehicle speed: recording pauses, with the reason on screen. At 10 km/h or faster, under 100 steps a minute for 60 s flags the run (a bike); for 180 s pauses it. Only a yes/no "no running steps" window is uploaded, never step counts.
 - **On the server.** An implausible run never changes land: its loops are held for review, the run is marked on the integrity trail, and the runner sees why and can appeal. A reviewer who finds a GPS error clears the flag and credits the left-out distance back. Thresholds are in `INTEGRITY_RULES`, overridable through `integrity_overrides`.
 
-**All-time map, season races and events (section 5, "Separate season race")**
-- **Layers.** Each region has a permanent *all-time map* (one season that never ends): land stays until someone takes it. The *season race* keeps its seasons and starts empty each time. *Events* (territory or distance, individual or group against group, public or members-only, at most 120 days) and *group races* have their own standings.
+**Conquest, season races and events (section 5, "Separate season race")**
+- **Layers.** Each region has a permanent layer, *Conquest* (one season that never ends; called the *all-time map* until 10 Dec, renamed at the owner's request): land stays until someone takes it. The *season race* keeps its seasons and starts empty each time. *Events* (territory or distance, individual or group against group, public or members-only, at most 120 days) and *group races* have their own standings.
 - **One run, several layers.** A run's loop is evaluated once and copied as a derived claim into every layer it belongs to, each scored by that layer's own season boundaries. Decisions on the run (invalidation, restoration, deletion) cascade to every copy.
-- **What carries over.** Badges, points, exploration and the all-time map never reset. Points cannot reclaim land inside events (only running counts there).
-- **One message per run.** Land notifications and digests come from the all-time map and group races only, never once per layer.
+- **What carries over.** Badges, points, exploration and Conquest never reset. Points cannot reclaim land inside events (only running counts there).
+- **One message per run.** Land notifications and digests come from Conquest and group races only, never once per layer.
 - **Events end cleanly.** At the end, standings are frozen, the event is archived and participants are told their place. Hosts can cancel before the end; participants are told.
 
 **Shared runs (sections 4 and 9, "recommended" route privacy)**
@@ -144,7 +144,7 @@ Requested on 11 Nov in a 15-section brief, outside PRD v1.2. Traced as EN1–EN1
 - **Chat.** Every group's chat follows its membership: members cannot add themselves, joins and leaves show in the chat, and new members see earlier messages.
 - **Roles.** Owner, admin (stored as `organizer`) and member. Only the owner changes admins. Admins approve requests, invite, remove members and moderate.
 - **Hand-over.** Ownership moves only when the chosen member accepts (offers expire after 7 days); the previous owner stays on as an admin. An owner with members cannot leave without handing over (section 8 step 1). If an owner disappears (account deleted or removed), the longest-serving admin takes over, otherwise the longest-serving member; with nobody left the club closes.
-- **Deletion.** Requires typing the name. Members are notified; posts leave every feed; the members' race ends; running challenges are cancelled; images and the group chat are deleted by a job. Runs, the all-time map and members' posts elsewhere are untouched. An archived row stays for the audit trail only.
+- **Deletion.** Requires typing the name. Members are notified; posts leave every feed; the members' race ends; running challenges are cancelled; images and the group chat are deleted by a job. Runs, Conquest and members' posts elsewhere are untouched. An archived row stays for the audit trail only.
 - **Branding.** Logo and cover (a photo, or a colour with one of six original artworks) in a private bucket, re-encoded on the phone (location metadata removed), previewed before saving, shown on lists, posts, events and profiles.
 
 **Notifications and email (sections 11 and 12)**
@@ -305,7 +305,7 @@ Decided by the owner in chat on 3 Dec (project doc *navigation-plan*; migration 
 
 **Navigation**
 - **Five tabs: Home · Progress · Go · Map · Messages.** Go is the raised middle button (the old Record) and opens the recorder; its big button says *Start* instead of *GO!*. Messages takes Community's place, with the unread badge. Groups, Search (people only) and Notifications sit in Home's header with your picture. The route names stay (`record`, `inbox`, `/clubs`, `/club/…`, `/map`), so links, invitations and pushes keep working.
-- **Running cards move to Progress**, each opening its own page, in this order: This week, Your ground, Badges and rank, Leaderboard (All-time or Season), Movement points, Season history, Goals and trends; then the range chart, training, personal bests and Activity history. Running now stays on the Map.
+- **Running cards move to Progress**, each opening its own page, in this order: This week, Your ground, Badges and rank, Leaderboard (Conquest or Season), Movement points, Season history, Goals and trends; then the range chart, training, personal bests and Activity history. Running now stays on the Map.
 - **New runners start on Discover** while they follow nobody and belong to no group; their own choice wins after that. An empty Following offers Discover, Search and Groups.
 - **Map key.** The map's controls sit just above the In view panel on phones instead of being placed from the top; when the panel leaves no room (a 640 pt phone, or the panel expanded), Map key moves into the panel's header and the other controls step aside until the panel shrinks.
 

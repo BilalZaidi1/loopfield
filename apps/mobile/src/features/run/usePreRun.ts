@@ -83,7 +83,7 @@ export function countsFor(c: Competition, season: Season | null, territory: bool
   const race = season ? `the season ${season.number} race` : 'the season race';
   if (!territory) return `Route titles count in ${race}.`;
   const events = landEvents.length ? (landEvents.length === 1 ? ` and in ${landEvents[0]!.name}` : ` and in ${landEvents.length} events you joined`) : '';
-  return `A loop counts on the all-time map, in ${race}${events}.`;
+  return `A loop counts in Conquest, in ${race}${events}.`;
 }
 
 interface CourseOption {

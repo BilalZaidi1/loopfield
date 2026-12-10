@@ -63,7 +63,7 @@ function NewEvent({ clubId }: { clubId: string }) {
       <ChipGroup label="Scored on" value={type} onChange={setType} options={[{ value: 'distance', label: 'Distance', icon: 'route' }, { value: 'territory', label: 'Land', icon: 'hexagon' }]} />
       <Txt variant="caption">
         {type === 'territory'
-          ? 'Land taken in the event by loops runners record for the public race. Event land never changes the all-time map.'
+          ? 'Land taken in the event by loops runners record for the public race. Event land never changes Conquest.'
           : 'Server-verified distance of every run started after joining. Only totals are shown.'}
       </Txt>
       <ChipGroup label="Starts" value={start} onChange={setStart} options={starts.map((s) => ({ value: s.value, label: s.label }))} />

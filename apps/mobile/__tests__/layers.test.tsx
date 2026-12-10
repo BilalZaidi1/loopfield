@@ -22,7 +22,7 @@ const distance = comp('dist', 'event', { event_type: 'distance', region_id: null
 const all = [race, map, club, live, later, distance];
 
 describe('what the map shows and where runs count', () => {
-  it('shows the all-time map by default and records for the public race', () => {
+  it('shows Conquest by default and records for the public race', () => {
     const r = resolveCompetitions(all, null, null);
     expect(r.layer?.id).toBe('map');
     expect(r.competition?.id).toBe('race');
@@ -51,7 +51,7 @@ describe('what the map shows and where runs count', () => {
   });
 
   it('names layers in plain words', () => {
-    expect(layerTitle(map)).toBe('All-time map');
+    expect(layerTitle(map)).toBe('Conquest');
     expect(layerTitle(race, { id: 's', number: 3, starts_at: '', ends_at: new Date(now + 5 * 86_400_000).toISOString(), status: 'active', timezone: 'UTC' })).toBe('Season 3 race');
     expect(layerSubtitle(map)).toMatch(/stays until someone takes it/);
     expect(layerSubtitle(race, { id: 's', number: 3, starts_at: '', ends_at: new Date(now + 5 * 86_400_000).toISOString(), status: 'active', timezone: 'UTC' }, now)).toBe('Starts fresh in 5 days');
@@ -76,7 +76,7 @@ describe('a loop in every layer', () => {
       raw_area_m2: 52_000, eligible_area_m2: 50_000, eligible_cell_count: 25, length_m: 1800, invalidation_reason: null, polygon: null
     };
     await render(<LandCard claim={claim} territoryRequested layers={[layer('permanent'), layer('public'), layer('event')]} />);
-    expect(screen.getByText('All-time map')).toBeTruthy();
+    expect(screen.getByText('Conquest')).toBeTruthy();
     expect(screen.getByText('Season race')).toBeTruthy();
     expect(screen.getByText('Weekend Takeover')).toBeTruthy();
   });

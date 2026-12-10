@@ -105,7 +105,7 @@ export function extraFixture(fn: string): unknown {
         next_explicit: { territory: 'territory-2026.11.0-proposed+ops.1' },
         running: [
           { season_id: 's3', number: 3, status: 'active', starts_at: ago(60 * 24 * 12), ends_at: ahead(60 * 24 * 16), competition: 'Karachi season race', kind: 'public', territory_rules_version: 'territory-2026.11.0-proposed', speed_rules_version: 'speed-2026.11.0-proposed' },
-          { season_id: 'p1', number: 1, status: 'active', starts_at: '2020-01-01T00:00:00Z', ends_at: '9999-12-31T00:00:00Z', competition: 'All-time map', kind: 'permanent', territory_rules_version: 'territory-2026.11.0-proposed', speed_rules_version: 'speed-2026.11.0-proposed' }
+          { season_id: 'p1', number: 1, status: 'active', starts_at: '2020-01-01T00:00:00Z', ends_at: '9999-12-31T00:00:00Z', competition: 'Conquest', kind: 'permanent', territory_rules_version: 'territory-2026.11.0-proposed', speed_rules_version: 'speed-2026.11.0-proposed' }
         ],
         rate_limits: [
           ['post', 'Posts', 10, 3600], ['comment', 'Comments', 60, 3600], ['follow', 'Follow requests', 60, 3600], ['report', 'Reports', 20, 86400],

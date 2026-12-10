@@ -120,7 +120,7 @@ async function setClaimOutcome(ctx: JobContext, claimId: string, status: string,
 /**
  * Territory branch: pre-validation, H3 candidates, PostGIS evaluation, transactional apply.
  * One run's loop is evaluated once and decided for each layer it counts in: its race claim (the
- * primary, which carries the review trail) and the claims derived from it (the all-time map, territory
+ * primary, which carries the review trail) and the claims derived from it (Conquest, territory
  * events), each against its own season window. `reviewed` re-evaluates after a reviewer cleared the
  * movement signals of a held run.
  */

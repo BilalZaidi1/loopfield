@@ -30,7 +30,7 @@ function entryText(e: MovementEntry, units: 'metric' | 'imperial'): { title: str
 export default function Points() {
   const p = usePalette();
   const units = useUnits();
-  // Reclaiming works on the land held now (the all-time map, or a club race).
+  // Reclaiming works on the land held now (Conquest, or a club race).
   const { home: competition, homeSeason: season } = useCompetition();
   const movement = useMovement();
   const history = useMovementHistory();

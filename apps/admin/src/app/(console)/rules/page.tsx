@@ -52,7 +52,7 @@ export default async function RulesPage({ searchParams }: { searchParams: Promis
                 const v = family === 'territory' ? s.territory_rules_version : s.speed_rules_version;
                 return (
                   <tr key={s.season_id}>
-                    <td><div className="font-semibold">{s.competition} · {s.number}</div><div className="type-caption text-muted">{s.status === 'scheduled' ? 'Starts ' + relativeTime(s.starts_at) : s.kind === 'permanent' ? 'All-time map' : 'Running'}</div></td>
+                    <td><div className="font-semibold">{s.competition} · {s.number}</div><div className="type-caption text-muted">{s.status === 'scheduled' ? 'Starts ' + relativeTime(s.starts_at) : s.kind === 'permanent' ? 'Conquest' : 'Running'}</div></td>
                     <td><VersionBadge v={byVersion(v)} name={v} /></td>
                     <td className="whitespace-nowrap text-muted">{new Date(s.ends_at).getFullYear() > 9000 ? 'Never' : dateTime(s.ends_at, tz ?? 'UTC')}</td>
                   </tr>

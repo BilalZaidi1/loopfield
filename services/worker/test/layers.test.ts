@@ -19,8 +19,8 @@ async function layersOf(primary: string) {
      order by c.kind`;
 }
 
-describe('one run, every layer (all-time map, season race, events)', () => {
-  it('evaluates a race loop once and counts it on the all-time map and in a joined territory event', async () => {
+describe('one run, every layer (Conquest, season race, events)', () => {
+  it('evaluates a race loop once and counts it in Conquest and in a joined territory event', async () => {
     const u = await createUser(ctx.sql, 'layer_runner');
     await grantConsent(ctx.sql, u, ['territory_competition']);
     const t0 = Date.now() - 3 * 3600_000;

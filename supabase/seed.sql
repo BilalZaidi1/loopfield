@@ -36,9 +36,9 @@ values ('00000000-0000-4000-8000-000000000041', '00000000-0000-4000-8000-0000000
         'territory-2026.11.0-proposed', 'speed-2026.11.0-proposed', 'dev-exclusions-1')
 on conflict (id) do nothing;
 
--- The region's all-time map: who holds each piece of ground now (one season that never ends).
+-- The region's Conquest layer: who holds each piece of ground now (one season that never ends).
 insert into public.competitions (id, kind, region_id, name)
-values ('00000000-0000-4000-8000-000000000032', 'permanent', '00000000-0000-4000-8000-000000000001', 'All-time map')
+values ('00000000-0000-4000-8000-000000000032', 'permanent', '00000000-0000-4000-8000-000000000001', 'Conquest')
 on conflict do nothing;
 
 insert into public.seasons (id, competition_id, number, starts_at, ends_at, status, grid_resolution, boundary_band_m, territory_rules_version, speed_rules_version, exclusion_set_version)

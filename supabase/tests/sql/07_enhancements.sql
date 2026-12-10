@@ -1,7 +1,7 @@
--- 11 Nov enhancement release: movement integrity trail, appeals and reviewer clearing; the all-time map,
+-- 11 Nov enhancement release: movement integrity trail, appeals and reviewer clearing; Conquest,
 -- season races and events (derived claims, cascades, standings, settlement, season dates).
 begin;
-select plan(53);
+select plan(54);
 
 insert into auth.users (id, email) values
   ('a7100000-0000-4000-8000-000000000001', 'rider@example.test'),
@@ -54,7 +54,7 @@ select is((select integrity_flags from public.activities where id = (select act 
 
 
 -- =============================================================================================
--- All-time map, season races and events
+-- Conquest, season races and events
 -- =============================================================================================
 create temp table g as select 0.0009::float8 as dlat, 0.001::float8 as dlng, 67.05::float8 as lng0, 24.90::float8 as lat0;
 insert into internal.territory_cells (cell, resolution, geom, area_m2, parent_r7)
@@ -102,10 +102,11 @@ update public.user_settings set territory_competition_enabled = true where user_
 
 -- The layer that never resets
 select is((select count(*)::int from public.seasons s where s.competition_id = (select map from lay) and s.ends_at > now() + interval '1000 years'), 1,
-          'the region has an all-time map whose one season never ends');
+          'the region has a Conquest layer whose one season never ends');
+select is((select name from public.competitions where id = (select map from lay)), 'Conquest', 'the layer that never resets is called Conquest');
 set local role authenticated;
 select pg_temp.as_user('a7200000-0000-4000-8000-000000000002');
-select ok(public.can_access_competition((select map from lay)), 'every signed-in runner can see the all-time map');
+select ok(public.can_access_competition((select map from lay)), 'every signed-in runner can see Conquest');
 
 -- Events are created by operators (or club organisers) and joined for free
 select throws_ok($$select public.ops_create_event('Weekend Territory Challenge', null, 'territory', 'individual', '00000000-0000-4000-8000-000000000001', now() - interval '3 hours', now() + interval '2 days')$$,
@@ -130,8 +131,8 @@ update public.event_participants set joined_at = now() - interval '4 hours' wher
 -- One run counts in each layer it belongs to
 update lay set a = pg_temp.run('a7100000-0000-4000-8000-000000000001', now() - interval '2 hours'),
                b = pg_temp.run('a7200000-0000-4000-8000-000000000002', now() - interval '90 minutes');
-select is(internal.derive_layer_claims((select a from lay)), 2, 'a joined runner''s race run is carried into the all-time map and the event');
-select is(internal.derive_layer_claims((select b from lay)), 1, 'a runner outside the event only reaches the all-time map');
+select is(internal.derive_layer_claims((select a from lay)), 2, 'a joined runner''s race run is carried into Conquest and the event');
+select is(internal.derive_layer_claims((select b from lay)), 1, 'a runner outside the event only reaches Conquest');
 select is(internal.derive_layer_claims((select a from lay)), 0, 'deriving again adds nothing');
 select pg_temp.evaluate((select a from lay), pg_temp.ring(0, 4, 0, 4));
 select pg_temp.evaluate((select b from lay), pg_temp.ring(3, 6, 0, 4));
@@ -144,17 +145,17 @@ select is(pg_temp.held((select ev from lay), 'a7200000-0000-4000-8000-0000000000
 -- Publication announces land once per run (from the map), and standings follow each layer
 select ok(internal.publish_due_territory(500) >= 5, 'every layer is published');
 select is((select array_agg(distinct (payload ->> 'competition_id')) from internal.digest_items where user_id in ('a7100000-0000-4000-8000-000000000001', 'a7200000-0000-4000-8000-000000000002')),
-          array[(select map from lay)::text], 'land notifications come only from the all-time map (no duplicates for the race or the event)');
+          array[(select map from lay)::text], 'land notifications come only from Conquest (no duplicates for the race or the event)');
 set local role authenticated;
 select pg_temp.as_user('a7100000-0000-4000-8000-000000000001');
 select is((select rank || ':' || entrant_kind from public.event_standings((select ev from lay)) where is_me), '1:runner', 'the runner leads the event standings');
 select is((select count(*)::int from public.my_territory_events(50) where competition_id in ((select race from lay), (select ev from lay))), 0,
-          'my land changes list the all-time map, not one line per layer');
+          'my land changes list Conquest, not one line per layer');
 select is((select jsonb_agg(l ->> 'kind' order by l ->> 'kind') from jsonb_array_elements(public.activity_detail((select activity_id from public.loop_claims where id = (select a from lay))) -> 'layers') l),
           '["event", "permanent", "public"]'::jsonb, 'the run''s detail shows what the loop did in each layer');
 reset role;
 
--- A shared card's land comes from the all-time map: what changed hands, and from how many runners
+-- A shared card's land comes from Conquest: what changed hands, and from how many runners
 select is((select (l ->> 'layer') || ':' || (l ->> 'taken_cells') || ':' || (l ->> 'rivals') || ':' || jsonb_array_length(l -> 'cells')
              from internal.share_land((select activity_id from public.loop_claims where id = (select b from lay))) l), 'permanent:10:1:20',
           'a card shows the run''s map land: 20 cells, 10 taken from 1 runner');
@@ -175,7 +176,7 @@ select pg_temp.as_user('a7100000-0000-4000-8000-000000000001');
 select public.leave_event((select ev from lay));
 reset role;
 select is(array[pg_temp.held((select map from lay), 'a7100000-0000-4000-8000-000000000001'), pg_temp.held((select ev from lay), 'a7100000-0000-4000-8000-000000000001')], array[15, 0],
-          'leaving the event withdraws its event land and never touches the all-time map');
+          'leaving the event withdraws its event land and never touches Conquest');
 
 -- Points never buy land in an event
 select throws_ok($$insert into public.loop_claims (user_id, competition_id, season_id, status, rule_version, received_at, source, points_spent, reclaim_request_id, undone_claim_id, basis_claim_id)
@@ -236,7 +237,7 @@ select pg_temp.as_user('a7200000-0000-4000-8000-000000000002');
 select is((select value from public.event_standings((select dist from lay)) where is_me), 5400::double precision, 'final standings stay readable after the event');
 reset role;
 
--- Seasons: dates set by operators; the all-time map never rolls
+-- Seasons: dates set by operators; Conquest never rolls
 set local role authenticated;
 select pg_temp.as_user('a7400000-0000-4000-8000-000000000004');
 select lives_ok($$select public.ops_schedule_season('00000000-0000-4000-8000-000000000031',
@@ -250,7 +251,7 @@ select is((select s2.starts_at = s1.ends_at and s2.ends_at - s2.starts_at = inte
              from public.seasons s1 join public.seasons s2 on s2.competition_id = s1.competition_id and s2.number = s1.number + 1
             where s1.id = '00000000-0000-4000-8000-000000000041'), true, 'the next season moves with it (no gap, no overlap, same length)');
 select internal.maintain_seasons();
-select is((select count(*)::int from public.seasons where competition_id = (select map from lay)), 1, 'season upkeep never rolls the all-time map');
+select is((select count(*)::int from public.seasons where competition_id = (select map from lay)), 1, 'season upkeep never rolls Conquest');
 select is((select count(*)::int from public.seasons where competition_id = '00000000-0000-4000-8000-000000000031'), 2, 'nor adds a race season while one is scheduled');
 
 select * from finish();

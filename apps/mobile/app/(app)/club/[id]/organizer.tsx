@@ -152,7 +152,7 @@ function DeleteSection({ club }: { club: ClubDetail }) {
   const what = 'group';
   return (
     <Section title={`Delete ${what}`} icon="trash">
-      <Txt color="textMuted">{"Deleting removes every member, takes its posts out of all feeds, ends its members' race, cancels running challenges, deletes the group chat and deletes its logo and cover. Members are told. Runs, land on the all-time map and everyone's own posts elsewhere are not affected. This cannot be undone."}</Txt>
+      <Txt color="textMuted">{"Deleting removes every member, takes its posts out of all feeds, ends its members' race, cancels running challenges, deletes the group chat and deletes its logo and cover. Members are told. Runs, land in Conquest and everyone's own posts elsewhere are not affected. This cannot be undone."}</Txt>
       <TextField label={`Type "${club.name}" to confirm`} value={name} onChangeText={setName} autoCapitalize="none" />
       {admin.remove.error ? <Banner tone="danger" text={friendlyError(admin.remove.error)} /> : null}
       <Button label={`Delete ${what}`} variant="danger" loading={admin.remove.isPending} disabled={name.trim().toLowerCase() !== club.name.trim().toLowerCase()}

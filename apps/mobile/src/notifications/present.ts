@@ -41,17 +41,17 @@ interface Layer {
   taken?: number;
 }
 
-const layerName = (l: Layer) => (l.kind === 'permanent' ? 'the all-time map' : l.name ?? 'a race');
+const layerName = (l: Layer) => (l.kind === 'permanent' ? 'Conquest' : l.name ?? 'a race');
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'}`;
 
-/** Main layer first (the all-time map), then the others in a short tail. */
+/** Main layer first (Conquest), then the others in a short tail. */
 function layerSentence(layers: Layer[], verbCells: (l: Layer) => string): string {
   const sorted = [...layers].sort((a, b) => (a.kind === 'permanent' ? -1 : b.kind === 'permanent' ? 1 : 0));
   const [first, ...rest] = sorted;
   if (!first) return '';
   const tail = rest.length ? ` (and ${rest.map((l) => `${l.cells ?? 0} in ${layerName(l)}`).join(', ')})` : '';
-  return `${verbCells(first)} on ${layerName(first)}${tail}`;
+  return `${verbCells(first)} in ${layerName(first)}${tail}`;
 }
 
 /**

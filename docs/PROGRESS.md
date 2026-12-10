@@ -2,6 +2,13 @@
 
 Working file kept current so work survives context limits. Newest first.
 
+## 10 Dec 2026: the all-time map is called Conquest
+
+* Owner's request: "All-time map" read oddly. The layer that never resets (land stays until someone takes it) is now **Conquest**, chosen by the owner from five suggestions.
+* App: the layer picker and map chip, the leaderboard tabs (Conquest or Season), Progress, run results, notifications ("Your run captured 20 cells in Conquest…"), groups, events and seasons texts, and the Map key. Help's Seasons section no longer says all land resets: Conquest keeps it, the season race starts fresh.
+* Server and back office: migration `20261210120000_conquest_name.sql` renames the layer on the database and the name `internal.ensure_permanent_layers()` gives new ones (its body otherwise unchanged); the seed, three email texts, the back office's Rules and Overview, comments and test wording follow. Applied migrations keep their old comments as history.
+* Checks: pgTAP 1,146 assertions in 26 suites (one new: the layer is called Conquest), app jest 334 in 31 suites, worker layers test, console 42 tests and type checks, lint (0 errors, the same 13 warnings). The app part is JavaScript only (build 7's runtime); the database part needs **Deploy backend** after merging.
+
 ## 10 Dec 2026: the Map tab's panel docks out of the way
 
 * Owner's request: the In view panel covered much of the map and made it hard to move around; swipe it down for the whole map, and tap it to bring it back.

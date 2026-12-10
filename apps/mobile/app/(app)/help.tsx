@@ -78,7 +78,7 @@ export default function Help() {
       </Section>
       <Section title="Seasons" icon="calendar">
         <Card>
-        <Bullet>Land resets every {SEASON_RULES.seasonLengthDays.value}-day season. Final standings settle {SEASON_RULES.settlementDelayHours.value} hours after a season ends and are kept in Season history.</Bullet>
+        <Bullet>Conquest keeps your land until another runner takes it. The season race starts fresh every {SEASON_RULES.seasonLengthDays.value} days. Final standings settle {SEASON_RULES.settlementDelayHours.value} hours after a season ends and are kept in Season history.</Bullet>
         <Bullet>You can ask for a review of a result within {RETENTION_RULES.appealWindowDays.value} days. Corrections apply to everyone affected.</Bullet>
         </Card>
       </Section>
