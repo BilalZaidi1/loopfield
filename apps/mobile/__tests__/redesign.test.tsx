@@ -1,12 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
-import { Card, Medal, TextField, Txt } from '@/components/ui';
+import { StyleSheet, Text } from 'react-native';
+import { Avatar, Card, ListGroup, Medal, Row, RowFrame, TextField, Txt } from '@/components/ui';
 import { enabledProviders } from '@/features/auth/oauth';
 import { fmtDay, splitValue } from '@/lib/format';
 import { thisWeekByDay, weekKey, type ActivityRow } from '@/features/results/useActivities';
 import { ThemeProvider, THEME_STORAGE_KEY } from '@/theme/ThemeProvider';
-import { familyForWeight, fonts, themes, usePalette, useThemeMode } from '@/theme/tokens';
+import { familyForWeight, fonts, radius, spacing, themes, usePalette, useThemeMode } from '@/theme/tokens';
 
 // jest.mock factories are hoisted above imports, so they load their stand-ins with require.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -83,6 +83,75 @@ describe('components', () => {
   it('shows the real achievement on a medal', async () => {
     await render(<Medal label="5K" />);
     expect(screen.getByText('5K')).toBeTruthy();
+  });
+});
+
+describe('highlighted rows', () => {
+  const light = themes.light.palette;
+  const style = (el: { props: { style?: unknown } }) => StyleSheet.flatten(el.props.style as never) ?? {};
+  // The band is the row's outer element; the row's content sits in its last child.
+  const content = (el: { children: unknown[] }) => el.children[el.children.length - 1] as { props: { style?: unknown } };
+
+  it('runs the band edge to edge across a list group, with the content in line with the other rows', async () => {
+    await render(
+      <ListGroup>
+        <Row rank={1} title="Sara" />
+        <Row rank={2} title="You" highlight />
+      </ListGroup>
+    );
+    const plain = screen.getByLabelText('1., Sara');
+    const band = screen.getByLabelText('2., You');
+    expect(style(plain).backgroundColor).toBeUndefined();
+    expect(style(band)).toMatchObject({ backgroundColor: light.primarySoft, marginHorizontal: -spacing.lg, marginTop: -StyleSheet.hairlineWidth });
+    expect(style(band).borderRadius).toBeUndefined();
+    expect(style(content(band)).marginHorizontal).toBe(spacing.lg);
+  });
+
+  it('takes the padding of whatever holds it: a card, a card with its own padding, a panel', async () => {
+    await render(
+      <>
+        <Card><Row title="In a card" highlight /></Card>
+        <Card style={{ paddingHorizontal: spacing.md }}><Row title="In a tighter card" highlight /></Card>
+        <RowFrame inset={spacing.xxl} fill={light.surface}><Row title="In a panel" highlight /></RowFrame>
+      </>
+    );
+    expect(style(screen.getByLabelText('In a card')).marginHorizontal).toBe(-spacing.xl);
+    expect(style(screen.getByLabelText('In a tighter card')).marginHorizontal).toBe(-spacing.md);
+    expect(style(screen.getByLabelText('In a panel')).marginHorizontal).toBe(-spacing.xxl);
+  });
+
+  it('separates back-to-back highlighted rows with a divider in the card colour', async () => {
+    await render(
+      <ListGroup>
+        <Row title="First unread" highlight onPress={() => {}} />
+        <Row title="Second unread" highlight onPress={() => {}} />
+      </ListGroup>
+    );
+    const second = screen.getByRole('button', { name: 'Second unread' });
+    expect(style(second.children[0] as never)).toMatchObject({ height: StyleSheet.hairlineWidth, marginHorizontal: spacing.lg, backgroundColor: light.surface });
+  });
+
+  it('keeps icon tiles and avatars visible on the band', async () => {
+    await render(
+      <ListGroup>
+        <Row icon="bell" title="Unread" highlight />
+        <Row icon="bell" title="Read" />
+        <Row title="You" highlight leading={<Avatar name="Alex Demo" size={36} />} />
+      </ListGroup>
+    );
+    type Node = { props: { style?: unknown }; children: (Node | string)[] };
+    const all = (n: Node): Node[] => [n, ...n.children.filter((c): c is Node => typeof c !== 'string').flatMap(all)];
+    const tile = (label: string) => all(screen.getByLabelText(label) as never).find((n) => style(n).width === 40 && style(n).height === 40)!;
+    expect(style(tile('Unread')).backgroundColor).toBe(light.surface);
+    expect(style(tile('Read')).backgroundColor).toBe(light.primarySoft);
+    // The avatar gets a ring in the card colour outside its own size, so the row does not move.
+    const ring = screen.getByText('AD').parent!.parent!;
+    expect(style(ring as never)).toMatchObject({ margin: -2, padding: 2, backgroundColor: light.surface });
+  });
+
+  it('falls back to a rounded pill where it cannot tell its container', async () => {
+    await render(<Row title="Loose" highlight />);
+    expect(style(screen.getByLabelText('Loose'))).toMatchObject({ backgroundColor: light.primarySoft, marginHorizontal: -spacing.md, borderRadius: radius.md });
   });
 });
 

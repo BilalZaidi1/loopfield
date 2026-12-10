@@ -9,7 +9,7 @@ import { TERRITORY_RULES } from '@loopfield/core';
 import { fmtArea, fmtCount, fmtDate, fmtDistance, fmtDuration } from '@/lib/format';
 import { friendlyError } from '@/lib/api';
 import { livePositionNow, retryLivePosition } from '@/lib/livePosition';
-import { Avatar, Badge, Banner, Button, IconButton, OfflineBanner, PressableScale, Row, Sheet, Skeleton, Txt } from '@/components/ui';
+import { Avatar, Badge, Banner, Button, IconButton, OfflineBanner, PressableScale, Row, RowFrame, Sheet, Skeleton, Txt } from '@/components/ui';
 import { controlsLayout } from '@/features/map/controlsLayout';
 import { Icon, type IconName } from '@/components/icons';
 import { MapCanvas, mapAvailability, type MapHandle } from '@/features/map/MapCanvas';
@@ -299,7 +299,9 @@ export default function TerritoryMap() {
           </>
         )}
         {expanded && !selected && !reclaiming ? (
-          <ScrollView style={{ maxHeight: 340 }} contentContainerStyle={{ gap: spacing.md, paddingBottom: spacing.sm }}>
+          // Runs out to the panel's edges and pads its content instead, so your highlighted row below spans the
+          // panel rather than being cut off at the scroll view's sides.
+          <ScrollView style={{ maxHeight: 340, marginHorizontal: -spacing.xl }} contentContainerStyle={{ gap: spacing.md, paddingBottom: spacing.sm, paddingHorizontal: spacing.xl }}>
             {cells.tooLarge ? <Banner tone="info" text="Zoom in to load territory for this area." /> : null}
             {cells.error ? <Banner tone="danger" text="Territory could not be loaded for this view." action={{ label: 'Retry', onPress: () => void cells.refetch() }} /> : null}
             {inEvent ? <Banner tone="info" text="Event land: only runners in this event, only runs since it started. It never changes the all-time map." action={{ label: 'Standings', onPress: () => router.push({ pathname: '/events/[id]', params: { id: layer!.id } }) }} /> : null}
@@ -307,20 +309,22 @@ export default function TerritoryMap() {
               <Banner tone="info" text="You are viewing the map without taking part. Turn on territory in Privacy settings to claim land." action={{ label: 'Privacy', onPress: () => router.push('/settings/privacy') }} />
             ) : null}
             {summary.topControllers.length ? (
-              <View>
-                <Txt variant="heading">Holding the most here</Txt>
-                {summary.topControllers.map((c, i) => (
-                  <Row
-                    key={c.key}
-                    rank={i + 1}
-                    title={c.name}
-                    subtitle={c.handle ? `@${c.handle}` : undefined}
-                    value={`${c.cells} ${c.cells === 1 ? 'cell' : 'cells'}`}
-                    highlight={c.mine}
-                    leading={<Swatch color={c.mine ? tc.mineFill : controllerColor(c.key, tc.rivalHues)} />}
-                  />
-                ))}
-              </View>
+              <RowFrame inset={spacing.xl} fill={p.surface}>
+                <View>
+                  <Txt variant="heading">Holding the most here</Txt>
+                  {summary.topControllers.map((c, i) => (
+                    <Row
+                      key={c.key}
+                      rank={i + 1}
+                      title={c.name}
+                      subtitle={c.handle ? `@${c.handle}` : undefined}
+                      value={`${c.cells} ${c.cells === 1 ? 'cell' : 'cells'}`}
+                      highlight={c.mine}
+                      leading={<Swatch color={c.mine ? tc.mineFill : controllerColor(c.key, tc.rivalHues)} />}
+                    />
+                  ))}
+                </View>
+              </RowFrame>
             ) : null}
             <View>
               <Row icon="bolt" title="Movement points" subtitle={movement.data ? `${movement.data.balance.toLocaleString()} points · earned on every verified run` : 'Earned on every verified run'} onPress={() => router.push('/points')} />
