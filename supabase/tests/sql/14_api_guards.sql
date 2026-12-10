@@ -69,7 +69,7 @@ select diag(case when pg_temp.guard_loaded() then 'safeupdate is loaded: the cal
                  else 'safeupdate is not installed here: the scan above is the guard' end);
 
 insert into auth.users (id, email) values ('b7000000-0000-4000-8000-000000000007', 'analyst@guards.test');
-insert into public.staff_roles (user_id, role) values ('b7000000-0000-4000-8000-000000000007', 'analyst');
+select internal.make_console_user('b7000000-0000-4000-8000-000000000007', 'Analyst', array['analyst']);
 update internal.metrics_meta set refreshed_at = now() - interval '1 hour' where id;
 
 set local role authenticated;

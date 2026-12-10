@@ -141,6 +141,38 @@ export function inQuietHours(prefs: NotificationPrefs, now: Date): boolean {
 }
 
 /** Push text never includes message bodies, health values, exact times or route details. */
+export interface ChatPushData {
+  /** Messages in this unread burst (one notification row per chat while unread). */
+  count?: number | null;
+  media?: 'photo' | 'video' | 'voice' | null;
+  /** The group's name for group chats. */
+  group?: string | null;
+}
+
+/**
+ * Chat pushes say who and what kind of message, never its text (FR45). Several unread messages from one
+ * chat fold into one line; mentions and thread replies say so.
+ */
+export function chatPushPreview(kind: string, actorName: string | null, data: ChatPushData = {}): { title: string; body: string } {
+  const who = actorName ?? 'Someone';
+  const count = Math.max(1, Math.floor(Number(data.count) || 1));
+  const group = data.group ? (data.group.length > 40 ? `${data.group.slice(0, 39)}…` : data.group) : null;
+  const what = data.media === 'photo' ? 'a photo' : data.media === 'video' ? 'a video' : data.media === 'voice' ? 'a voice note' : 'a message';
+  switch (kind) {
+    case 'chat_mention':
+      return { title: group ?? 'Mention', body: `${who} mentioned you` };
+    case 'thread_reply':
+      return { title: group ?? 'New reply', body: `${who} replied in a thread` };
+    case 'story_reply':
+      // A reply to your story is a message too: never its text, even when it is only an emoji.
+      return count > 1 ? { title: 'New messages', body: `${who} sent you ${count} messages` } : { title: 'Story reply', body: `${who} replied to your story` };
+    case 'group_message':
+      return count > 1 ? { title: group ?? 'Group chat', body: `${count} new messages` } : { title: group ?? 'Group chat', body: `${who} sent ${what}` };
+    default:
+      return count > 1 ? { title: 'New messages', body: `${who} sent you ${count} messages` } : { title: 'New message', body: `${who} sent you ${what}` };
+  }
+}
+
 export function safePushPreview(kind: string, actorName: string | null): { title: string; body: string } {
   const who = actorName ?? 'Someone';
   switch (kind) {
@@ -161,25 +193,29 @@ export function safePushPreview(kind: string, actorName: string | null): { title
     case 'friend_run':
       return { title: 'New run', body: `${who} shared a run` };
     case 'club_invite':
-      return { title: 'Invitation', body: 'You were invited to a community or group' };
+      return { title: 'Invitation', body: 'You were invited to a group' };
     case 'club_request_approved':
       return { title: 'Request approved', body: 'You are in. Your request to join was approved' };
     case 'club_join_request':
-      return { title: 'Join request', body: 'Someone asked to join a community you manage' };
+      return { title: 'Join request', body: 'Someone asked to join a group you manage' };
     case 'club_member_joined':
-      return { title: 'New member', body: `${who} joined a community you manage` };
+      return { title: 'New member', body: `${who} joined a group you manage` };
     case 'club_announcement':
-      return { title: 'Announcement', body: 'A community you belong to posted an announcement' };
+      return { title: 'Announcement', body: 'A group you belong to posted an announcement' };
     case 'club_ownership_offer':
-      return { title: 'Ownership offer', body: 'You were asked to take over a community or group' };
+      return { title: 'Ownership offer', body: 'You were asked to take over a group' };
     case 'club_ownership_received':
-      return { title: 'You are the owner now', body: 'You took over a community or group' };
+      return { title: 'You are the owner now', body: 'You took over a group' };
     case 'club_ownership_accepted':
       return { title: 'Ownership accepted', body: 'The member you chose is now the owner' };
     case 'club_ownership_declined':
       return { title: 'Ownership declined', body: 'The member you chose said no. You are still the owner' };
     case 'club_deleted':
-      return { title: 'Closed', body: 'A community or group you belonged to was deleted' };
+      return { title: 'Closed', body: 'A group you belonged to was deleted' };
+    case 'club_post_pending':
+      return { title: 'Waiting for approval', body: 'New posts are waiting for your approval in a group you manage' };
+    case 'club_post_declined':
+      return { title: 'Post not approved', body: 'The admins of a group did not approve your post. Open to see why' };
     case 'territory_captured':
       return { title: 'Your land is on the map', body: 'Your run is scored. Open to see the land you captured.' };
     case 'territory_lost':
@@ -212,8 +248,14 @@ export function safePushPreview(kind: string, actorName: string | null): { title
       return { title: 'Event results', body: 'An event you took part in has finished. See where you placed.' };
     case 'event_cancelled':
       return { title: 'Event cancelled', body: 'An event you joined was cancelled.' };
+    case 'gear_reminder':
+      // Never the shoes' name: a lock screen shows it to anyone.
+      return { title: 'Shoe reminder', body: 'A pair of your shoes is nearly at, or past, its reminder distance. Open to see how far.' };
+    case 'live_links_ended':
+      // Support ended the runner's live sharing (a safety action). Never who asked, or where the runner was.
+      return { title: 'Live sharing ended', body: 'Loopfield support ended your live links. Open to see your sharing settings.' };
     case 'club_challenge':
-      return { title: 'New club challenge', body: `${who} set a challenge for your club` };
+      return { title: 'New group challenge', body: `${who} set a challenge for your group` };
     default:
       return { title: 'Loopfield', body: 'You have a new update' };
   }

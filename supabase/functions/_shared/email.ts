@@ -179,13 +179,20 @@ export const isAuthEmailAction = (a: string): a is AuthEmailAction =>
   ['signup', 'recovery', 'magiclink', 'email', 'email_change', 'email_change_new', 'invite', 'reauthentication', ...AUTH_NOTIFICATION_ACTIONS].includes(a);
 
 const NOT_YOU = 'If this was not you, reset your password from the sign-in screen straight away, then tell us through Help in the app.';
+const CONSOLE_NOT_YOU = 'If this was not you, tell an admin straight away: they can disable the account and send you a new password email.';
 
-/** Templates for the Supabase Send Email Hook (single delivery path for auth email). */
+/**
+ * Templates for the Supabase Send Email Hook (single delivery path for auth email). `console` marks a back-office
+ * account (app_metadata.loopfield_account): its reset email and security notices speak about the console.
+ */
 export function authEmail(
   appName: string,
   action: AuthEmailAction,
-  opts: { url: string | null; token: string; oldEmail?: string; newEmail?: string; provider?: string; factorType?: string }
+  opts: { url: string | null; token: string; oldEmail?: string; newEmail?: string; provider?: string; factorType?: string; console?: boolean }
 ): RenderedEmail {
+  if (opts.console && action === 'recovery') return consolePasswordEmail(appName, { name: null, url: opts.url, code: opts.token, first: false });
+  if (opts.console) appName = `${appName} console`;
+  const notYou = opts.console ? CONSOLE_NOT_YOU : NOT_YOU;
   const codeLine = opts.token ? `Or enter this code in the app: ${opts.token}` : '';
   const withCode = (sentence: string, label: string, subject: string, preheader: string): RenderedEmail =>
     renderEmail(`${subject} — ${appName}`, {
@@ -195,7 +202,7 @@ export function authEmail(
       reason: SECURITY_REASON
     });
   const notice = (subject: string, sentence: string): RenderedEmail =>
-    renderEmail(`${subject} — ${appName}`, { appName, preheader: sentence, accent: 'orange', title: subject, paragraphs: [sentence, NOT_YOU], reason: SECURITY_REASON });
+    renderEmail(`${subject} — ${appName}`, { appName, preheader: sentence, accent: 'orange', title: subject, paragraphs: [sentence, notYou], reason: SECURITY_REASON });
   switch (action) {
     case 'signup':
       return withCode(`Confirm your email address to finish creating your ${appName} account.`, 'Confirm email', 'Confirm your email', 'One tap to finish signing up.');
@@ -232,17 +239,55 @@ export function authEmail(
   }
 }
 
-const providerName = (p: string) => ({ apple: 'Apple', google: 'Google', email: 'Email and password' })[p] ?? p.charAt(0).toUpperCase() + p.slice(1);
+// ---- Console (back office) account email -------------------------------------------------------------
+const CONSOLE_REASON = 'This is an account security email for the Loopfield console. It is sent even when other emails are turned off.';
 
-// ---- Account email ----------------------------------------------------------------------------------
-export function exportReadyEmail(appName: string, url: string): RenderedEmail {
-  return renderEmail(`Your data export is ready — ${appName}`, {
-    appName, preheader: 'Download it from the app within 72 hours.', accent: 'violet', title: 'Your data export is ready',
-    paragraphs: ['Open the app to download your export. The download link inside the app expires after 72 hours.'],
-    cta: { label: 'Open the app', url }, reason: SECURITY_REASON
+const listJoin = (items: string[]) => (items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
+
+/** How to use a console password code when there is no button or it does not work. */
+function consoleCodeLines(url: string | null, code: string): string[] {
+  const where = 'open the console, choose "Forgot password?" and then "I have a code"';
+  return [
+    url ? `If the button does not work, ${where}, and enter this code: ${code}` : `To continue, ${where}, and enter this code: ${code}`,
+    'The link and code work once and expire soon. Never share them; nobody from Loopfield will ask you for them.'
+  ];
+}
+
+/** Someone added you to the console: set a password, then add an authenticator app. */
+export function consoleInviteEmail(appName: string, d: { name: string; invitedBy: string | null; roles: string[]; url: string | null; code: string }): RenderedEmail {
+  const product = `${appName} console`;
+  return renderEmail(`You have been added to the ${product}`, {
+    appName: product, preheader: 'Set a password to get started.', accent: 'violet', title: `Welcome, ${d.name}`,
+    paragraphs: [
+      `${d.invitedBy ? `${d.invitedBy} added you` : 'You have been added'} to the ${product}${d.roles.length ? ` as ${listJoin(d.roles)}` : ''}.`,
+      'Set a password to sign in. The console then asks you to add an authenticator app, and asks for its code every time you sign in.',
+      ...consoleCodeLines(d.url, d.code),
+      `This account is only for the console. Runners use the ${appName} app with an account of their own.`
+    ],
+    cta: d.url ? { label: 'Set your password', url: d.url } : undefined,
+    reason: CONSOLE_REASON
   });
 }
 
+/** A console user's first password (sent again by an admin) or a reset ("Forgot password?"). */
+export function consolePasswordEmail(appName: string, d: { name: string | null; url: string | null; code: string; first: boolean }): RenderedEmail {
+  const product = `${appName} console`;
+  const title = d.first ? 'Set your password' : 'Reset your password';
+  return renderEmail(`${title} — ${product}`, {
+    appName: product, preheader: d.first ? 'Set a password to get started.' : 'Choose a new password.', accent: 'violet', title,
+    paragraphs: [
+      `${d.name ? `Hello ${d.name}. ` : ''}Use the button below to ${d.first ? 'set the password for' : 'choose a new password for'} your ${product} account.`,
+      ...consoleCodeLines(d.url, d.code),
+      'If you did not ask for this, ignore this email: nothing changes until the link or code is used. Tell an admin if it keeps happening.'
+    ],
+    cta: d.url ? { label: d.first ? 'Set your password' : 'Choose a new password', url: d.url } : undefined,
+    reason: CONSOLE_REASON
+  });
+}
+
+const providerName = (p: string) => ({ apple: 'Apple', google: 'Google', email: 'Email and password' })[p] ?? p.charAt(0).toUpperCase() + p.slice(1);
+
+// ---- Account email ----------------------------------------------------------------------------------
 export function accountDeletedEmail(appName: string): RenderedEmail {
   return renderEmail(`Your account was deleted — ${appName}`, {
     appName, preheader: 'Your account and its data are gone.', accent: 'orange', title: 'Your account was deleted',
@@ -255,11 +300,11 @@ export function accountDeletedEmail(appName: string): RenderedEmail {
 }
 
 /** Invitation sent to an email address (the person may not have an account yet). */
-export function clubInvitationEmail(appName: string, clubName: string, inviter: string, url: string, kind: 'community' | 'group' = 'community'): RenderedEmail {
+export function clubInvitationEmail(appName: string, clubName: string, inviter: string, url: string): RenderedEmail {
   const subject = `${inviter} invited you to ${clubName}`;
   return renderEmail(`${subject} — ${appName}`, {
-    appName, preheader: `Join the ${kind} on ${appName}.`, accent: 'violet', title: subject,
-    paragraphs: [`${inviter} invited you to join the ${kind} ${clubName} on ${appName}. Joining is optional and you can leave at any time.`, 'The invitation link expires. Ignore this email if you are not interested.'],
+    appName, preheader: `Join the group on ${appName}.`, accent: 'violet', title: subject,
+    paragraphs: [`${inviter} invited you to join the group ${clubName} on ${appName}. Joining is optional and you can leave at any time.`, 'The invitation link expires. Ignore this email if you are not interested.'],
     cta: { label: 'View invitation', url },
     reason: `Someone typed this address into an invitation on ${appName}. We do not keep it unless you join.`
   });
@@ -274,7 +319,7 @@ export interface EmailLinks {
   unsubscribe?: string;
 }
 
-const CATEGORY_LABEL = { runs: 'run summary', territory: 'daily land', clubs: 'community and group', events: 'event' } as const;
+const CATEGORY_LABEL = { runs: 'run summary', territory: 'daily land', clubs: 'group', events: 'event' } as const;
 type OptionalCategory = keyof typeof CATEGORY_LABEL;
 const manage = (links: EmailLinks, category: OptionalCategory) => ({ settingsUrl: links.settings, unsubscribeUrl: links.unsubscribe, categoryLabel: CATEGORY_LABEL[category] });
 
@@ -304,7 +349,7 @@ export function welcomeEmail(appName: string, links: EmailLinks): RenderedEmail 
     appName, preheader: 'Run a loop, claim the land inside it.', accent: 'violet', title: `Welcome to ${appName}`,
     paragraphs: [
       'Every run counts towards your distance, badges and the places you have explored.',
-      'Close a loop and the land inside it becomes yours on the all-time map, until another runner takes it. Season races start fresh every few weeks, and events and community challenges have their own standings.',
+      'Close a loop and the land inside it becomes yours on the all-time map, until another runner takes it. Season races start fresh every few weeks, and events and group challenges have their own standings.',
       'You choose who sees your runs. Your first and last 200 m are never shown on shared maps, and you can compete privately or not at all.'
     ],
     cta: { label: `Open ${appName}`, url: links.open },
@@ -340,38 +385,38 @@ export function territoryDailyEmail(appName: string, d: { gained: number; lost: 
   });
 }
 
-export function clubInviteEmail(appName: string, d: { clubName: string; kind: 'community' | 'group'; inviter: string; links: EmailLinks }): RenderedEmail {
+export function clubInviteEmail(appName: string, d: { clubName: string; inviter: string; links: EmailLinks }): RenderedEmail {
   const subject = `${d.inviter} invited you to ${d.clubName}`;
   return renderEmail(`${subject} — ${appName}`, {
-    appName, preheader: `Join the ${d.kind} on ${appName}.`, accent: 'violet', title: subject,
-    paragraphs: [`${d.inviter} invited you to the ${d.kind} ${d.clubName}.`, d.kind === 'group' ? 'Groups are private: only the people in it see its posts and chat.' : 'Joining is optional and you can leave at any time.'],
+    appName, preheader: `Join the group on ${appName}.`, accent: 'violet', title: subject,
+    paragraphs: [`${d.inviter} invited you to the group ${d.clubName}.`, 'Joining is optional and you can leave at any time.'],
     cta: { label: 'See the invitation', url: d.links.open },
-    reason: 'You get invitation emails because community and group emails are on.', manage: manage(d.links, 'clubs')
+    reason: 'You get invitation emails because group emails are on.', manage: manage(d.links, 'clubs')
   });
 }
 
-export function clubApprovedEmail(appName: string, d: { clubName: string; kind: 'community' | 'group'; links: EmailLinks }): RenderedEmail {
+export function clubApprovedEmail(appName: string, d: { clubName: string; links: EmailLinks }): RenderedEmail {
   return renderEmail(`You are in: ${d.clubName} — ${appName}`, {
     appName, preheader: 'Your request to join was approved.', accent: 'violet', title: `You are in ${d.clubName}`,
-    paragraphs: [`An admin approved your request to join the ${d.kind}. Its posts, members' race and challenges are open to you now.`],
-    cta: { label: `Open the ${d.kind}`, url: d.links.open },
-    reason: 'You asked to join this community.', manage: manage(d.links, 'clubs')
+    paragraphs: ['An admin approved your request to join the group. Its posts, chat, members\' race and challenges are open to you now.'],
+    cta: { label: 'Open the group', url: d.links.open },
+    reason: 'You asked to join this group.', manage: manage(d.links, 'clubs')
   });
 }
 
-export function clubOwnershipEmail(appName: string, d: { clubName: string; kind: 'community' | 'group'; from: string; links: EmailLinks }): RenderedEmail {
+export function clubOwnershipEmail(appName: string, d: { clubName: string; from: string; links: EmailLinks }): RenderedEmail {
   return renderEmail(`${d.from} asked you to take over ${d.clubName} — ${appName}`, {
     appName, preheader: 'Accept or decline in the app.', accent: 'violet', title: `Take over ${d.clubName}?`,
-    paragraphs: [`${d.from} offered you ownership of the ${d.kind}. Nothing changes until you accept; ${d.from} would stay on as an admin.`, 'The offer expires after 7 days.'],
+    paragraphs: [`${d.from} offered you ownership of the group. Nothing changes until you accept; ${d.from} would stay on as an admin.`, 'The offer expires after 7 days.'],
     cta: { label: 'Accept or decline', url: d.links.open },
     reason: 'The owner chose you.', manage: manage(d.links, 'clubs')
   });
 }
 
-export function clubClosedEmail(appName: string, d: { clubName: string; kind: 'community' | 'group'; links: EmailLinks }): RenderedEmail {
+export function clubClosedEmail(appName: string, d: { clubName: string; links: EmailLinks }): RenderedEmail {
   return renderEmail(`${d.clubName} was deleted — ${appName}`, {
-    appName, preheader: `The ${d.kind} no longer exists.`, accent: 'orange', title: `${d.clubName} was deleted`,
-    paragraphs: [`The owner deleted the ${d.kind}. Its posts, members' race and running challenges are gone. Your runs, your land on the all-time map and your posts elsewhere are not affected.`],
+    appName, preheader: 'The group no longer exists.', accent: 'orange', title: `${d.clubName} was deleted`,
+    paragraphs: ['The owner deleted the group. Its posts, chat, members\' race and running challenges are gone. Your runs, your land on the all-time map and your posts elsewhere are not affected.'],
     reason: 'You were a member.', manage: manage(d.links, 'clubs')
   });
 }
@@ -418,5 +463,3 @@ export function seasonResultsEmail(appName: string, d: { name: string; season: n
     reason: 'You held land in this season race.', manage: manage(d.links, 'events')
   });
 }
-
-export const ensureConfigured = (env: ServerEnv) => requireKeys(env, ['RESEND_API_KEY', 'RESEND_FROM']);

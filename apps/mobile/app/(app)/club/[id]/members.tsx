@@ -3,7 +3,6 @@ import { Alert, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { friendlyError, rpc } from '@/lib/api';
-import { useAppConfig } from '@/lib/appConfig';
 import { track } from '@/lib/analytics';
 import { Avatar, Badge, Banner, Button, Card, EmptyState, ErrorState, ListGroup, LoadingState, Row, Screen, Section, TextField, Txt } from '@/components/ui';
 import { roleLabel, useClub, useClubAdmin } from '@/features/clubs/api';
@@ -20,9 +19,8 @@ interface Member {
 }
 
 /**
- * S31 Members and roles. The owner makes members admins (communities), removes admins and members and can
- * offer ownership; admins invite people and remove members. Groups keep it simple: the owner and the people
- * they add, up to the group size limit.
+ * S31 Members and roles. The owner makes members admins, removes admins and members and can offer ownership;
+ * admins invite people and remove members.
  */
 export default function Members() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -35,9 +33,7 @@ export default function Members() {
   const [notice, setNotice] = useState<string | null>(null);
   const role = club.data?.my_role;
   const organizer = role === 'owner' || role === 'organizer';
-  const group = club.data?.kind === 'group';
   const admin = useClubAdmin(club.data);
-  const cap = useAppConfig().settings.groupMaxMembers;
   const onError = (e: unknown) => Alert.alert('Not changed', friendlyError(e));
 
   const act = useMutation({
@@ -74,7 +70,7 @@ export default function Members() {
   const manage = (m: Member) => {
     const buttons: { text: string; style?: 'destructive' | 'cancel'; onPress?: () => void }[] = [{ text: 'View profile', onPress: () => router.push({ pathname: '/profile/[id]', params: { id: m.user_id } }) }];
     const owner = role === 'owner';
-    if (owner && m.role !== 'owner' && !group) {
+    if (owner && m.role !== 'owner') {
       buttons.push(m.role === 'organizer'
         ? { text: 'Remove as admin', onPress: () => admin.setRole.mutate({ userId: m.user_id, role: 'member' }, { onError }) }
         : { text: 'Make admin', onPress: () => admin.setRole.mutate({ userId: m.user_id, role: 'organizer' }, { onError }) });
@@ -86,7 +82,7 @@ export default function Members() {
       ]) });
     }
     if (organizer && m.user_id !== userId && (m.role === 'member' || (owner && m.role === 'organizer'))) {
-      buttons.push({ text: group ? 'Remove from group' : 'Remove from community', style: 'destructive', onPress: () => act.mutate(async () => { await rpc('remove_club_member', { p_club: id, p_user: m.user_id }); track('club_action', { action: 'member_removed', club_kind: club.data!.kind, visibility: club.data!.visibility }); }) });
+      buttons.push({ text: 'Remove from group', style: 'destructive', onPress: () => act.mutate(async () => { await rpc('remove_club_member', { p_club: id, p_user: m.user_id }); track('club_action', { action: 'member_removed', club_kind: 'group', visibility: club.data!.visibility }); }) });
     }
     buttons.push({ text: 'Cancel', style: 'cancel' });
     Alert.alert(m.display_name, `@${m.handle} · ${roleLabel(m.role)}`, buttons);
@@ -96,19 +92,19 @@ export default function Members() {
     <Screen>
       <Stack.Screen options={{ title: 'Members' }} />
       {members.isLoading ? <LoadingState /> : members.error ? <ErrorState error={members.error} onRetry={() => void members.refetch()} /> : members.data?.length ? (
-        <Section title={group && cap ? `${members.data.length} of ${cap} people` : `${members.data.length} members`} icon="clubs">
+        <Section title={`${members.data.length} members`} icon="clubs">
           <ListGroup>
             {members.data.map((m) => (
               <Row key={m.user_id} leading={<Avatar name={m.display_name} size={40} />} title={m.display_name} subtitle={`@${m.handle}`} right={m.role !== 'member' ? <Badge label={roleLabel(m.role)} tone="violet" /> : undefined} onPress={() => manage(m)} />
             ))}
           </ListGroup>
-          {organizer ? <Txt variant="caption">{group ? 'Tap someone to remove them or hand the group over to them.' : role === 'owner' ? 'Tap someone to make them an admin, remove them or offer them ownership.' : 'Tap a member to remove them. Only the owner changes admins.'}</Txt> : null}
+          {organizer ? <Txt variant="caption">{role === 'owner' ? 'Tap someone to make them an admin, remove them or offer them ownership.' : 'Tap a member to remove them. Only the owner changes admins.'}</Txt> : null}
         </Section>
       ) : (
         <EmptyState icon="clubs" title="No members to show" body="Only members can see the member list." />
       )}
       {organizer ? (
-        <Section title={group ? 'Add people' : 'Invite runners'} icon="plus">
+        <Section title="Invite runners" icon="plus">
           <Card>
             <TextField label="Invite by handle" value={handle} onChangeText={setHandle} autoCapitalize="none" placeholder="@handle" />
             <Button variant="secondary" icon="send" label="Send invitation" onPress={inviteByHandle} disabled={handle.trim().length < 3} />
@@ -117,7 +113,7 @@ export default function Members() {
             <TextField label="Invite by email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" />
             <Button variant="secondary" icon="mail" label="Email an invitation" onPress={inviteByEmail} disabled={!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())} />
           </Card>
-          <Txt variant="caption">{group ? 'Invited people decide whether to join; then they see the group, its posts and its chat. Email invitations expire.' : 'Invited people decide whether to join. Email invitations expire.'}</Txt>
+          <Txt variant="caption">Invited people decide whether to join; then they see the group, its posts and its chat. Email invitations expire.</Txt>
         </Section>
       ) : null}
       {notice ? <View style={{ marginTop: spacing.md }}><Banner text={notice} /></View> : null}

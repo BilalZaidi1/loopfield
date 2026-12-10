@@ -5,6 +5,7 @@ export const SWITCHES: { key: string; label: string }[] = [
   { key: 'public_publication_enabled', label: 'Public results' },
   { key: 'photo_uploads_enabled', label: 'Photo uploads' },
   { key: 'messaging_enabled', label: 'Direct messages' },
+  { key: 'stories_enabled', label: 'Stories' },
   { key: 'reclaim_enabled', label: 'Reclaim' }
 ];
 

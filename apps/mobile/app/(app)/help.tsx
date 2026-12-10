@@ -36,7 +36,7 @@ export default function Help() {
       <Stack.Screen options={{ title: 'Help and game rules' }} />
       <Card tone="violet">
         <Txt variant="headline">New here?</Txt>
-        <Txt color="textMuted">The tour shows how land, rivals, route titles, progress and clubs fit together.</Txt>
+        <Txt color="textMuted">The tour shows how land, rivals, route titles, progress and groups fit together.</Txt>
         <Button label="Replay the app tour" arrow onPress={() => router.push('/tour')} />
       </Card>
       <Banner tone="info" text={proposed ? `Pilot rules for the current season: every number below is a proposed value that may change after field testing (${T.version}, ${S.version}).` : `Rules for the current season (${T.version}, ${S.version}).`} />
@@ -58,6 +58,7 @@ export default function Help() {
         <Bullet>To take a title you must beat the record by a clear margin: the larger of {S.marginMinSeconds.value} s, {S.marginFraction.value * 100}% of the record, or the combined timing uncertainty. Near ties do not change the title.</Bullet>
         <Bullet>Titles count only on the same version of a route. Speed never moves land, and land never protects a title.</Bullet>
         <Bullet>Anyone can propose a route ({fmtRuleDistance(S.minCourseLengthMeters.value, units)}–{fmtRuleDistance(S.maxCourseLengthMeters.value, units)}) from one of their runs; reviewers check safety, public access and duplicates.</Bullet>
+        <Bullet>A route can be the whole run or part of it: choose where the part starts and ends, and the same checks apply to just that part. Several parts of one run can be proposed if they don’t overlap.</Bullet>
         </Card>
       </Section>
       <Section title="Movement points and reclaiming" icon="bolt">
@@ -72,7 +73,7 @@ export default function Help() {
         <Card>
         <Bullet>Challenges in six categories (distance, consistency, territory, exploration, community and competitive) award bronze, silver, gold and platinum badges automatically.</Bullet>
         <Bullet>The global ranking counts badges by tier, plus a bonus for each category you cover. Movement points never count toward it.</Bullet>
-        <Bullet>Compare with everyone, your country, your region, friends (mutual follows) or a club. Runners with private profiles appear as “Private runner”; full private mode keeps you out of rankings.</Bullet>
+        <Bullet>Compare with everyone, your country, your region, friends (mutual follows) or a group. Runners with private profiles appear as “Private runner”; full private mode keeps you out of rankings.</Bullet>
         </Card>
       </Section>
       <Section title="Seasons" icon="calendar">
@@ -85,8 +86,16 @@ export default function Help() {
         <Card>
         <Bullet>Each post has an audience: only you, your followers, everyone signed in, or a group’s members. Mentions never widen it.</Bullet>
         <Bullet>Your raw GPS trace is never shown to other runners. The public map shows only published cells and approved routes.</Bullet>
-        <Bullet>Clubs and communities are joined only by your own choice.</Bullet>
+        <Bullet>Groups are joined only by your own choice.</Bullet>
         <Bullet>By default only mutual followers can message each other. Blocking stops messages and hides each other’s content.</Bullet>
+        <Bullet>Planned routes are yours alone. A copy stays on this phone so you can follow one with no signal, and following never changes how a run counts.</Bullet>
+        <Bullet>A live link shows where you are to anyone who has it, until it ends. Inside your protected areas your position is hidden unless you choose to show it, and positions are deleted within a day after sharing ends.</Bullet>
+        <Bullet>Your picture as your position dot shows only on your own screen.</Bullet>
+        <Bullet>Live runs with friends are off until you turn them on, and only friends you choose (or all your friends, if you pick that) see you. They see your position while you run, including runs that take land, before the usual delay; inside your protected areas they see only that you are running.</Bullet>
+        <Bullet>Runners out right now is a count by city and country, from the city on your profile. It never sends where you are, shows no names, and never shows fewer than 5. You can leave the count in Privacy.</Bullet>
+        <Bullet>Highlights are written on this phone. They go on a share card only if you add them, and the effort and shoe lines never do.</Bullet>
+        <Bullet>Your shoes are yours alone: they are not on your profile or in anything you share. A shoe photo is kept in your own private folder, without its location.</Bullet>
+        <Bullet>Replays of your runs are only for you. They are worked out on this phone from your run’s line.</Bullet>
         </Card>
       </Section>
       <Section title="Health data" icon="heart">
@@ -94,6 +103,9 @@ export default function Help() {
         <Bullet>Health data from Apple Health or Health Connect is optional, stays on this phone, and is labelled with its source. Missing data is shown as missing, not zero.</Bullet>
         <Bullet>Imported workouts are for your history only — they never claim land or titles.</Bullet>
         <Bullet>Health summaries are descriptive and are not medical advice.</Bullet>
+        <Bullet>Training load, effort scores and race predictions are worked out on this phone from your runs and heart rate. They are never uploaded, and they are for training, not medical advice.</Bullet>
+        <Bullet>Heart rate from a paired Bluetooth strap is kept on this phone with your other health data and is never uploaded. The pairing is remembered on this phone only.</Bullet>
+        <Bullet>Maps of imported runs are read only when you open one, kept on this phone and never shared. Turning them off deletes them.</Bullet>
         </Card>
       </Section>
       <Section title="Recording tips" icon="record">

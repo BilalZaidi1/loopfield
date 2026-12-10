@@ -2,8 +2,8 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /**
  * Dynamic Expo config. Only EXPO_PUBLIC_* values reach the JavaScript bundle; they are all
- * client-safe identifiers (publishable keys, DSNs, public tokens). Secrets live on the server and
- * in EAS build environments (e.g. SENTRY_AUTH_TOKEN for source-map upload), never here.
+ * client-safe identifiers (publishable keys, project keys, public tokens). Secrets live on the server
+ * and in EAS build environments, never here.
  *
  * Brand: "Loopfield" is a working codename pending naming/trademark clearance (PRD §22).
  */
@@ -28,7 +28,9 @@ const HEALTH_CONNECT_READ = [
   'android.permission.health.READ_SLEEP',
   'android.permission.health.READ_VO2_MAX',
   'android.permission.health.READ_ELEVATION_GAINED',
-  'android.permission.health.READ_STEPS_CADENCE'
+  'android.permission.health.READ_STEPS_CADENCE',
+  // Maps of imported runs (R3): lets Health Connect's settings grant every route at once; otherwise Android asks per route.
+  'android.permission.health.READ_EXERCISE_ROUTES'
 ];
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
@@ -58,16 +60,20 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         'Optional: read workouts, heart rate, steps, calories, sleep, resting heart rate, HRV and VO2 max to show your private health dashboard on this phone. Health data is never uploaded or shared.',
       NSHealthUpdateUsageDescription: 'Optional: save runs you record in this app to Apple Health when you turn on workout export.',
       NSMotionUsageDescription: 'During a run you start, the step count is checked on this phone to tell running from cycling. Steps are never uploaded; only a yes/no flag is sent with the run.',
-      NSPhotoLibraryUsageDescription: 'Choose photos to add to a post. Location metadata is removed before upload.',
-      NSCameraUsageDescription: 'Take a photo to add to a post. Location metadata is removed before upload.',
-      UIBackgroundModes: ['location', 'remote-notification'],
-      ITSAppUsesNonExemptEncryption: false
+      NSPhotoLibraryUsageDescription: 'Choose photos and videos to add to a post, a story or a chat. Location metadata is removed before anyone else sees them.',
+      NSCameraUsageDescription: 'Take a photo to add to a post, a story or a chat. Location metadata is removed before upload.',
+      // bluetooth-central keeps a paired heart-rate strap connected during a run with the screen off (R3).
+      UIBackgroundModes: ['location', 'remote-notification', 'bluetooth-central'],
+      ITSAppUsesNonExemptEncryption: false,
+      // Stops PostHog's native plugin catching notification taps at launch; its push features are off (src/lib/analytics.ts).
+      'com.posthog.posthog.CAPTURE_PUSH_NOTIFICATION_OPENED': false
     },
     entitlements: { 'com.apple.developer.healthkit': true, 'com.apple.developer.healthkit.access': [] }
   },
   android: {
     package: (BUNDLE_ID + suffix).replace(/-/g, '_'),
-    adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: '#0E1A14' },
+    // The icon, splash and notification icon are drawn from the Loopfield mark by scripts/make-brand-assets.mjs.
+    adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', monochromeImage: './assets/adaptive-icon-monochrome.png', backgroundColor: '#101114' },
     allowBackup: false,
     // Firebase config for push (FCM) arrives as an EAS file variable; without it the app runs with in-app notifications only.
     ...(process.env.GOOGLE_SERVICES_JSON ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : {}),
@@ -82,11 +88,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       ...HEALTH_CONNECT_READ,
       'android.permission.health.WRITE_EXERCISE'
     ],
-    // Saving cards on Android goes through the share sheet, so no broad media access is ever requested.
+    // Saving cards on Android goes through the share sheet, and photos and videos are chosen in the system picker,
+    // so no broad media access is ever requested. The microphone (RECORD_AUDIO) is only for voice notes in chat.
     blockedPermissions: [
       'android.permission.READ_EXTERNAL_STORAGE',
       'android.permission.WRITE_EXTERNAL_STORAGE',
-      'android.permission.RECORD_AUDIO',
       'android.permission.READ_MEDIA_IMAGES',
       'android.permission.READ_MEDIA_VIDEO',
       'android.permission.READ_MEDIA_AUDIO',
@@ -96,23 +102,35 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     'expo-router',
-    ['expo-splash-screen', { image: './assets/splash.png', imageWidth: 200, resizeMode: 'contain', backgroundColor: '#0E1A14' }],
+    // Same ground and mark size as BrandSplash, which takes over from it, so the start-up doesn't change colour.
+    ['expo-splash-screen', { image: './assets/splash.png', imageWidth: 200, resizeMode: 'contain', backgroundColor: '#101114' }],
     'expo-sqlite',
     'expo-secure-store',
     ['expo-location', { isAndroidBackgroundLocationEnabled: true, isAndroidForegroundServiceEnabled: true, isIosBackgroundLocationEnabled: true }],
-    ['expo-notifications', { color: '#1F6F4A', defaultChannel: 'default' }],
-    ['expo-image-picker', { photosPermission: 'Choose photos to add to a post. Location metadata is removed before upload.', cameraPermission: 'Take a photo to add to a post.', microphonePermission: false }],
+    ['expo-notifications', { icon: './assets/notification-icon.png', color: '#6762F0', defaultChannel: 'default' }],
+    ['expo-image-picker', { photosPermission: 'Choose photos and videos to add to a post, a story or a chat. Location metadata is removed before anyone else sees them.', cameraPermission: 'Take a photo to add to a post, a story or a chat.', microphonePermission: false }],
+    // Voice notes in chat: the microphone records only while a note is being recorded; no background audio of any kind.
+    ['expo-audio', { microphonePermission: 'Record voice notes to send in chats. Recording only happens while you record a note.', recordAudioAndroid: true, enableBackgroundPlayback: false, enableBackgroundRecording: false }],
+    // Chat videos play in the app only (no background playback or picture in picture).
+    ['expo-video', { supportsBackgroundPlayback: false, supportsPictureInPicture: false }],
     ['@rnmapbox/maps', {}],
     ['@kingstinct/react-native-healthkit', { NSHealthShareUsageDescription: 'Optional: read health data for your private on-device dashboard. It is never uploaded or shared.', NSHealthUpdateUsageDescription: 'Optional: save runs you record to Apple Health.', background: false }],
     'react-native-health-connect',
+    // Heart-rate straps (R3). Scanning is declared as never used for location (Android 12+); before Android 12 the
+    // location access the app already asks for to record runs covers it.
+    ['react-native-ble-manager', { neverForLocation: true, bluetoothAlwaysPermission: 'Connect to a heart-rate strap you pair, to show your heart rate during runs. Readings stay on this phone.' }],
     // compileSdk 37 is required by Expo SDK 58 modules (React Native 0.88 default); minSdk 28 for Health Connect.
     ['expo-build-properties', { android: { minSdkVersion: 28, compileSdkVersion: 37, targetSdkVersion: 36 }, ios: { deploymentTarget: '16.4' } }],
-    // Source maps upload only when the build has a Sentry auth token (an EAS secret); otherwise the build skips it.
-    ['@sentry/react-native/expo', { organization: process.env.SENTRY_ORG ?? 'futurama-labs', project: process.env.SENTRY_PROJECT_MOBILE ?? 'loopfield-mobile', url: process.env.SENTRY_URL ?? 'https://de.sentry.io/', disableAutoUpload: !process.env.SENTRY_AUTH_TOKEN }],
     'expo-web-browser',
     'expo-localization',
     ['expo-sensors', { motionPermission: 'During a run you start, the step count is checked on this phone to tell running from cycling. Steps are never uploaded; only a yes/no flag is sent with the run.' }],
-    ['expo-media-library', { photosPermission: 'Choose photos to add to a post. Location metadata is removed before upload.', savePhotosPermission: 'Save activity cards you create to your photos.', isAccessMediaLocationEnabled: false, granularPermissions: ['photo'] }]
+    ['expo-media-library', { photosPermission: 'Choose photos to add to a post. Location metadata is removed before upload.', savePhotosPermission: 'Save activity cards you create to your photos.', isAccessMediaLocationEnabled: false, granularPermissions: ['photo'] }],
+    // Release builds upload their Hermes source maps to PostHog error tracking (Gradle on Android, Xcode on iOS), so
+    // JavaScript crash reports show our source files and lines. The upload reads POSTHOG_CLI_PROJECT_ID and
+    // POSTHOG_CLI_HOST (eas.json) and POSTHOG_CLI_API_KEY (an Expo environment variable); a release build fails
+    // without the key. Debug builds upload nothing. MainActivity is left alone: the onNewIntent patch only serves
+    // PostHog's push-tap capture, which is off.
+    ['posthog-react-native/expo', { patchMainActivityNewIntent: false }]
   ],
   experiments: { typedRoutes: false },
   extra: {

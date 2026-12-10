@@ -2,8 +2,15 @@ import { Alert } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { friendlyError, rpc } from '@/lib/api';
 import { track } from '@/lib/analytics';
+import type { PostJson } from '@/features/social/PostCard';
 
+/** Older rows said 'community'; since 3 Dec every club is a group (one kind). */
 export type ClubKind = 'community' | 'group';
+export type JoinPolicy = 'open' | 'request' | 'invite_only';
+/** Post right away, wait for an admin's approval, or only admins post. */
+export type PostingPolicy = 'members' | 'approval' | 'organizers';
+/** Who writes in the group's chat. */
+export type ChatPolicy = 'everyone' | 'organizers';
 /** Predefined cover artwork (drawn in the app; no image needed). */
 export type ClubArtwork = 'trail' | 'tide' | 'grid' | 'peaks' | 'dunes' | 'city';
 /** The colour an owner or admin chose (one of the app's block colours); null means the one derived from the id. */
@@ -50,7 +57,9 @@ export interface ClubDetail {
   rules: string | null;
   visibility: 'public' | 'private';
   join_policy: 'open' | 'request' | 'invite_only';
-  posting_policy: 'members' | 'organizers';
+  posting_policy: PostingPolicy;
+  /** Absent from older servers: everyone. */
+  chat_policy?: ChatPolicy;
   city_label: string | null;
   avatar_path: string | null;
   status: string;
@@ -58,6 +67,10 @@ export interface ClubDetail {
   my_state: 'active' | 'invited' | 'requested' | null;
   member_count: number;
   pending_requests: number | null;
+  /** Posts waiting for approval: their count for admins (null for others). */
+  pending_posts?: number | null;
+  /** Your own posts waiting for approval. */
+  my_pending_posts?: number | null;
   competition_id: string | null;
   organizers: { id: string; handle: string; display_name: string; role: string }[];
 }
@@ -68,7 +81,8 @@ export const useClub = (id: string | undefined) =>
   useQuery({ queryKey: ['club', id], enabled: Boolean(id), queryFn: () => rpc<ClubDetail | null>('club_detail', { p_club: id }) });
 
 /** Membership changes are always explicit actions by the runner (never inferred from location or follows). */
-export function useMembershipActions(clubId: string, kind: ClubKind, visibility: 'public' | 'private') {
+export function useMembershipActions(clubId: string, visibility: 'public' | 'private') {
+  const kind = 'group' as const;
   const qc = useQueryClient();
   const done = () => {
     void qc.invalidateQueries({ queryKey: ['club', clubId] });
@@ -104,8 +118,22 @@ export function useMembershipActions(clubId: string, kind: ClubKind, visibility:
   return { join, leave, respond };
 }
 
-/** Plain name of the product: communities and groups are different things to runners. */
-export const kindLabel = (k: ClubKind) => (k === 'group' ? 'Group' : 'Community');
+/** One product since 3 Dec: every club is a group to runners, whatever older rows say. */
+export const kindLabel = (_k?: ClubKind) => 'Group';
+
+export const joinText = (j: JoinPolicy) => (j === 'open' ? 'Open to join' : j === 'request' ? 'Request to join' : 'Invitation only');
+export const postingText = (p: PostingPolicy) => (p === 'members' ? 'Members post right away' : p === 'approval' ? 'Admins approve posts' : 'Only admins post');
+export const chatText = (c: ChatPolicy | undefined) => (c === 'organizers' ? 'Only admins write in the chat' : 'Everyone writes in the chat');
+
+export const POSTING_OPTIONS: { value: PostingPolicy; label: string }[] = [
+  { value: 'members', label: 'Right away' },
+  { value: 'approval', label: 'Admin approval' },
+  { value: 'organizers', label: 'Admins only' }
+];
+export const CHAT_OPTIONS: { value: ChatPolicy; label: string }[] = [
+  { value: 'everyone', label: 'Everyone' },
+  { value: 'organizers', label: 'Admins only' }
+];
 /** Admins are stored as "organizer". */
 export const roleLabel = (r: 'owner' | 'organizer' | 'member') => (r === 'owner' ? 'Owner' : r === 'organizer' ? 'Admin' : 'Member');
 
@@ -131,7 +159,7 @@ export function useClubAdmin(club: Pick<ClubDetail, 'id' | 'kind' | 'visibility'
     void qc.invalidateQueries({ queryKey: ['discover_clubs'] });
   };
   const t = (action: 'branding_saved' | 'ownership_offered' | 'ownership_accepted' | 'ownership_declined' | 'admin_added' | 'admin_removed' | 'deleted') =>
-    club && track('club_action', { action, club_kind: club.kind, visibility: club.visibility });
+    club && track('club_action', { action, club_kind: 'group', visibility: club.visibility });
   const branding = useMutation({
     mutationFn: (b: { logoPath?: string | null; coverPath?: string | null; artwork?: ClubArtwork | null; clearCover?: boolean; tone?: ClubTone | null; clearArtwork?: boolean }) =>
       rpc<void>('set_club_branding', {
@@ -147,6 +175,11 @@ export function useClubAdmin(club: Pick<ClubDetail, 'id' | 'kind' | 'visibility'
     mutationFn: (d: { name?: string; description?: string }) => rpc<void>('update_club', { p_club: id, p_name: d.name ?? null, p_description: d.description ?? null }),
     onSuccess: done
   });
+  const rules = useMutation({
+    mutationFn: (r: { posting?: PostingPolicy; join?: JoinPolicy }) => rpc<void>('update_club', { p_club: id, p_posting_policy: r.posting ?? null, p_join_policy: r.join ?? null }),
+    onSuccess: done
+  });
+  const chat = useMutation({ mutationFn: (policy: ChatPolicy) => rpc<void>('set_club_chat_policy', { p_club: id, p_policy: policy }), onSuccess: done });
   const visibility = useMutation({
     mutationFn: (v: { visibility: 'public' | 'private'; joinPolicy: 'open' | 'request' | 'invite_only' }) => rpc<void>('set_club_visibility', { p_club: id, p_visibility: v.visibility, p_join_policy: v.joinPolicy }),
     onSuccess: done
@@ -182,5 +215,29 @@ export function useClubAdmin(club: Pick<ClubDetail, 'id' | 'kind' | 'visibility'
       void qc.invalidateQueries({ queryKey: ['feed'] });
     }
   });
-  return { branding, details, visibility, setRole, offer, cancelOffer, respondOffer, remove };
+  return { branding, details, rules, chat, visibility, setRole, offer, cancelOffer, respondOffer, remove };
+}
+
+/** Posts waiting for approval: every one for the group's admins, your own for a member. */
+export function usePendingPosts(clubId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ['club_pending_posts', clubId],
+    enabled: Boolean(clubId) && enabled,
+    queryFn: () => rpc<(PostJson & { submitted_at: string })[]>('club_pending_posts', { p_club: clubId })
+  });
+}
+
+/** An admin approves a waiting post (it reaches feeds) or declines it with a reason its author sees. */
+export function useDecidePost(clubId: string | undefined) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (d: { post: string; approve: boolean; reason?: string | null }) => rpc<void>('decide_club_post', { p_post: d.post, p_approve: d.approve, p_reason: d.reason ?? null }),
+    onSuccess: (_r, d) => {
+      track('group_post_decided', { decision: d.approve ? 'approved' : 'declined' });
+      void qc.invalidateQueries({ queryKey: ['club_pending_posts', clubId] });
+      void qc.invalidateQueries({ queryKey: ['club', clubId] });
+      void qc.invalidateQueries({ queryKey: ['feed'] });
+    },
+    onError: (e) => Alert.alert('Not changed', friendlyError(e))
+  });
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { validateConfigValue, formatValue } from '../config-validate';
 import { age, relativeTime, humanize } from '../format';
 import { safeNext } from '../next-path';
-import { friendlyError } from '../errors';
+import { friendlyError, isExpectedError } from '../errors';
 import { hasPermission, roleLabel } from '../roles';
 
 const meta = (over: Partial<Parameters<typeof validateConfigValue>[0]>) => ({
@@ -76,7 +76,16 @@ describe('safety helpers', () => {
     expect(friendlyError({ code: '42501', message: 'requires admin role' })).toMatch(/role does not allow/);
     expect(friendlyError({ code: '42501', message: 'requires multi-factor authentication' })).toMatch(/authenticator/);
     expect(friendlyError({ code: '22023', message: 'write a reason of at least 5 characters' })).toBe('Write a reason of at least 5 characters');
-    expect(friendlyError({ message: 'relation "x" does not exist' })).toMatch(/Something went wrong/);
+    expect(friendlyError({ message: 'relation "x" does not exist' })).toMatch(/Something went wrong.*PostHog/);
+  });
+  it('reports database faults, not the messages staff are meant to see', () => {
+    expect(isExpectedError({ code: '42501', message: 'requires admin role' })).toBe(true);
+    expect(isExpectedError({ code: '22023', message: 'write a reason of at least 5 characters' })).toBe(true);
+    expect(isExpectedError({ code: 'P0429', message: 'rate limited' })).toBe(true);
+    expect(isExpectedError({ message: 'requires multi-factor authentication' })).toBe(true);
+    expect(isExpectedError({ code: '21000', message: 'UPDATE requires a WHERE clause' })).toBe(false);
+    expect(isExpectedError({ code: '42883', message: 'function ops_x() does not exist' })).toBe(false);
+    expect(isExpectedError(new TypeError('x is undefined'))).toBe(false);
   });
   it('treats admin as every role, like authz.has_role', () => {
     expect(hasPermission(['moderation', 'users.view'], 'moderation')).toBe(true);
@@ -86,7 +95,7 @@ describe('safety helpers', () => {
   });
 });
 
-import { bandSpans, chosenWidgets, DEFAULT_WIDGETS } from '../widgets';
+import { BAND_LAYOUT, bandSpans, chosenWidgets, DEFAULT_WIDGETS } from '../widgets';
 import { niceTicks, placeLabels, tickFormat } from '../../components/charts';
 
 describe('bandSpans', () => {
@@ -134,5 +143,123 @@ describe('placeLabels', () => {
     ], 300);
     expect(placed.map((l) => [l.text, l.anchor])).toEqual([['20 Oct', 'middle'], ['5 Nov', 'middle'], ['18 Nov', 'end']]);
     expect(placed.at(-1)!.x).toBeLessThan(300);
+  });
+});
+
+import { endedMessage, HEALTH_CARD_LABELS, lengthCheck, shapeLabel, sharingLines, snapAlertState, sourceLabel, stretchText, waitedText } from '../running';
+
+describe('running tools', () => {
+  it('describes a runner\'s live sharing with counts and yes or no only', () => {
+    const on = sharingLines({ live_links: 2, friends_sharing: true, live_links_enabled: true, friends_live_enabled: true });
+    expect(on).toEqual({ live: 'Active · 2 open links', friends: 'On', note: null, anything: true });
+    const off = sharingLines({ live_links: 0, friends_sharing: false, live_links_enabled: false, friends_live_enabled: true });
+    expect(off.live).toBe('None');
+    expect(off.anything).toBe(false);
+    expect(off.note).toBe('Switched off in App control: Live links. Nothing is shared that way until it is back on.');
+    expect(sharingLines(undefined).live).toBe('Not available');
+  });
+
+  it('says what support ended', () => {
+    expect(endedMessage({ links_ended: 3, friend_sharing_off: false })).toBe('Ended 3 live links. The runner is told in the app.');
+    expect(endedMessage({ links_ended: 1, friend_sharing_off: true })).toBe('Ended 1 live link and turned off sharing with friends. The runner is told in the app.');
+    expect(endedMessage({ links_ended: 0, friend_sharing_off: true })).toBe('Turned off sharing with friends. The runner is told in the app.');
+    expect(endedMessage({ links_ended: 0, friend_sharing_off: false })).toBe('Nothing was open, so nothing changed.');
+  });
+
+  it('labels proposals for reviewers', () => {
+    expect(sourceLabel({ from_m: 1200, to_m: 2700 })).toBe('Part of a run');
+    expect(sourceLabel({ from_m: null, to_m: null })).toBe('Whole run');
+    expect(stretchText({ from_m: 1200, to_m: 2700 })).toBe('1.2 to 2.7 km along the run');
+    expect(stretchText({ from_m: null, to_m: null })).toBeNull();
+    expect(shapeLabel({ shape: 'a_to_b', closed: false })).toBe('Start to finish');
+    expect(shapeLabel({ shape: undefined, closed: true })).toBe('Loop');
+    expect(waitedText(0.4)).toBe('under an hour');
+    expect(waitedText(5.6)).toBe('5 h');
+    expect(waitedText(53.2)).toBe('2 days 5 h');
+    expect(waitedText(24)).toBe('1 day');
+    expect(lengthCheck(1500, 1000, 5000)).toEqual({ ok: true, text: '1.5 km, limits 1.0–5.0 km' });
+    expect(lengthCheck(800, 1000, 5000).ok).toBe(false);
+  });
+
+  it('warns about path-following requests only once a level is set', () => {
+    expect(snapAlertState(5000, 0)).toBe('unset');
+    expect(snapAlertState(1000, 10_000)).toBe('ok');
+    expect(snapAlertState(8500, 10_000)).toBe('near');
+    expect(snapAlertState(10_000, 10_000)).toBe('over');
+  });
+
+  it('offers the health cards the app can hide, and refuses others', () => {
+    const cards = meta({ key: 'disabled_health_cards', label: 'Suspended health cards', value_type: 'string_array', allowed: Object.keys(HEALTH_CARD_LABELS) });
+    expect(validateConfigValue(cards, ['training', 'imported_routes'])).toBeNull();
+    expect(validateConfigValue(cards, ['traning'])).toMatch(/not one of the options/);
+    expect(validateConfigValue(meta({ key: 'premium_features', value_type: 'string_array' }), ['anything_new'])).toBeNull();
+  });
+
+  it('puts the four running tiles on the default Overview', () => {
+    expect(DEFAULT_WIDGETS).toEqual(expect.arrayContaining(['kpi_live_links', 'kpi_route_snap', 'kpi_running_now', 'kpi_routes_waiting']));
+    expect(chosenWidgets(undefined, []).map((w) => w.id)).toEqual(expect.arrayContaining(['kpi_live_links', 'kpi_routes_waiting']));
+  });
+});
+
+import { isMessageEvidence } from '../chat-evidence';
+
+describe('reported chat messages', () => {
+  it('tells message evidence from other evidence', () => {
+    const snap = {
+      conversation: { id: 'c', kind: 'dm', club_id: null },
+      reported: { id: 'm', sender_id: 'u', body: 'hi', created_at: '2026-12-02T09:00:00Z', edited_at: null, thread_root_id: null, earlier_text: null, attachments: [] },
+      context: []
+    };
+    expect(isMessageEvidence(snap)).toBe(true);
+    expect(isMessageEvidence({ samples: 3 })).toBe(false);
+    expect(isMessageEvidence(null)).toBe(false);
+    expect(isMessageEvidence('text')).toBe(false);
+  });
+});
+
+import { activityLines, chatLines } from '../chat';
+
+describe('a runner\'s chat in the console', () => {
+  const on = { enabled: true, media_enabled: true, voice_enabled: true, messages_from: 'mutual' as const, read_receipts: true, typing: true };
+
+  it('says whether chat works for them, from the switches and their account', () => {
+    expect(chatLines(on).chat).toBe('Works');
+    expect(chatLines(on).works).toBe(true);
+    expect(chatLines(on, 'suspended')).toMatchObject({ chat: 'Not while suspended', works: false });
+    expect(chatLines(on, 'deleted').chat).toBe('Closed with the account');
+    expect(chatLines({ ...on, enabled: false })).toMatchObject({ chat: 'Paused for everyone', works: false });
+    expect(chatLines({ ...on, enabled: false }).note).toMatch(/^Chat is switched off in App control/);
+    expect(chatLines(undefined)).toMatchObject({ chat: 'Not available', works: false, note: null });
+  });
+
+  it('names what App control switched off and the runner\'s own choices in the app\'s words', () => {
+    expect(chatLines({ ...on, media_enabled: false, voice_enabled: false }).note).toBe('Switched off in App control for everyone: photos and videos and voice notes.');
+    expect(chatLines(on).note).toBeNull();
+    const own = chatLines({ ...on, messages_from: 'followers', read_receipts: false, typing: false });
+    expect([own.from, own.receipts, own.typing]).toEqual(['Their followers', 'Off, both ways', 'Off, both ways']);
+    expect(chatLines({ ...on, messages_from: 'nobody' }).from).toBe('Nobody');
+  });
+
+  it('shows counts only, and flags reports and blocks for a second look', () => {
+    const lines = activityLines({ dms: 1, groups: 2, messages_24h: 3, messages_7d: 40, media_30d: 5, messages_reported: 2, messages_removed: 1, blocked_by: 1 });
+    expect(lines.map((l) => `${l.label}: ${l.value}${l.flag ? ' !' : ''}`)).toEqual([
+      'Chats: 1 DM · 2 groups',
+      'Messages sent: 3 in 24 hours · 40 in 7 days',
+      'Media sent: 5 in 30 days',
+      'Reported messages: 2 · 1 removed !',
+      'Blocked by: 1 runner !'
+    ]);
+    const calm = activityLines({ dms: 0, groups: 0, messages_24h: 0, messages_7d: 0, media_30d: 0, messages_reported: 0, messages_removed: 0, blocked_by: 0 });
+    expect(calm.filter((l) => l.flag)).toEqual([]);
+    expect(calm.find((l) => l.label === 'Blocked by')?.value).toBe('0 runners');
+  });
+
+  it('puts messages sent and reported on the default Overview, for staff who may see analytics', () => {
+    expect(DEFAULT_WIDGETS).toEqual(expect.arrayContaining(['kpi_chat_messages', 'kpi_chat_reports']));
+    expect(chosenWidgets(undefined, ['analytics']).map((w) => w.id)).toEqual(expect.arrayContaining(['kpi_chat_messages', 'kpi_chat_reports']));
+    expect(chosenWidgets(undefined, []).map((w) => w.id)).not.toContain('kpi_chat_messages');
+    // Ten tiles: two full rows and a last row of two halves, never a lone tile.
+    const { xl, md, base } = BAND_LAYOUT.tile;
+    expect(bandSpans(DEFAULT_WIDGETS.filter((id) => id.startsWith('kpi_')).length, xl, md, base).at(-1)).toBe('col-span-6 md:col-span-6 xl:col-span-6');
   });
 });

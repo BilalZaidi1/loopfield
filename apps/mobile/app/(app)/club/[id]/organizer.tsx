@@ -3,13 +3,13 @@ import { Alert, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { friendlyError, rpc } from '@/lib/api';
-import { Avatar, Banner, Button, Card, confirm, EmptyState, ListGroup, LoadingState, Row, Screen, Section, Segmented, TextField, Txt } from '@/components/ui';
+import { Avatar, Banner, Button, Card, confirm, EmptyState, ListGroup, LoadingState, Row, Screen, Section, Segmented, Sheet, TextField, Txt } from '@/components/ui';
 import { spacing } from '@/theme/tokens';
 import { fmtDate } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { BrandingEditor } from '@/features/clubs/BrandingEditor';
-import { useClub, useClubAdmin, type ClubDetail } from '@/features/clubs/api';
-import { useFeed } from '@/features/social/PostCard';
+import { CHAT_OPTIONS, POSTING_OPTIONS, useClub, useClubAdmin, useDecidePost, usePendingPosts, type ClubDetail } from '@/features/clubs/api';
+import { PostCard, useFeed } from '@/features/social/PostCard';
 
 interface Pending {
   user_id: string;
@@ -18,9 +18,10 @@ interface Pending {
 }
 
 /**
- * S33 Manage a community or group (owner and admins): join requests, branding with a preview before
- * saving, name and description, who can see and join it, announcements and moderation; for the owner,
- * handing ownership to a member (who must accept) and deleting it.
+ * S33 Manage a group (owner and admins): posts waiting for approval, join requests, branding with a preview
+ * before saving, name, description and rules, how members post and who writes in the chat, announcements and
+ * moderation; for the owner, who can see and join it, handing ownership to a member (who must accept) and
+ * deleting it.
  */
 export default function Organizer() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -39,14 +40,12 @@ export default function Organizer() {
   if (club.isLoading) return <LoadingState />;
   if (!c || (c.my_role !== 'owner' && c.my_role !== 'organizer')) return <Screen><EmptyState title="Admins only" /></Screen>;
   const posts = feed.data?.pages.flat() ?? [];
-  const group = c.kind === 'group';
   const owner = c.my_role === 'owner';
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: `Manage ${group ? 'group' : 'community'}` }} />
-      <BrandingEditor key={`b-${c.id}`} club={c} />
-      {!group ? (
+      <Stack.Screen options={{ title: 'Manage group' }} />
+      <ApprovalQueue club={c} />
       <Section title={`Join requests (${requests.data?.length ?? 0})`} icon="user">
         {requests.data?.length ? (
           <ListGroup>
@@ -60,12 +59,12 @@ export default function Organizer() {
               </View>
             ))}
           </ListGroup>
-        ) : <Txt color="textMuted">No pending requests.</Txt>}
+        ) : <Txt color="textMuted">{c.join_policy === 'request' ? 'No pending requests.' : 'People join this group without asking, or by invitation.'}</Txt>}
       </Section>
-      ) : null}
+      <BrandingEditor key={`b-${c.id}`} club={c} />
       <ClubSettingsForm key={c.id} club={c} saving={run.isPending} onSave={(v) => run.mutate(() => rpc('update_club', { p_club: id, ...v }))} />
-      {owner && !group ? <VisibilityForm key={`v-${c.id}`} club={c} /> : null}
-      {!group ? (
+      <RulesForm key={`r-${c.id}`} club={c} />
+      {owner ? <VisibilityForm key={`v-${c.id}`} club={c} /> : null}
       <Section title="Announcements and moderation" icon="bell">
         <Txt variant="caption">Pin announcements so members see them first. Removing a post from the group records your reason; the author can ask for a review.</Txt>
         {posts.length === 0 ? <Txt color="textMuted">No posts yet.</Txt> : null}
@@ -83,7 +82,7 @@ export default function Organizer() {
                 onPress={() =>
                   Alert.alert('Remove this post?', 'The author is told an admin removed it and can ask for a review.', [
                     { text: 'Cancel', style: 'cancel' },
-                    { text: 'Remove', style: 'destructive', onPress: () => run.mutate(() => rpc('club_remove_post', { p_club: id, p_post: post.id, p_reason: 'Removed by an admin for breaking the community rules' })) }
+                    { text: 'Remove', style: 'destructive', onPress: () => run.mutate(() => rpc('club_remove_post', { p_club: id, p_post: post.id, p_reason: 'Removed by an admin for breaking the group rules' })) }
                   ])
                 }
               />
@@ -91,7 +90,6 @@ export default function Organizer() {
           </Card>
         ))}
       </Section>
-      ) : null}
       {run.isSuccess ? <Banner tone="success" text="Saved." /> : null}
       {owner ? <OwnershipSection club={c} /> : null}
       {owner ? <DeleteSection club={c} /> : null}
@@ -99,7 +97,7 @@ export default function Organizer() {
   );
 }
 
-/** Community visibility (owner): anyone, members only, and how people join. */
+/** Who can see the group and how people join (the owner). Turning private takes its posts back to members only. */
 function VisibilityForm({ club }: { club: ClubDetail }) {
   const admin = useClubAdmin(club);
   const [visibility, setVisibility] = useState<'public' | 'private'>(club.visibility);
@@ -109,6 +107,7 @@ function VisibilityForm({ club }: { club: ClubDetail }) {
     <Section title="Who can see and join" icon="eye">
       <Segmented label="Who can see it" value={visibility} onChange={(v) => { setVisibility(v); if (v === 'private' && join === 'open') setJoin('request'); }} options={[{ value: 'public', label: 'Anyone' }, { value: 'private', label: 'Members only' }]} />
       <Segmented label="How people join" value={join} onChange={setJoin} options={[...(visibility === 'public' ? [{ value: 'open' as const, label: 'Open' }] : []), { value: 'request', label: 'Request' }, { value: 'invite_only', label: 'Invite only' }]} />
+      <Txt variant="caption">{visibility === 'public' ? 'Anyone can find the group and see the posts made in it; they reach Discover in its city. The chat stays for members.' : 'Only members see the group, its posts and its chat. Posts made while it was public go back to members only.'}</Txt>
       {admin.visibility.error ? <Banner tone="danger" text={friendlyError(admin.visibility.error)} /> : null}
       {changed ? <Button label="Save" loading={admin.visibility.isPending} onPress={() => admin.visibility.mutate({ visibility, joinPolicy: join })} /> : null}
     </Section>
@@ -150,10 +149,10 @@ function OwnershipSection({ club }: { club: ClubDetail }) {
 function DeleteSection({ club }: { club: ClubDetail }) {
   const admin = useClubAdmin(club);
   const [name, setName] = useState('');
-  const what = club.kind === 'group' ? 'group' : 'community';
+  const what = 'group';
   return (
     <Section title={`Delete ${what}`} icon="trash">
-      <Txt color="textMuted">{`Deleting removes every member, takes its posts out of all feeds, ends its members' race, cancels running challenges${club.kind === 'group' ? ', deletes the group chat' : ''} and deletes its logo and cover. Members are told. Runs, land on the all-time map and everyone's own posts elsewhere are not affected. This cannot be undone.`}</Txt>
+      <Txt color="textMuted">{"Deleting removes every member, takes its posts out of all feeds, ends its members' race, cancels running challenges, deletes the group chat and deletes its logo and cover. Members are told. Runs, land on the all-time map and everyone's own posts elsewhere are not affected. This cannot be undone."}</Txt>
       <TextField label={`Type "${club.name}" to confirm`} value={name} onChangeText={setName} autoCapitalize="none" />
       {admin.remove.error ? <Banner tone="danger" text={friendlyError(admin.remove.error)} /> : null}
       <Button label={`Delete ${what}`} variant="danger" loading={admin.remove.isPending} disabled={name.trim().toLowerCase() !== club.name.trim().toLowerCase()}
@@ -162,19 +161,63 @@ function DeleteSection({ club }: { club: ClubDetail }) {
   );
 }
 
-function ClubSettingsForm({ club, saving, onSave }: { club: ClubDetail; saving: boolean; onSave: (v: { p_name: string; p_description: string; p_rules: string | null; p_posting_policy: string }) => void }) {
+function ClubSettingsForm({ club, saving, onSave }: { club: ClubDetail; saving: boolean; onSave: (v: { p_name: string; p_description: string; p_rules: string | null }) => void }) {
   const [name, setName] = useState(club.name);
   const [description, setDescription] = useState(club.description ?? '');
   const [rules, setRules] = useState(club.rules ?? '');
-  const [posting, setPosting] = useState<'members' | 'organizers'>(club.posting_policy);
-  const group = club.kind === 'group';
   return (
     <Section title="Name and details" icon="edit">
       <TextField label="Name" value={name} onChangeText={setName} maxLength={60} />
       <TextField label="Description" value={description} onChangeText={setDescription} multiline maxLength={1000} />
-      {!group ? <TextField label="Rules" value={rules} onChangeText={setRules} multiline maxLength={2000} /> : null}
-      {!group ? <Segmented label="Who can post" value={posting} onChange={setPosting} options={[{ value: 'members', label: 'All members' }, { value: 'organizers', label: 'Admins only' }]} /> : null}
-      <Button label="Save" onPress={() => onSave({ p_name: name.trim(), p_description: description, p_rules: group ? null : rules, p_posting_policy: posting })} loading={saving} disabled={name.trim().length < 3} />
+      <TextField label="Rules" value={rules} onChangeText={setRules} multiline maxLength={2000} />
+      <Button label="Save" onPress={() => onSave({ p_name: name.trim(), p_description: description, p_rules: rules })} loading={saving} disabled={name.trim().length < 3} />
+    </Section>
+  );
+}
+
+/** How members post (right away, after an admin approves, or only admins) and who writes in the chat (admins). */
+function RulesForm({ club }: { club: ClubDetail }) {
+  const admin = useClubAdmin(club);
+  const chat = club.chat_policy ?? 'everyone';
+  return (
+    <Section title="Posts and chat" icon="chat">
+      <Txt variant="label">Members’ posts</Txt>
+      <Segmented label="Members' posts" value={club.posting_policy} onChange={(v) => admin.rules.mutate({ posting: v })} options={POSTING_OPTIONS} />
+      <Txt variant="caption">{club.posting_policy === 'approval' ? 'A member’s post waits until an admin approves it. Admins’ posts go out at once.' : club.posting_policy === 'organizers' ? 'Only admins post. Members read, react and comment.' : 'Members’ posts go out at once.'}</Txt>
+      <Txt variant="label">Group chat</Txt>
+      <Segmented label="Who writes in the chat" value={chat} onChange={(v) => admin.chat.mutate(v)} options={CHAT_OPTIONS} />
+      <Txt variant="caption">{chat === 'organizers' ? 'Only admins send messages. Members still read, react and open threads.' : 'Every member can write in the chat.'}</Txt>
+      {admin.rules.error || admin.chat.error ? <Banner tone="danger" text={friendlyError(admin.rules.error ?? admin.chat.error)} /> : null}
+    </Section>
+  );
+}
+
+/** Posts waiting for an admin: approve (they reach feeds as usual) or decline with a reason the author sees. */
+function ApprovalQueue({ club }: { club: ClubDetail }) {
+  const pending = usePendingPosts(club.id, club.posting_policy === 'approval' || (club.pending_posts ?? 0) > 0);
+  const decide = useDecidePost(club.id);
+  const [declining, setDeclining] = useState<string | null>(null);
+  const [reason, setReason] = useState('');
+  if (club.posting_policy !== 'approval' && !(club.pending_posts ?? 0)) return null;
+  const items = pending.data ?? [];
+  return (
+    <Section title={`Waiting for approval (${club.pending_posts ?? items.length})`} icon="clock">
+      {pending.isLoading ? <LoadingState /> : items.length ? items.map((post) => (
+        <View key={post.id} style={{ gap: spacing.sm }}>
+          <PostCard post={post} />
+          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+            <Button label="Approve" size="sm" icon="check" loading={decide.isPending && decide.variables?.post === post.id && decide.variables.approve}
+              onPress={() => decide.mutate({ post: post.id, approve: true })} />
+            <Button label="Decline" size="sm" variant="ghost" onPress={() => { setReason(''); setDeclining(post.id); }} />
+          </View>
+        </View>
+      )) : <Txt color="textMuted">Nothing is waiting. Members’ posts appear here until an admin approves them.</Txt>}
+      <Sheet visible={Boolean(declining)} title="Decline this post?" onClose={() => setDeclining(null)}>
+        <Txt color="textMuted">The post is removed and its author is told, with your reason if you give one.</Txt>
+        <TextField label="Reason (optional)" value={reason} onChangeText={setReason} maxLength={200} multiline />
+        <Button label="Decline" variant="danger" loading={decide.isPending}
+          onPress={() => declining && decide.mutate({ post: declining, approve: false, reason: reason.trim() || null }, { onSuccess: () => setDeclining(null) })} />
+      </Sheet>
     </Section>
   );
 }

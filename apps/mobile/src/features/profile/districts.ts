@@ -5,7 +5,7 @@ import { parseWkbPolygons, type AreaShape } from './areas';
 /**
  * Loopfield's playing areas: districts inside the regions where the territory game runs. They are not
  * where a runner says they live (that is the profile's city and country); the phone checks whether a
- * runner is inside one when they use their location, which lets their communities start an area race.
+ * runner is inside one when they use their location, which lets their groups start an area race.
  */
 export interface District {
   id: string;

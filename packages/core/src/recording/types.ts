@@ -74,15 +74,3 @@ export interface SessionTicketClaims {
   /** Latest time the competitive interval may start (epoch ms). */
   startBy: number;
 }
-
-export interface ActivityEnvelope {
-  activityId: string;
-  ticket: { claims: SessionTicketClaims; signature: string } | null;
-  startedAt: number;
-  endedAt: number;
-  events: RecordingEvent[];
-  sampleCount: number;
-  /** sha256 hex over the canonical sample serialisation. */
-  evidenceDigest: string;
-  device: { platform: 'ios' | 'android'; osVersion: string; model: string | null; appVersion: string };
-}

@@ -68,14 +68,6 @@ export function serviceClient(env: ServerEnv): SupabaseClient {
   });
 }
 
-/** Client acting as the calling user, so RLS and RPC authorization apply exactly as on device. */
-export function userClient(env: ServerEnv, jwt: string): SupabaseClient {
-  return createClient(env.SUPABASE_URL, env.SUPABASE_ANON_KEY ?? env.SUPABASE_SERVICE_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: { headers: { Authorization: `Bearer ${jwt}` } }
-  });
-}
-
 /** Verifies the Supabase session server-side (never trusts client-asserted ids). */
 export async function requireUser(req: Request, env: ServerEnv): Promise<{ userId: string; jwt: string }> {
   const header = req.headers.get('authorization') ?? '';

@@ -19,14 +19,16 @@ import { useProfileCard } from '@/features/social/profile';
 import { useCompetition } from '@/state/competition';
 import { useMyTerritorySummary } from '@/features/territory/useTerritoryStats';
 import { useSession, useUnits } from '@/state/session';
+import { useFeature } from '@/lib/appConfig';
+import { shoesSubtitle, useMyGear } from '@/features/gear/api';
 import { spacing, usePalette } from '@/theme/tokens';
 
-/** S35 My profile — identity, followers/following, own posts, land and titles, clubs, season history and settings. */
+/** S35 My profile — identity, followers/following, own posts, land and titles, groups, season history and settings. */
 export default function MyProfile() {
   const p = usePalette();
   const { gutter, contentMax } = useLayout();
   const units = useUnits();
-  const { userId, profile, settings, staff } = useSession();
+  const { userId, profile, settings } = useSession();
   const { competition, season, home, homeSeason } = useCompetition();
   const card = useProfileCard(userId ?? undefined);
   const avatar = useSignedUrl('avatars', profile?.avatar_path);
@@ -38,6 +40,8 @@ export default function MyProfile() {
   const clubs = useMyClubs();
   const posts = useFeed('profile_posts', { p_profile: userId }, Boolean(userId));
   const achievements = useAchievementProfile();
+  const gearOn = useFeature('gear_enabled');
+  const gear = useMyGear();
   const challenges = useMyChallenges();
   const movement = useMovement();
   if (!profile) return <Screen><LoadingState variant="cards" /></Screen>;
@@ -72,7 +76,7 @@ export default function MyProfile() {
         <View style={{ width: 1, backgroundColor: p.border }} />
         <Pressable style={styles.count} onPress={() => router.push('/clubs')} accessibilityRole="button" accessibilityLabel={`${activeClubs.length} clubs`}>
           <Txt variant="metric" style={{ fontSize: 26, lineHeight: 30 }}>{String(activeClubs.length)}</Txt>
-          <Txt variant="caption">Clubs</Txt>
+          <Txt variant="caption">Groups</Txt>
         </Pressable>
       </Card>
       <Section title="Achievements" icon="medal" onSeeAll={() => router.push('/achievements')} seeAllLabel="Challenges">
@@ -123,7 +127,7 @@ export default function MyProfile() {
           </ListGroup>
         ) : <Txt color="textMuted">You hold no route titles right now.</Txt>}
       </Section>
-      <Section title="Clubs and communities" icon="clubs">
+      <Section title="Groups" icon="clubs">
         {activeClubs.length ? (
           <ListGroup>
             {activeClubs.map((c) => <Row key={c.id} leading={<ClubLogo club={c} size={40} />} title={c.name} subtitle={`${kindLabel(c.kind)} · ${c.role !== 'member' ? roleLabel(c.role) : `${c.member_count} members`}`} onPress={() => router.push({ pathname: '/club/[id]', params: { id: c.id } })} />)}
@@ -134,8 +138,8 @@ export default function MyProfile() {
         <Row icon="clubs" title="Connections" subtitle="Followers, following and requests" onPress={() => router.push('/connections')} />
         <Row icon="edit" title="Edit profile" onPress={() => router.push('/settings/profile')} />
         <Row icon="calendar" title="Season history" onPress={() => router.push('/seasons')} />
+        {gearOn ? <Row icon="shoe" title="Shoes" subtitle={shoesSubtitle(gear.data)} onPress={() => router.push('/shoes')} /> : null}
         <Row icon="settings" title="Settings" subtitle="Privacy, notifications, theme and account" onPress={() => router.push('/settings')} />
-        {staff.permissions.length ? <Row icon="shield" title="Operator tools" onPress={() => router.push('/ops')} /> : null}
       </ListGroup>
       <Txt variant="headline">Your posts</Txt>
     </View>

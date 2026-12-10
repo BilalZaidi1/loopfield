@@ -9,8 +9,6 @@ export interface ServerEnv {
   SUPABASE_ANON_KEY: string | undefined;
   SUPABASE_DB_URL: string;
   TICKET_SIGNING_SECRET: string | undefined;
-  STREAM_API_KEY: string | undefined;
-  STREAM_API_SECRET: string | undefined;
   REVENUECAT_WEBHOOK_AUTH: string | undefined;
   REVENUECAT_SECRET_API_KEY: string | undefined;
   PREMIUM_ENTITLEMENT_ID: string;
@@ -22,14 +20,21 @@ export interface ServerEnv {
   SEND_EMAIL_HOOK_SECRET: string | undefined;
   JOBS_RUNNER_SECRET: string | undefined;
   EXPO_ACCESS_TOKEN: string | undefined;
-  SENTRY_DSN: string | undefined;
-  SENTRY_ENVIRONMENT: string;
+  /** PostHog project API key (phc_…, public) for error reports; without it errors are only logged. */
+  POSTHOG_KEY: string | undefined;
+  POSTHOG_HOST: string;
+  /** development, staging or production: tags every error report. */
+  ENVIRONMENT: string;
   APP_NAME: string;
   APP_SCHEME: string;
   APP_LINK_BASE: string;
   /** The web version of the app; email buttons open it (custom-scheme links do not work in most mail apps). */
   APP_WEB_URL: string;
+  /** The back office address; console password emails link to its /welcome page (code only without it). */
+  CONSOLE_URL: string | undefined;
   RELEASE: string;
+  /** Mapbox token used only by the route-snap function for walking directions (never the app's map token). */
+  MAPBOX_DIRECTIONS_TOKEN?: string;
 }
 
 export class ConfigError extends Error {
@@ -67,8 +72,6 @@ export function readEnv(get: (key: string) => string | undefined): ServerEnv {
     SUPABASE_ANON_KEY: optional('SUPABASE_PUBLISHABLE_KEY') ?? fromKeyset('SUPABASE_PUBLISHABLE_KEYS') ?? optional('SUPABASE_ANON_KEY'),
     SUPABASE_DB_URL: required('SUPABASE_DB_URL'),
     TICKET_SIGNING_SECRET: optional('TICKET_SIGNING_SECRET'),
-    STREAM_API_KEY: optional('STREAM_API_KEY'),
-    STREAM_API_SECRET: optional('STREAM_API_SECRET'),
     REVENUECAT_WEBHOOK_AUTH: optional('REVENUECAT_WEBHOOK_AUTH'),
     REVENUECAT_SECRET_API_KEY: optional('REVENUECAT_SECRET_API_KEY'),
     PREMIUM_ENTITLEMENT_ID: optional('PREMIUM_ENTITLEMENT_ID') ?? 'premium',
@@ -79,13 +82,16 @@ export function readEnv(get: (key: string) => string | undefined): ServerEnv {
     SEND_EMAIL_HOOK_SECRET: optional('SEND_EMAIL_HOOK_SECRET'),
     JOBS_RUNNER_SECRET: optional('JOBS_RUNNER_SECRET'),
     EXPO_ACCESS_TOKEN: optional('EXPO_ACCESS_TOKEN'),
-    SENTRY_DSN: optional('SENTRY_DSN_BACKEND') ?? optional('SENTRY_DSN'),
-    SENTRY_ENVIRONMENT: optional('SENTRY_ENVIRONMENT') ?? 'development',
+    POSTHOG_KEY: optional('POSTHOG_KEY'),
+    POSTHOG_HOST: (optional('POSTHOG_HOST') ?? 'https://eu.i.posthog.com').replace(/\/+$/, ''),
+    ENVIRONMENT: optional('ENVIRONMENT') ?? 'development',
     APP_NAME: optional('APP_NAME') ?? 'Loopfield',
     APP_SCHEME: optional('APP_SCHEME') ?? 'loopfield',
     APP_LINK_BASE: optional('APP_LINK_BASE') ?? 'loopfield://',
     APP_WEB_URL: (optional('APP_WEB_URL') ?? 'https://loopfield.expo.app').replace(/\/+$/, ''),
-    RELEASE: optional('RELEASE') ?? 'dev'
+    CONSOLE_URL: optional('CONSOLE_URL')?.replace(/\/+$/, ''),
+    RELEASE: optional('RELEASE') ?? 'dev',
+    MAPBOX_DIRECTIONS_TOKEN: optional('MAPBOX_DIRECTIONS_TOKEN')
   };
 }
 

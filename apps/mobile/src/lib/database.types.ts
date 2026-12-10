@@ -28,6 +28,7 @@ export type Database = {
           evidence_digest: string | null
           expected_chunks: number | null
           gaps: Json | null
+          gear_id: string | null
           id: string
           integrity_cleared_at: string | null
           integrity_excluded_m: number
@@ -68,6 +69,7 @@ export type Database = {
           evidence_digest?: string | null
           expected_chunks?: number | null
           gaps?: Json | null
+          gear_id?: string | null
           id: string
           integrity_cleared_at?: string | null
           integrity_excluded_m?: number
@@ -107,6 +109,7 @@ export type Database = {
           evidence_digest?: string | null
           expected_chunks?: number | null
           gaps?: Json | null
+          gear_id?: string | null
           id?: string
           integrity_cleared_at?: string | null
           integrity_excluded_m?: number
@@ -137,6 +140,13 @@ export type Database = {
             columns: ["competition_id"]
             isOneToOne: false
             referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "activities_gear_id_fkey"
+            columns: ["gear_id"]
+            isOneToOne: false
+            referencedRelation: "gear"
             referencedColumns: ["id"]
           },
           {
@@ -278,13 +288,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "appeals_decided_by_fkey"
-            columns: ["decided_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "appeals_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
@@ -366,6 +369,222 @@ export type Database = {
           unit?: string
         }
         Relationships: []
+      }
+      chat_attachments: {
+        Row: {
+          bytes: number
+          conversation_id: string
+          created_at: string
+          duration_ms: number | null
+          height: number | null
+          id: string
+          kind: string
+          message_id: string | null
+          mime: string
+          path: string
+          position: number
+          reject_reason: string | null
+          status: string
+          thumb_path: string | null
+          uploader_id: string | null
+          waveform: number[] | null
+          width: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          bytes: number
+          conversation_id: string
+          created_at?: string
+          duration_ms?: number | null
+          height?: number | null
+          id?: string
+          kind: string
+          message_id?: string | null
+          mime: string
+          path: string
+          position?: number
+          reject_reason?: string | null
+          status?: string
+          thumb_path?: string | null
+          uploader_id?: string | null
+          waveform?: number[] | null
+          width?: number | null
+        }
+        Update: {
+          bytes?: number
+          conversation_id?: string
+          created_at?: string
+          duration_ms?: number | null
+          height?: number | null
+          id?: string
+          kind?: string
+          message_id?: string | null
+          mime?: string
+          path?: string
+          position?: number
+          reject_reason?: string | null
+          status?: string
+          thumb_path?: string | null
+          uploader_id?: string | null
+          waveform?: number[] | null
+          width?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_attachments_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_attachments_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_attachments_uploader_id_fkey"
+            columns: ["uploader_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_messages: {
+        Row: {
+          body: string | null
+          client_id: string | null
+          conversation_id: string
+          created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
+          edited_at: string | null
+          id: string
+          kind: string
+          last_reply_at: string | null
+          mentions: string[]
+          reply_count: number
+          reply_to_id: string | null
+          sender_id: string | null
+          seq: number
+          story_id: string | null
+          system_event: Json | null
+          thread_root_id: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          client_id?: string | null
+          conversation_id: string
+          created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          edited_at?: string | null
+          id?: string
+          kind?: string
+          last_reply_at?: string | null
+          mentions?: string[]
+          reply_count?: number
+          reply_to_id?: string | null
+          sender_id?: string | null
+          seq: number
+          story_id?: string | null
+          system_event?: Json | null
+          thread_root_id?: string | null
+          version: number
+        }
+        Update: {
+          body?: string | null
+          client_id?: string | null
+          conversation_id?: string
+          created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          edited_at?: string | null
+          id?: string
+          kind?: string
+          last_reply_at?: string | null
+          mentions?: string[]
+          reply_count?: number
+          reply_to_id?: string | null
+          sender_id?: string | null
+          seq?: number
+          story_id?: string | null
+          system_event?: Json | null
+          thread_root_id?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_reply_to_id_fkey"
+            columns: ["reply_to_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_thread_root_id_fkey"
+            columns: ["thread_root_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_reactions: {
+        Row: {
+          created_at: string
+          emoji: string
+          message_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          emoji: string
+          message_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          message_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_reactions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       club_memberships: {
         Row: {
@@ -478,6 +697,7 @@ export type Database = {
         Row: {
           artwork: string | null
           avatar_path: string | null
+          chat_policy: string
           city_label: string | null
           country_code: string | null
           cover_path: string | null
@@ -502,6 +722,7 @@ export type Database = {
         Insert: {
           artwork?: string | null
           avatar_path?: string | null
+          chat_policy?: string
           city_label?: string | null
           country_code?: string | null
           cover_path?: string | null
@@ -525,6 +746,7 @@ export type Database = {
         Update: {
           artwork?: string | null
           avatar_path?: string | null
+          chat_policy?: string
           city_label?: string | null
           country_code?: string | null
           cover_path?: string | null
@@ -689,13 +911,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "competitions_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "competitions_host_club_id_fkey"
             columns: ["host_club_id"]
             isOneToOne: false
@@ -749,23 +964,35 @@ export type Database = {
       }
       conversation_prefs: {
         Row: {
+          archived: boolean
+          cleared_seq: number
           conversation_id: string
           hidden: boolean
+          last_read_at: string | null
+          last_read_seq: number
           muted: boolean
           updated_at: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          archived?: boolean
+          cleared_seq?: number
           conversation_id: string
           hidden?: boolean
+          last_read_at?: string | null
+          last_read_seq?: number
           muted?: boolean
           updated_at?: string
           user_id: string
         }
         Update: {
+          archived?: boolean
+          cleared_seq?: number
           conversation_id?: string
           hidden?: boolean
+          last_read_at?: string | null
+          last_read_seq?: number
           muted?: boolean
           updated_at?: string
           user_id?: string
@@ -789,37 +1016,62 @@ export type Database = {
       }
       conversations: {
         Row: {
-          channel_id: string
+          club_id: string | null
           created_at: string
           created_by: string | null
           frozen: boolean
           frozen_reason: string | null
           id: string
-          member_a: string
-          member_b: string
+          kind: string
+          last_message_at: string | null
+          last_seq: number
+          last_version: number
+          member_a: string | null
+          member_b: string | null
+          request_from: string | null
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
-          channel_id: string
+          club_id?: string | null
           created_at?: string
           created_by?: string | null
           frozen?: boolean
           frozen_reason?: string | null
           id?: string
-          member_a: string
-          member_b: string
+          kind?: string
+          last_message_at?: string | null
+          last_seq?: number
+          last_version?: number
+          member_a?: string | null
+          member_b?: string | null
+          request_from?: string | null
+          updated_at?: string
         }
         Update: {
-          channel_id?: string
+          club_id?: string | null
           created_at?: string
           created_by?: string | null
           frozen?: boolean
           frozen_reason?: string | null
           id?: string
-          member_a?: string
-          member_b?: string
+          kind?: string
+          last_message_at?: string | null
+          last_seq?: number
+          last_version?: number
+          member_a?: string | null
+          member_b?: string | null
+          request_from?: string | null
+          updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "conversations_club_id_fkey"
+            columns: ["club_id"]
+            isOneToOne: false
+            referencedRelation: "clubs"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "conversations_created_by_fkey"
             columns: ["created_by"]
@@ -837,6 +1089,13 @@ export type Database = {
           {
             foreignKeyName: "conversations_member_b_fkey"
             columns: ["member_b"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "conversations_request_from_fkey"
+            columns: ["request_from"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -1215,13 +1474,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "exclusion_zones_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "exclusion_zones_region_id_fkey"
             columns: ["region_id"]
             isOneToOne: false
@@ -1303,6 +1555,63 @@ export type Database = {
           },
         ]
       }
+      gear: {
+        Row: {
+          created_at: string
+          id: string
+          is_default: boolean
+          kind: string
+          name: string
+          photo_path: string | null
+          reminded_100_at: string | null
+          reminded_90_at: string | null
+          reminder_m: number
+          retired_at: string | null
+          start_distance_m: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          is_default?: boolean
+          kind?: string
+          name: string
+          photo_path?: string | null
+          reminded_100_at?: string | null
+          reminded_90_at?: string | null
+          reminder_m: number
+          retired_at?: string | null
+          start_distance_m?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_default?: boolean
+          kind?: string
+          name?: string
+          photo_path?: string | null
+          reminded_100_at?: string | null
+          reminded_90_at?: string | null
+          reminder_m?: number
+          retired_at?: string | null
+          start_distance_m?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gear_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       integrity_cases: {
         Row: {
           assigned_to: string | null
@@ -1352,15 +1661,87 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "integrity_cases_assigned_to_fkey"
-            columns: ["assigned_to"]
+            foreignKeyName: "integrity_cases_subject_user_id_fkey"
+            columns: ["subject_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      live_links: {
+        Row: {
+          created_at: string
+          ended_at: string | null
+          expires_at: string | null
+          kind: string
+          revoked_at: string | null
+          show_everywhere: boolean
+          token: string
+          user_id: string
+          views: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          ended_at?: string | null
+          expires_at?: string | null
+          kind: string
+          revoked_at?: string | null
+          show_everywhere?: boolean
+          token: string
+          user_id: string
+          views?: number
+        }
+        Update: {
+          created_at?: string
+          ended_at?: string | null
+          expires_at?: string | null
+          kind?: string
+          revoked_at?: string | null
+          show_everywhere?: boolean
+          token?: string
+          user_id?: string
+          views?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_links_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      live_share_people: {
+        Row: {
+          created_at: string
+          friend_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          friend_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          friend_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_share_people_friend_id_fkey"
+            columns: ["friend_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "integrity_cases_subject_user_id_fkey"
-            columns: ["subject_user_id"]
+            foreignKeyName: "live_share_people_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -1618,13 +1999,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "moderation_cases_assigned_to_fkey"
-            columns: ["assigned_to"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "moderation_cases_subject_user_id_fkey"
             columns: ["subject_user_id"]
             isOneToOne: false
@@ -1766,6 +2140,54 @@ export type Database = {
           },
         ]
       }
+      planned_routes: {
+        Row: {
+          created_at: string
+          distance_m: number
+          id: string
+          is_loop: boolean
+          name: string
+          path: string
+          point_count: number
+          snapped: boolean
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          distance_m?: number
+          id?: string
+          is_loop?: boolean
+          name: string
+          path: string
+          point_count?: number
+          snapped?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          distance_m?: number
+          id?: string
+          is_loop?: boolean
+          name?: string
+          path?: string
+          point_count?: number
+          snapped?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "planned_routes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       post_media: {
         Row: {
           alt_text: string | null
@@ -1842,6 +2264,7 @@ export type Database = {
           edited_at: string | null
           id: string
           is_announcement: boolean
+          needs_approval: boolean
           publish_after: string
           published_at: string | null
           removed_reason: string | null
@@ -1851,6 +2274,7 @@ export type Database = {
           shared_summary: Json | null
           status: string
           updated_at: string
+          visible_outside: boolean
         }
         ComputedFields: never
         Insert: {
@@ -1864,6 +2288,7 @@ export type Database = {
           edited_at?: string | null
           id?: string
           is_announcement?: boolean
+          needs_approval?: boolean
           publish_after?: string
           published_at?: string | null
           removed_reason?: string | null
@@ -1873,6 +2298,7 @@ export type Database = {
           shared_summary?: Json | null
           status?: string
           updated_at?: string
+          visible_outside?: boolean
         }
         Update: {
           activity_id?: string | null
@@ -1885,6 +2311,7 @@ export type Database = {
           edited_at?: string | null
           id?: string
           is_announcement?: boolean
+          needs_approval?: boolean
           publish_after?: string
           published_at?: string | null
           removed_reason?: string | null
@@ -1894,6 +2321,7 @@ export type Database = {
           shared_summary?: Json | null
           status?: string
           updated_at?: string
+          visible_outside?: boolean
         }
         Relationships: [
           {
@@ -2216,6 +2644,7 @@ export type Database = {
           creator_id: string
           decided_at: string | null
           decision_reason: string | null
+          from_m: number | null
           id: string
           length_m: number | null
           name: string
@@ -2225,6 +2654,7 @@ export type Database = {
           score_founding_run: boolean
           source_activity_id: string
           status: string
+          to_m: number | null
         }
         ComputedFields: never
         Insert: {
@@ -2237,6 +2667,7 @@ export type Database = {
           creator_id: string
           decided_at?: string | null
           decision_reason?: string | null
+          from_m?: number | null
           id?: string
           length_m?: number | null
           name: string
@@ -2246,6 +2677,7 @@ export type Database = {
           score_founding_run?: boolean
           source_activity_id: string
           status?: string
+          to_m?: number | null
         }
         Update: {
           canonical_course_id?: string | null
@@ -2257,6 +2689,7 @@ export type Database = {
           creator_id?: string
           decided_at?: string | null
           decision_reason?: string | null
+          from_m?: number | null
           id?: string
           length_m?: number | null
           name?: string
@@ -2266,6 +2699,7 @@ export type Database = {
           score_founding_run?: boolean
           source_activity_id?: string
           status?: string
+          to_m?: number | null
         }
         Relationships: [
           {
@@ -2287,13 +2721,6 @@ export type Database = {
             columns: ["region_id"]
             isOneToOne: false
             referencedRelation: "regions"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "route_proposals_reviewed_by_fkey"
-            columns: ["reviewed_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -2506,17 +2933,184 @@ export type Database = {
           role?: string
           user_id?: string
         }
+        Relationships: []
+      }
+      stories: {
+        Row: {
+          activity_id: string | null
+          audience: string
+          author_id: string
+          caption: string | null
+          created_at: string
+          expires_at: string
+          has_heart_rate: boolean
+          height: number | null
+          held_case_id: string | null
+          id: string
+          media_path: string
+          published_at: string | null
+          status: string
+          uploaded_at: string | null
+          view_count: number
+          width: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          activity_id?: string | null
+          audience: string
+          author_id: string
+          caption?: string | null
+          created_at?: string
+          expires_at: string
+          has_heart_rate?: boolean
+          height?: number | null
+          held_case_id?: string | null
+          id?: string
+          media_path: string
+          published_at?: string | null
+          status?: string
+          uploaded_at?: string | null
+          view_count?: number
+          width?: number | null
+        }
+        Update: {
+          activity_id?: string | null
+          audience?: string
+          author_id?: string
+          caption?: string | null
+          created_at?: string
+          expires_at?: string
+          has_heart_rate?: boolean
+          height?: number | null
+          held_case_id?: string | null
+          id?: string
+          media_path?: string
+          published_at?: string | null
+          status?: string
+          uploaded_at?: string | null
+          view_count?: number
+          width?: number | null
+        }
         Relationships: [
           {
-            foreignKeyName: "staff_roles_granted_by_fkey"
-            columns: ["granted_by"]
+            foreignKeyName: "stories_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "activities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stories_author_id_fkey"
+            columns: ["author_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "staff_roles_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: "stories_held_case_id_fkey"
+            columns: ["held_case_id"]
+            isOneToOne: false
+            referencedRelation: "moderation_cases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      story_list_members: {
+        Row: {
+          created_at: string
+          member_id: string
+          owner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          member_id: string
+          owner_id: string
+        }
+        Update: {
+          created_at?: string
+          member_id?: string
+          owner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "story_list_members_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "story_list_members_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      story_mutes: {
+        Row: {
+          created_at: string
+          muted_id: string
+          muter_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          muted_id: string
+          muter_id: string
+        }
+        Update: {
+          created_at?: string
+          muted_id?: string
+          muter_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "story_mutes_muted_id_fkey"
+            columns: ["muted_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "story_mutes_muter_id_fkey"
+            columns: ["muter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      story_views: {
+        Row: {
+          story_id: string
+          viewed_at: string
+          viewer_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          story_id: string
+          viewed_at?: string
+          viewer_id: string
+        }
+        Update: {
+          story_id?: string
+          viewed_at?: string
+          viewer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "story_views_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "story_views_viewer_id_fkey"
+            columns: ["viewer_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -2553,13 +3147,6 @@ export type Database = {
           ticket_id?: string
         }
         Relationships: [
-          {
-            foreignKeyName: "support_messages_author_id_fkey"
-            columns: ["author_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
           {
             foreignKeyName: "support_messages_ticket_id_fkey"
             columns: ["ticket_id"]
@@ -2636,13 +3223,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "support_tickets_assigned_to_fkey"
-            columns: ["assigned_to"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "support_tickets_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
@@ -2689,9 +3269,13 @@ export type Database = {
         Row: {
           analytics_enabled: boolean
           area_label: string | null
+          chat_read_receipts: boolean
+          chat_typing: boolean
           default_post_audience: string
+          friends_live_mode: string
           full_private_mode: boolean
           messages_from: string
+          running_now_counted: boolean
           selected_competition_id: string | null
           show_area: boolean
           speed_competition_enabled: boolean
@@ -2704,9 +3288,13 @@ export type Database = {
         Insert: {
           analytics_enabled?: boolean
           area_label?: string | null
+          chat_read_receipts?: boolean
+          chat_typing?: boolean
           default_post_audience?: string
+          friends_live_mode?: string
           full_private_mode?: boolean
           messages_from?: string
+          running_now_counted?: boolean
           selected_competition_id?: string | null
           show_area?: boolean
           speed_competition_enabled?: boolean
@@ -2718,9 +3306,13 @@ export type Database = {
         Update: {
           analytics_enabled?: boolean
           area_label?: string | null
+          chat_read_receipts?: boolean
+          chat_typing?: boolean
           default_post_audience?: string
+          friends_live_mode?: string
           full_private_mode?: boolean
           messages_from?: string
+          running_now_counted?: boolean
           selected_competition_id?: string | null
           show_area?: boolean
           speed_competition_enabled?: boolean
@@ -2798,6 +3390,81 @@ export type Database = {
         Returns: undefined
       }
       cancel_event: { Args: { p_event: string }; Returns: undefined }
+      chat_accept_request: {
+        Args: { p_conversation: string }
+        Returns: undefined
+      }
+      chat_clear: { Args: { p_conversation: string }; Returns: number }
+      chat_conversation: { Args: { p_conversation: string }; Returns: Json }
+      chat_delete: { Args: { p_message: string }; Returns: Json }
+      chat_edit: { Args: { p_body: string; p_message: string }; Returns: Json }
+      chat_inbox: { Args: { p_limit?: number }; Returns: Json }
+      chat_mark_read: {
+        Args: { p_conversation: string; p_seq: number }
+        Returns: number
+      }
+      chat_messages: {
+        Args: {
+          p_before_seq?: number
+          p_conversation: string
+          p_limit?: number
+        }
+        Returns: Json
+      }
+      chat_open_dm: { Args: { p_target: string }; Returns: string }
+      chat_open_group: { Args: { p_club: string }; Returns: string }
+      chat_prepare_upload: {
+        Args: {
+          p_bytes: number
+          p_conversation: string
+          p_duration_ms?: number
+          p_height?: number
+          p_kind: string
+          p_mime: string
+          p_waveform?: number[]
+          p_width?: number
+        }
+        Returns: Json
+      }
+      chat_react: {
+        Args: { p_emoji: string; p_message: string }
+        Returns: Json
+      }
+      chat_reactions_of: { Args: { p_message: string }; Returns: Json }
+      chat_read_by: { Args: { p_message: string }; Returns: Json }
+      chat_report: {
+        Args: { p_category: string; p_details?: string; p_message: string }
+        Returns: string
+      }
+      chat_search: {
+        Args: { p_conversation: string; p_limit?: number; p_query: string }
+        Returns: Json
+      }
+      chat_send: {
+        Args: {
+          p_attachments?: string[]
+          p_body?: string
+          p_client_id: string
+          p_conversation: string
+          p_mentions?: string[]
+          p_reply_to?: string
+          p_thread_root?: string
+        }
+        Returns: Json
+      }
+      chat_set_archived: {
+        Args: { p_archived: boolean; p_conversation: string }
+        Returns: undefined
+      }
+      chat_set_muted: {
+        Args: { p_conversation: string; p_muted: boolean }
+        Returns: undefined
+      }
+      chat_sync: {
+        Args: { p_conversation: string; p_limit?: number; p_since: number }
+        Returns: Json
+      }
+      chat_thread: { Args: { p_limit?: number; p_root: string }; Returns: Json }
       club_detail: { Args: { p_club: string }; Returns: Json }
       club_feed: {
         Args: {
@@ -2820,6 +3487,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      club_pending_posts: { Args: { p_club: string }; Returns: Json[] }
       club_remove_post: {
         Args: { p_club: string; p_post: string; p_reason: string }
         Returns: undefined
@@ -2847,6 +3515,7 @@ export type Database = {
       }
       create_club: {
         Args: {
+          p_chat_policy?: string
           p_city_label?: string
           p_description?: string
           p_district?: string
@@ -2897,6 +3566,10 @@ export type Database = {
           timezone: string
         }[]
       }
+      decide_club_post: {
+        Args: { p_approve: boolean; p_post: string; p_reason?: string }
+        Returns: undefined
+      }
       decide_join_request: {
         Args: { p_approve: boolean; p_club: string; p_user: string }
         Returns: undefined
@@ -2907,6 +3580,7 @@ export type Database = {
         Returns: undefined
       }
       delete_comment: { Args: { p_comment: string }; Returns: undefined }
+      delete_gear: { Args: { p_id: string }; Returns: undefined }
       delete_post: { Args: { p_post: string }; Returns: undefined }
       discover_clubs: {
         Args: {
@@ -2977,6 +3651,8 @@ export type Database = {
         Returns: undefined
       }
       follow: { Args: { p_target: string }; Returns: string }
+      friends_live_now: { Args: Record<PropertyKey, never>; Returns: Json }
+      friends_live_start: { Args: { p_session: string }; Returns: Json }
       game_rules: { Args: Record<PropertyKey, never>; Returns: Json }
       invite_to_club: {
         Args: { p_club: string; p_user: string }
@@ -3019,6 +3695,27 @@ export type Database = {
           visibility: string
         }[]
       }
+      live_link_create: {
+        Args: { p_kind: string; p_show_everywhere?: boolean }
+        Returns: Json
+      }
+      live_link_end: { Args: { p_token: string }; Returns: undefined }
+      live_link_revoke: { Args: { p_token: string }; Returns: undefined }
+      live_link_rotate: { Args: Record<PropertyKey, never>; Returns: Json }
+      live_link_set_show_everywhere: {
+        Args: { p_token: string; p_value: boolean }
+        Returns: undefined
+      }
+      live_push: {
+        Args: {
+          p_points: Json
+          p_session: string
+          p_state: string
+          p_tokens: string[]
+        }
+        Returns: Json
+      }
+      live_share_candidates: { Args: Record<PropertyKey, never>; Returns: Json }
       mark_notifications_read: {
         Args: { p_ids?: string[] }
         Returns: undefined
@@ -3044,12 +3741,6 @@ export type Database = {
           unit: string
         }[]
       }
-      my_claim_cells: {
-        Args: { p_claim: string }
-        Returns: {
-          cell: string
-        }[]
-      }
       my_clubs: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3065,6 +3756,22 @@ export type Database = {
           visibility: string
         }[]
       }
+      my_gear: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          distance_m: number
+          id: string
+          is_default: boolean
+          name: string
+          photo_path: string
+          reminder_m: number
+          retired_at: string
+          runs: number
+          start_distance_m: number
+        }[]
+      }
+      my_live_links: { Args: Record<PropertyKey, never>; Returns: Json }
       my_lost_cells: {
         Args: {
           p_competition: string
@@ -3111,7 +3818,16 @@ export type Database = {
           verified_distance_m: number
         }[]
       }
-      my_staff_roles: { Args: Record<PropertyKey, never>; Returns: string[] }
+      my_protected_areas: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          label: string
+          lat: number
+          lng: number
+          radius_m: number
+        }[]
+      }
       my_territory_events: {
         Args: { p_limit?: number }
         Returns: {
@@ -3204,9 +3920,9 @@ export type Database = {
         }
         Returns: {
           action: string
-          actor_handle: string
           actor_id: string
           actor_kind: string
+          actor_name: string
           created_at: string
           details: Json
           id: number
@@ -3240,7 +3956,7 @@ export type Database = {
       ops_config_history: {
         Args: { p_key?: string; p_limit?: number }
         Returns: {
-          actor_handle: string
+          actor_name: string
           created_at: string
           id: number
           key: string
@@ -3249,6 +3965,16 @@ export type Database = {
           reason: string
         }[]
       }
+      ops_console_user_update: {
+        Args: {
+          p_name?: string
+          p_reason?: string
+          p_status?: string
+          p_user: string
+        }
+        Returns: undefined
+      }
+      ops_console_users: { Args: Record<PropertyKey, never>; Returns: Json }
       ops_create_event: {
         Args: {
           p_description: string
@@ -3284,6 +4010,14 @@ export type Database = {
       ops_delete_role: {
         Args: { p_key: string; p_reason: string }
         Returns: undefined
+      }
+      ops_end_live_links: {
+        Args: {
+          p_reason: string
+          p_stop_friend_sharing?: boolean
+          p_user: string
+        }
+        Returns: Json
       }
       ops_grant_role: {
         Args: { p_grant: boolean; p_role: string; p_user: string }
@@ -3347,15 +4081,21 @@ export type Database = {
       ops_route_queue: {
         Args: { p_limit?: number }
         Returns: {
+          checks: Json
           closed: boolean
           course_geometry: Json
           created_at: string
           creator_handle: string
+          from_m: number
           id: string
           length_m: number
           name: string
+          over_target: boolean
           path_geojson: Json
           score_founding_run: boolean
+          shape: string
+          to_m: number
+          waited_hours: number
         }[]
       }
       ops_rules: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -3409,10 +4149,6 @@ export type Database = {
         Args: { p_competition: string; p_days: number }
         Returns: undefined
       }
-      ops_set_switch: {
-        Args: { p_key: string; p_value: Json }
-        Returns: undefined
-      }
       ops_set_user_status: {
         Args: {
           p_reason: string
@@ -3439,19 +4175,6 @@ export type Database = {
         Returns: string
       }
       ops_sql_saved: { Args: Record<PropertyKey, never>; Returns: Json }
-      ops_staff_list: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          display_name: string
-          granted_at: string
-          handle: string
-          last_sign_in_at: string
-          mfa_enabled: boolean
-          roles: string[]
-          status: string
-          user_id: string
-        }[]
-      }
       ops_support_queue: {
         Args: {
           p_before?: string
@@ -3500,7 +4223,6 @@ export type Database = {
           display_name: string
           handle: string
           matched_by: string
-          roles: string[]
           status: string
           user_id: string
         }[]
@@ -3539,12 +4261,18 @@ export type Database = {
         Args: {
           p_activity: string
           p_consent_version: string
+          p_from_m?: number
           p_name: string
           p_score_founding_run?: boolean
+          p_to_m?: number
         }
         Returns: string
       }
       public_activity: { Args: { p_token: string }; Returns: Json }
+      public_live_link: {
+        Args: { p_first?: boolean; p_token: string }
+        Returns: Json
+      }
       reclaim_cells: {
         Args: {
           p_cells: string[]
@@ -3584,7 +4312,24 @@ export type Database = {
         Args: { p_accept: boolean; p_follower: string }
         Returns: undefined
       }
+      retire_gear: {
+        Args: { p_id: string; p_retired?: boolean }
+        Returns: undefined
+      }
       revoke_activity_link: { Args: { p_token: string }; Returns: undefined }
+      running_now_counts: { Args: Record<PropertyKey, never>; Returns: Json }
+      running_now_end: { Args: { p_session: string }; Returns: undefined }
+      running_now_ping: { Args: { p_session: string }; Returns: Json }
+      save_gear: {
+        Args: {
+          p_default?: boolean
+          p_id: string
+          p_name: string
+          p_reminder_m?: number
+          p_start_distance_m?: number
+        }
+        Returns: string
+      }
       search_profiles: {
         Args: {
           p_city?: string
@@ -3628,6 +4373,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_club_chat_policy: {
+        Args: { p_club: string; p_policy: string }
+        Returns: undefined
+      }
       set_club_role: {
         Args: { p_club: string; p_role: string; p_user: string }
         Returns: undefined
@@ -3642,6 +4391,15 @@ export type Database = {
       }
       set_full_private_mode: {
         Args: { p_enabled: boolean }
+        Returns: undefined
+      }
+      set_gear_photo: {
+        Args: { p_id: string; p_path: string }
+        Returns: undefined
+      }
+      set_live_share_people: { Args: { p_people: string[] }; Returns: Json }
+      set_run_gear: {
+        Args: { p_activity: string; p_gear: string }
         Returns: undefined
       }
       share_preview: {
@@ -3674,6 +4432,71 @@ export type Database = {
           path_geojson: Json
           start_bearing: number
           status: string
+        }[]
+      }
+      stories_of: { Args: { p_author: string }; Returns: Json }
+      stories_row: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          author_id: string
+          avatar_path: string
+          display_name: string
+          handle: string
+          is_me: boolean
+          newest_at: string
+          story_count: number
+          unseen_count: number
+        }[]
+      }
+      story_delete: { Args: { p_story: string }; Returns: undefined }
+      story_list: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          added_at: string
+          avatar_path: string
+          display_name: string
+          follows_me: boolean
+          handle: string
+          user_id: string
+        }[]
+      }
+      story_list_set: {
+        Args: { p_on: boolean; p_user: string }
+        Returns: undefined
+      }
+      story_mute_set: {
+        Args: { p_muted: boolean; p_user: string }
+        Returns: undefined
+      }
+      story_prepare_upload: {
+        Args: {
+          p_activity_id?: string
+          p_audience: string
+          p_caption?: string
+          p_has_heart_rate?: boolean
+          p_height?: number
+          p_width?: number
+        }
+        Returns: Json
+      }
+      story_publish: { Args: { p_story: string }; Returns: Json }
+      story_reply: {
+        Args: { p_body: string; p_client_id: string; p_story: string }
+        Returns: Json
+      }
+      story_report: {
+        Args: { p_category: string; p_details?: string; p_story: string }
+        Returns: string
+      }
+      story_view: { Args: { p_story: string }; Returns: undefined }
+      story_viewers: {
+        Args: { p_story: string }
+        Returns: {
+          avatar_path: string
+          display_name: string
+          handle: string
+          user_id: string
+          viewed_at: string
         }[]
       }
       submit_appeal: {

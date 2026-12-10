@@ -19,8 +19,6 @@ const dbUrl = execFileSync('bash', [join(root, 'scripts/test-db.sh'), '--migrate
 const rnd = (n = 24) => randomBytes(n).toString('base64url');
 const secrets = {
   REVENUECAT_WEBHOOK_AUTH: `Bearer ${rnd()}`,
-  STREAM_API_KEY: `smoke${rnd(6)}`,
-  STREAM_API_SECRET: rnd(32),
   RESEND_WEBHOOK_SECRET: `whsec_${randomBytes(24).toString('base64')}`,
   SEND_EMAIL_HOOK_SECRET: `v1,whsec_${randomBytes(24).toString('base64')}`,
   JOBS_RUNNER_SECRET: rnd(),
@@ -33,7 +31,8 @@ const env = {
   SUPABASE_PUBLISHABLE_KEY: 'smoke-not-a-real-key',
   SUPABASE_DB_URL: dbUrl,
   ...secrets,
-  SENTRY_DSN_BACKEND: '',
+  POSTHOG_KEY: '', // no error reports leave a smoke run
+  ENVIRONMENT: 'test',
   RESEND_API_KEY: '' // deliberately unset: the auth hook must report "not configured", never pretend to send
 };
 
@@ -41,23 +40,18 @@ const svixSign = (secret, id, ts, body) =>
   `v1,${createHmac('sha256', Buffer.from(secret.replace(/^v1,/, '').replace(/^whsec_/, ''), 'base64')).update(`${id}.${ts}.${body}`).digest('base64')}`;
 const now = () => Math.floor(Date.now() / 1000);
 const rcEvent = JSON.stringify({ api_version: '1.0', event: { id: `smoke-${rnd(6)}`, type: 'INITIAL_PURCHASE', app_user_id: '$RCAnonymousID:smoke', event_timestamp_ms: Date.now(), environment: 'SANDBOX', entitlement_ids: ['premium'] } });
-const streamBody = JSON.stringify({ type: 'message.read', channel_id: 'x' });
 const resendBody = JSON.stringify({ type: 'email.delivered', data: { email_id: 'smoke' } });
 const hookBody = JSON.stringify({ user: { id: '00000000-0000-4000-8000-000000000000', email: 'smoke@example.test' }, email_data: { token: '123456', token_hash: 'abcdefabcdefabcdef', redirect_to: 'loopfield://auth/callback', email_action_type: 'recovery', site_url: 'loopfield://' } });
 const svixId = `msg_${rnd(8)}`;
 const hookId = `msg_${rnd(8)}`;
 
-const userFunctions = ['session-ticket', 'activity-upload/finalize', 'chat/token', 'account', 'billing-sync'];
+const userFunctions = ['session-ticket', 'activity-upload/finalize', 'account', 'billing-sync', 'route-snap'];
 const cases = {
   'revenuecat-webhook': [
     { name: 'wrong method', method: 'GET', status: 405 },
     { name: 'missing authorization', body: rcEvent, status: 401 },
     { name: 'authorized anonymous purchase is recorded, grants nothing', body: rcEvent, headers: { authorization: secrets.REVENUECAT_WEBHOOK_AUTH }, status: 200, expect: { applied: false, duplicate: false } },
     { name: 'duplicate delivery is ignored', body: rcEvent, headers: { authorization: secrets.REVENUECAT_WEBHOOK_AUTH }, status: 200, expect: { duplicate: true } }
-  ],
-  'stream-webhook': [
-    { name: 'bad signature', body: streamBody, headers: { 'x-signature': 'bad', 'x-api-key': secrets.STREAM_API_KEY }, status: 401 },
-    { name: 'signed non-message event is acknowledged without action', body: streamBody, headers: { 'x-signature': createHmac('sha256', secrets.STREAM_API_SECRET).update(streamBody).digest('hex'), 'x-api-key': secrets.STREAM_API_KEY }, status: 200, expect: { handled: false } }
   ],
   'resend-webhook': [
     { name: 'bad signature', body: resendBody, headers: { 'svix-id': svixId, 'svix-timestamp': String(now()), 'svix-signature': 'v1,bad' }, status: 401 },
@@ -74,6 +68,12 @@ const cases = {
     { name: 'one-click without a valid token is refused', body: 'List-Unsubscribe=One-Click', headers: { 'content-type': 'application/x-www-form-urlencoded' }, status: 400, expect: { error: 'invalid_link' } },
     { name: 'the web page with an unknown token is refused', body: JSON.stringify({ token: 'x'.repeat(32), category: 'runs' }), status: 400, expect: { error: 'invalid_link' } },
     { name: 'browser preflight from the web app is allowed', method: 'OPTIONS', headers: { origin: 'https://loopfield.expo.app', 'access-control-request-method': 'POST', 'access-control-request-headers': 'apikey, content-type' }, status: 204, expectHeaders: { 'access-control-allow-origin': 'https://loopfield.expo.app' } }
+  ],
+  'console-users': [
+    { name: 'no session', body: '{}', status: 401, expect: { error: 'unauthenticated' } },
+    { name: 'adding a user needs a session', body: JSON.stringify({ action: 'invite', email: 'new@example.test', name: 'New', roles: ['support'] }), status: 401, expect: { error: 'unauthenticated' } },
+    { name: 'unverifiable session', body: JSON.stringify({ action: 'password_email' }), headers: { authorization: 'Bearer not-a-real-session' }, status: 401, expect: { error: 'unauthenticated' } },
+    { name: '"forgot password" answers the same for an unknown address', body: JSON.stringify({ action: 'forgot', email: 'nobody@example.test' }), status: 200, expect: { ok: true } }
   ],
   jobs: [
     { name: 'missing runner secret', body: '{}', status: 401 },
@@ -93,7 +93,7 @@ for (const path of userFunctions) {
   ];
 }
 // Webhooks are server-to-server: no CORS, and anything but POST is refused.
-cases['stream-webhook'].push({ name: 'no CORS for webhooks', method: 'OPTIONS', headers: preflight(webApp), status: 405, expectHeaders: { 'access-control-allow-origin': null } });
+cases['revenuecat-webhook'].push({ name: 'no CORS for webhooks', method: 'OPTIONS', headers: preflight(webApp), status: 405, expectHeaders: { 'access-control-allow-origin': null } });
 
 async function waitFor(url, ms = 30000) {
   const end = Date.now() + ms;

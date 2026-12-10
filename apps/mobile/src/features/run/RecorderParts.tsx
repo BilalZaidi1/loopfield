@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { fmtDistance, fmtDuration, fmtPace, splitValue } from '@/lib/format';
 import type { Cue } from '@/lib/cues';
 import { log } from '@/lib/log';
@@ -10,7 +10,7 @@ import { ArrowLink, Badge, Banner, BigNumber, Button, Card, IconButton, OfflineB
 import { Icon, type IconName } from '@/components/icons';
 import { tick, useReducedMotion } from '@/theme/motion';
 import { MapCanvas } from '@/features/map/MapCanvas';
-import { discardRun, endCapture, ensureLocationPermission, finishRun, pauseRun, recordingInForegroundOnly, resumeAfterInterruption, resumeRun, startCapture } from '@/recording/recorder';
+import { discardRun, endCapture, finishRun, pauseRun, recordingInForegroundOnly, resumeAfterInterruption, resumeRun, startCapture } from '@/recording/recorder';
 import { isExpoGo } from '@/lib/runtime';
 import { processUploads } from '@/recording/uploader';
 import { latestIntegrityNotice } from '@/recording/integrity';
@@ -18,7 +18,12 @@ import type { LiveState } from '@/recording/useRecording';
 import { useSession, useUnits } from '@/state/session';
 import { radius, spacing, usePalette, useTheme } from '@/theme/tokens';
 import { PreRunControls } from './PreRunPanel';
-import { gpsColor, gpsLabel, useGpsReadiness, usePreRun, type Gps } from './usePreRun';
+import { followStatus } from '@/recording/follow';
+import { FriendsShareStatus, LiveShareSheet, LiveShareStatus } from '@/features/live/LiveShare';
+import { allowLocation, gpsColor, gpsLabel, useGpsReadiness, usePreRun, type Gps } from './usePreRun';
+import { zoneOf } from '@loopfield/core';
+import { getZoneConfig } from '@/health/cache';
+import { ensureStrapForRun, STRAP_TIMING, useStrapLive } from '@/features/sensors/runStrap';
 
 /**
  * The recorder's panels: before the run (close, GPS, run type and GO) and during it (status, alerts,
@@ -99,12 +104,14 @@ function alertsFor(live: LiveState, r: ReturnType<typeof useRun>): { tone: 'warn
 }
 
 /** Before the run: close and GPS at the top, run type and GO in the bottom panel. */
-export function PreParts({ course, onTop, onPanel, panelBottom }: { course: string | null; onTop: (h: number) => void; onPanel: (h: number) => void; panelBottom: number }) {
+export function PreParts({ course, plan, onTop, onPanel, panelBottom }: { course: string | null; plan?: string | null; onTop: (h: number) => void; onPanel: (h: number) => void; panelBottom: number }) {
   const t = useTheme();
   const p = t.palette;
   const insets = useSafeAreaInsets();
-  const pre = usePreRun(course);
-  const gps = useGpsReadiness(true);
+  const pre = usePreRun(course, plan);
+  // Only while the recorder is on display (not under Help, say), like the map's dot.
+  const focused = useIsFocused();
+  const gps = useGpsReadiness(focused);
   return (
     <>
       <View pointerEvents="box-none" style={[recorderStyles.top, { top: insets.top + spacing.sm }]} onLayout={(e) => onTop(insets.top + spacing.sm + Math.round(e.nativeEvent.layout.height) + spacing.sm)}>
@@ -118,8 +125,9 @@ export function PreParts({ course, onTop, onPanel, panelBottom }: { course: stri
       <Animated.View layout={LinearTransition.duration(220)} onLayout={(e) => onPanel(Math.round(e.nativeEvent.layout.height))}
         style={[recorderStyles.panel, { backgroundColor: p.surface, bottom: panelBottom, paddingTop: spacing.lg }, t.elevation.floating]}>
         {gps.state === 'off' ? (
-          <Banner tone="warning" text="Location is off for Loopfield, so the map cannot show where you are."
-            action={{ label: 'Allow', onPress: () => void ensureLocationPermission().then(gps.recheck) }} />
+          <Banner tone="warning"
+            text={gps.reason === 'services' ? 'Location is switched off on this phone, so the map cannot show where you are.' : 'Location is off for Loopfield, so the map cannot show where you are.'}
+            action={{ label: gps.reason === 'services' ? 'Turn on' : 'Allow', onPress: () => void allowLocation(gps.reason) }} />
         ) : null}
         <PreRunControls pre={pre} compact />
       </Animated.View>
@@ -149,8 +157,14 @@ export function LiveParts({ live, now, onTop, onPanel, panelBottom }: { live: Li
   const insets = useSafeAreaInsets();
   const r = useRun(live, now);
   const [expanded, setExpanded] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const dist = splitValue(fmtDistance(live.summary?.distanceM ?? 0, units));
   const alerts = alertsFor(live, r);
+  const recording = r.s.state === 'recording';
+  // After the app was closed or reopened during a run, the strap is connected again (R3).
+  useEffect(() => {
+    if (recording) void ensureStrapForRun(r.s.id);
+  }, [r.s.id, recording]);
   return (
     <>
       <View pointerEvents="box-none" style={[recorderStyles.top, { top: insets.top + spacing.sm }]} onLayout={(e) => onTop(insets.top + spacing.sm + Math.round(e.nativeEvent.layout.height) + spacing.sm)}>
@@ -184,6 +198,10 @@ export function LiveParts({ live, now, onTop, onPanel, panelBottom }: { live: Li
           <Stat label="Pace" {...paceParts(fmtPace(live.summary?.avgPaceSecPerKm ?? null, units))} size={26} dim={r.paused} />
         </View>
         {r.territory ? <CaptureStrip live={live} r={r} detailed={expanded} /> : null}
+        <FollowStrip sessionId={r.s.id} now={now} />
+        <LiveShareStatus sessionId={r.s.id} onShare={() => setSharing(true)} />
+        <FriendsShareStatus sessionId={r.s.id} />
+        <StrapStrip now={now} />
         {expanded && r.speed ? (
           <View style={[recorderStyles.strip, { backgroundColor: p.surfaceAlt }]}>
             <Icon name="stopwatch" color={p.orangeText} size={20} />
@@ -201,7 +219,63 @@ export function LiveParts({ live, now, onTop, onPanel, panelBottom }: { live: Li
           </View>
         ) : null}
       </Animated.View>
+      <LiveShareSheet visible={sharing} onClose={() => setSharing(false)} sessionId={r.s.id} />
     </>
+  );
+}
+
+/** Following a route (R1): its name and the distance left, or where the runner stands with it. */
+function FollowStrip({ sessionId, now }: { sessionId: string; now: number }) {
+  const p = usePalette();
+  const units = useUnits();
+  let f: ReturnType<typeof followStatus> = null;
+  try {
+    f = followStatus(sessionId);
+  } catch {
+    f = null;
+  }
+  void now; // read again every second with the rest of the panel
+  if (!f) return null;
+  const off = f.snap.state === 'off';
+  const label = f.snap.state === 'waiting'
+    ? `Head to ${f.name} to start following it`
+    : off ? 'Off the route: head back to the dashed line' : `${fmtDistance(f.snap.progressM, units)} done · ${fmtDistance(f.remainingM, units)} left on ${f.name}`;
+  return (
+    <View style={[recorderStyles.strip, { backgroundColor: off ? p.warningSoft : p.surfaceAlt }]} accessible accessibilityLabel={`Route: ${label}`} accessibilityLiveRegion="polite">
+      <Icon name={off ? 'alert' : 'route'} color={off ? p.warning : p.primary} size={20} />
+      <Txt variant="label" style={{ flex: 1 }} numberOfLines={2}>{label}</Txt>
+    </View>
+  );
+}
+
+/**
+ * Heart rate from the paired strap (R3): the live value and zone, "Connecting…" at the start, and a warning while
+ * the strap is out of reach and the phone keeps trying. Nothing shows without a strap.
+ */
+function StrapStrip({ now }: { now: number }) {
+  const p = usePalette();
+  const s = useStrapLive();
+  if (s.status === 'idle') return null;
+  const fresh = s.bpm != null && s.at != null && now - s.at < STRAP_TIMING.staleMs;
+  let zones = null;
+  try {
+    zones = fresh ? getZoneConfig() : null;
+  } catch {
+    zones = null;
+  }
+  const zone = fresh ? zoneOf(s.bpm, zones) : null;
+  const lost = s.status === 'lost';
+  const label = lost
+    ? 'Heart-rate strap disconnected. Reconnecting…'
+    : fresh
+      ? `${s.bpm} bpm${zone ? ` · Zone ${zone}` : ''}`
+      : s.status === 'connected' ? 'Strap connected, waiting for heart rate' : 'Connecting to your heart-rate strap…';
+  return (
+    <View style={[recorderStyles.strip, { backgroundColor: lost ? p.warningSoft : p.surfaceAlt }]} accessible
+      accessibilityLabel={fresh ? `Heart rate ${s.bpm} beats per minute${zone ? `, zone ${zone}` : ''}` : label} accessibilityLiveRegion={lost ? 'polite' : 'none'}>
+      <Icon name={lost ? 'alert' : 'heart'} color={lost ? p.warning : p.danger} size={20} />
+      <Txt variant={fresh ? 'bodyStrong' : 'label'} tabular={fresh} style={{ flex: 1 }} numberOfLines={1}>{label}</Txt>
+    </View>
   );
 }
 
@@ -292,10 +366,11 @@ function StatusPill({ paused, elapsed }: { paused: boolean; elapsed: number }) {
 }
 
 /** Where maps cannot be drawn, before the run: the run type and GO on an ordinary screen. */
-export function PreRunScreen({ course }: { course: string | null }) {
+export function PreRunScreen({ course, plan }: { course: string | null; plan?: string | null }) {
   const p = usePalette();
-  const pre = usePreRun(course);
-  const gps = useGpsReadiness(true);
+  const pre = usePreRun(course, plan);
+  const focused = useIsFocused();
+  const gps = useGpsReadiness(focused);
   return (
     <Screen edges={['top']}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>

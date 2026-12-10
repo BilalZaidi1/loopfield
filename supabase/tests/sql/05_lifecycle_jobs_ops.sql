@@ -5,7 +5,7 @@ select plan(24);
 insert into auth.users (id, email) values
   ('e0000000-0000-4000-8000-000000000001', 'runner@example.test'),
   ('f0000000-0000-4000-8000-000000000002', 'mod@example.test');
-insert into public.staff_roles (user_id, role) values ('f0000000-0000-4000-8000-000000000002', 'moderator');
+select internal.make_console_user('f0000000-0000-4000-8000-000000000002', 'Mod', array['moderator']);
 
 create function pg_temp.as_user(p uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p, 'role', 'authenticated')::text, true);
@@ -46,7 +46,7 @@ select is((select count(*)::int from internal.jobs where kind = 'withdraw_compet
 -- Operator scope ---------------------------------------------------------------------------
 set local role authenticated; select pg_temp.as_user('e0000000-0000-4000-8000-000000000001');
 select throws_ok($$select * from public.ops_moderation_queue()$$, '42501', null, 'non-staff cannot open the moderation queue');
-select throws_ok($$select public.ops_set_switch('territory_capture_enabled', 'false')$$, '42501', null, 'non-staff cannot flip kill switches');
+select throws_ok($$select public.ops_set_config('territory_capture_enabled', 'false', 'Pause capture')$$, '42501', null, 'non-staff cannot flip kill switches');
 create temp table r as select public.submit_report('post', (select id from p)::text, 'spam', 'test') id;
 reset role;
 set local role authenticated; select pg_temp.as_user('f0000000-0000-4000-8000-000000000002');

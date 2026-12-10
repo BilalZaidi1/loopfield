@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { router, Stack } from 'expo-router';
+import { router, Stack, useIsFocused } from 'expo-router';
 import { formatDuration } from '@loopfield/core';
 import { fmtDistance } from '@/lib/format';
 import { Badge, Banner, EmptyState, ErrorState, ListGroup, LoadingState, Row, Screen, Segmented, Txt } from '@/components/ui';
@@ -18,6 +18,7 @@ export default function SpeedRoutes() {
   const { competition, season } = useCompetition();
   const center = useInitialCenter();
   const canMap = mapAvailability().ok;
+  const focused = useIsFocused();
   const [bounds, setBounds] = useState<Bounds | null>(null);
   const [view, setView] = useState<'map' | 'list'>(canMap ? 'map' : 'list');
   // Without a drawable map, list the routes around the start point instead of waiting for a map view.
@@ -35,6 +36,7 @@ export default function SpeedRoutes() {
           center={center}
           zoom={center ? 13 : 2}
           showUser
+          userLive={focused}
           layers={{ routes: fc }}
           onIdle={(b) => setBounds(b)}
           onPressRoute={(id) => router.push({ pathname: '/routes/[id]', params: { id } })}

@@ -22,9 +22,13 @@ create table if not exists auth.users (
   email text unique,
   email_confirmed_at timestamptz,
   raw_user_meta_data jsonb not null default '{}',
+  raw_app_meta_data jsonb not null default '{}',
+  last_sign_in_at timestamptz,
   created_at timestamptz not null default now(),
   is_anonymous boolean not null default false
 );
+-- Two-step sign-in factors (the console lists who has set one up).
+create table if not exists auth.mfa_factors (id uuid primary key default gen_random_uuid(), user_id uuid not null, status text not null);
 
 create or replace function auth.uid() returns uuid language sql stable as $$
   select nullif(coalesce(current_setting('request.jwt.claim.sub', true), (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')), '')::uuid;
@@ -66,6 +70,34 @@ create or replace function storage.foldername(name text) returns text[] language
   select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1];
 $$;
 grant execute on function storage.foldername(text) to anon, authenticated, service_role;
+
+-- Supabase Realtime: the messages table that Broadcast authorization policies sit on, the topic of the
+-- channel being joined (set with set_config('realtime.topic', ...) in tests) and realtime.send, which
+-- inserts what the database broadcasts so tests can see it.
+create schema if not exists realtime;
+grant usage on schema realtime to anon, authenticated, service_role;
+create table if not exists realtime.messages (
+  id uuid not null default gen_random_uuid(),
+  topic text not null,
+  extension text not null,
+  payload jsonb,
+  event text,
+  private boolean default false,
+  updated_at timestamp not null default now(),
+  inserted_at timestamp not null default now(),
+  primary key (id, inserted_at)
+);
+alter table realtime.messages enable row level security;
+grant select, insert on realtime.messages to authenticated, service_role;
+create or replace function realtime.topic() returns text language sql stable as $$
+  select nullif(current_setting('realtime.topic', true), '');
+$$;
+create or replace function realtime.send(payload jsonb, event text, topic text, private boolean default true) returns void
+language plpgsql security definer as $$
+begin
+  insert into realtime.messages (payload, event, topic, private, extension) values (payload, event, topic, private, 'broadcast');
+end $$;
+grant execute on function realtime.topic() to anon, authenticated, service_role;
 
 -- Supabase grants broad default privileges on public; mirror that so RLS and explicit revokes are tested.
 grant usage on schema public to anon, authenticated, service_role;

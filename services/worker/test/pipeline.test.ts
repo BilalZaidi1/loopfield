@@ -115,7 +115,7 @@ describe('recording upload → validation → territory (server-authoritative)',
     expect(proposal!.decision_reason ?? null).toBeNull();
     expect(proposal!.status).toBe('pending_review');
     const reviewer = await createUser(ctx.sql, 'reviewer1');
-    await ctx.sql`insert into public.staff_roles (user_id, role) values (${reviewer}, 'route_reviewer')`;
+    await ctx.sql`select internal.make_console_user(${reviewer}, 'Reviewer', array['route_reviewer'])`;
     const courseId = await asUser(ctx.sql, reviewer, async (tx) => (await tx`select public.ops_review_route(${proposalId}::uuid, true, 'safe public path') as id`)[0]!.id as string);
     const [cv] = await ctx.sql`select current_version_id from public.courses where id = ${courseId}`;
 

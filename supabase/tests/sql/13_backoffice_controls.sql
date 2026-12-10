@@ -10,12 +10,13 @@ insert into auth.users (id, email) values
   ('b4000000-0000-4000-8000-000000000004', 'runner@controls.test'),
   ('b5000000-0000-4000-8000-000000000005', 'runner2@controls.test'),
   ('b6000000-0000-4000-8000-000000000006', 'helpdesk@controls.test');
-update public.profiles set handle = 'ctl_admin' where id = 'b1000000-0000-4000-8000-000000000001';
 update public.profiles set handle = 'trailhawk', bio = 'Runs a lot' where id = 'b4000000-0000-4000-8000-000000000004';
-insert into public.staff_roles (user_id, role) values
-  ('b1000000-0000-4000-8000-000000000001', 'admin'),
-  ('b2000000-0000-4000-8000-000000000002', 'support'),
-  ('b3000000-0000-4000-8000-000000000003', 'analyst');
+select internal.make_console_user('b1000000-0000-4000-8000-000000000001', 'Ctl Admin', array['admin']);
+select internal.make_console_user('b2000000-0000-4000-8000-000000000002', 'Support', array['support']);
+select internal.make_console_user('b3000000-0000-4000-8000-000000000003', 'Analyst', array['analyst']);
+-- Console users without a role yet: given roles below. b4 stays a runner.
+select internal.make_console_user('b5000000-0000-4000-8000-000000000005', 'Second');
+select internal.make_console_user('b6000000-0000-4000-8000-000000000006', 'Helpdesk');
 -- Other test files may have left admins behind; this file needs to know who the admins are.
 update public.staff_roles set revoked_at = now() where role = 'admin' and user_id <> 'b1000000-0000-4000-8000-000000000001' and revoked_at is null;
 

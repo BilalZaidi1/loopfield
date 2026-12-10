@@ -36,7 +36,7 @@ describe('notification centre', () => {
     expect(contested.body).toMatch(/^3 runners have taken cells from you this week/);
   });
 
-  it('names the community, the season result and the friend', () => {
+  it('names the group, the season result and the friend', () => {
     expect(presentNotification(n('club_member_joined', { category: 'club', actor: { display_name: 'Sana' }, data: { club_name: 'Harbour Striders', kind: 'community' } }), 'metric').title)
       .toBe('Sana joined Harbour Striders');
     expect(presentNotification(n('season_finished', { data: { name: 'Karachi race', season: 3, rank: 2, runners: 41, area_m2: 25_000 } }), 'metric').body)
@@ -51,5 +51,13 @@ describe('notification centre', () => {
     expect(routeForNotification({ kind: 'club_member_joined', object_type: 'club', object_id: 'k1', data: {} })).toEqual({ pathname: '/club/[id]/members', params: { id: 'k1' } });
     expect(routeForNotification({ kind: 'club_announcement', object_type: 'post', object_id: 'p1', data: {} })).toEqual({ pathname: '/post/[id]', params: { id: 'p1' } });
     expect(routeForNotification({ kind: 'club_deleted', object_type: 'club', object_id: 'k1', data: {} })).toBe('/clubs');
+  });
+
+  it('says plainly when support ended live sharing, and opens the sharing settings', () => {
+    const ended = (friendSharingOff: boolean) => n('live_links_ended', { category: 'system', object_type: 'profile', data: { links: 2, friend_sharing_off: friendSharingOff } });
+    expect(presentNotification(ended(false), 'metric')).toEqual({ icon: 'shield', title: 'Support ended your live links', body: 'Your live links stopped working. You can make a new one when you next run.' });
+    expect(presentNotification(ended(true), 'metric').body).toBe('Your live links stopped working and sharing runs with friends is off. You can turn it back on in Privacy.');
+    expect(filterOf(ended(true))).toBe('account');
+    expect(routeForNotification({ kind: 'live_links_ended', object_type: 'profile', object_id: 'u1', data: {} })).toBe('/settings/privacy');
   });
 });

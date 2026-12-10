@@ -5,20 +5,9 @@ import { reconcileEntitlement } from './billing.ts';
 import { awardMovementJob, buildRouteProposal, evaluateAttemptJob, evaluateFoundingAttempt, evaluateLoopJob, reconcileActivity } from './competition.ts';
 import { NonRetryableError, type JobContext, type JobHandler, type JobRow } from './context.ts';
 import { sendEmailJob } from './email.ts';
-import {
-  closeClub,
-  clubInvitationEmailJob,
-  configureStream,
-  deactivateChatUser,
-  deletePostMedia,
-  dispatchDigests,
-  moderateMessage,
-  notifyPost,
-  processPostMedia,
-  pushPending,
-  syncBlock,
-  syncGroupChat
-} from './social.ts';
+import { chatFanout, deleteChatMedia, processChatMedia } from './chat.ts';
+import { deleteStoryMedia, processStoryMedia } from './stories.ts';
+import { closeClub, clubInvitationEmailJob, deletePostMedia, dispatchDigests, notifyPost, processPostMedia, pushPending } from './social.ts';
 
 export const HANDLERS: Record<string, JobHandler> = {
   reconcile_activity: reconcileActivity,
@@ -34,17 +23,17 @@ export const HANDLERS: Record<string, JobHandler> = {
   dispatch_digests: dispatchDigests,
   club_invitation: clubInvitationEmailJob,
   send_email: sendEmailJob,
-  sync_block: syncBlock,
-  deactivate_user: deactivateChatUser,
-  moderate_message: moderateMessage,
+  process_chat_media: processChatMedia,
+  delete_chat_media: deleteChatMedia,
+  chat_fanout: chatFanout,
+  process_story_media: processStoryMedia,
+  delete_story_media: deleteStoryMedia,
   delete_activity: deleteActivity,
   withdraw_competition: withdrawCompetition,
   export_data: exportData,
   delete_account: deleteAccount,
   purge_raw_evidence: purgeRawEvidence,
   reconcile_entitlement: reconcileEntitlement,
-  configure_stream: configureStream,
-  sync_group_chat: syncGroupChat,
   close_club: closeClub
 };
 

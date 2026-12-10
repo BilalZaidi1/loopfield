@@ -1,9 +1,12 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import postgres from 'postgres';
 import { describe, expect, it } from 'vitest';
 import { pgArray, serverSecret, type Sql } from '../../../supabase/functions/_shared/clients.ts';
 import { ConfigError, requireKeys, readEnv } from '../../../supabase/functions/_shared/env.ts';
 import { allowedWebOrigin, HttpError, toResponse, withCors } from '../../../supabase/functions/_shared/http.ts';
 import { runBatch } from '../../../supabase/functions/_shared/jobs/registry.ts';
+import { reportError } from '../../../supabase/functions/_shared/posthog.ts';
 import { DB_URL, makeCtx } from './helpers.ts';
 
 /** Behaviour that only shows up on a fresh runtime — the situation of every edge-function cold start. */
@@ -56,6 +59,59 @@ describe('edge function error mapping', () => {
     const internal = toResponse(new Error('connection to 10.0.0.1 failed for user x@example.com'), () => {});
     expect(internal.status).toBe(500);
     expect(await internal.json()).toEqual({ error: 'internal_error' });
+  });
+});
+
+describe('error reports to PostHog error tracking', () => {
+  /** A stand-in for PostHog's capture endpoint that records what it receives. */
+  async function capture(): Promise<{ host: string; received: Array<{ path: string; body: Record<string, any> }>; close: () => void }> {
+    const received: Array<{ path: string; body: Record<string, any> }> = [];
+    const server = createServer((req, res) => {
+      let raw = '';
+      req.on('data', (d) => (raw += d));
+      req.on('end', () => {
+        received.push({ path: req.url ?? '', body: JSON.parse(raw) });
+        res.end('{"status":"Ok"}');
+      });
+    });
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    return { host: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, received, close: () => server.close() };
+  }
+
+  it('sends one scrubbed, personless $exception event with the job, environment and release', async () => {
+    const ph = await capture();
+    try {
+      const env = { POSTHOG_KEY: 'phc_test', POSTHOG_HOST: ph.host, ENVIRONMENT: 'staging', RELEASE: 'abc123' };
+      await reportError(env, new Error('settle failed for runner@example.com at 24.860712, 67.001123'), 'worker', { job: 'settle_loop' });
+      expect(ph.received).toHaveLength(1);
+      const { path, body } = ph.received[0]!;
+      expect(path).toBe('/i/v0/e/');
+      expect(body).toMatchObject({ api_key: 'phc_test', event: '$exception' });
+      expect(body.properties).toMatchObject({ service: 'worker', environment: 'staging', release: 'abc123', job: 'settle_loop', $process_person_profile: false });
+      expect(body.properties.$exception_list[0]).toMatchObject({ type: 'Error', value: 'settle failed for [email] at [coords]' });
+      expect(body.properties.$exception_list[0].stacktrace.frames.at(-1)).toMatchObject({ platform: 'node:javascript', in_app: true });
+    } finally {
+      ph.close();
+    }
+  });
+
+  it('sends nothing without a key and never throws when PostHog is unreachable', async () => {
+    const ph = await capture();
+    try {
+      await reportError({ POSTHOG_KEY: undefined, POSTHOG_HOST: ph.host, ENVIRONMENT: 'production', RELEASE: 'r' }, new Error('x'), 'worker');
+      expect(ph.received).toHaveLength(0);
+    } finally {
+      ph.close();
+    }
+    await expect(reportError({ POSTHOG_KEY: 'phc_test', POSTHOG_HOST: 'http://127.0.0.1:9', ENVIRONMENT: 'test', RELEASE: 'r' }, new Error('x'), 'worker')).resolves.toBeUndefined();
+  });
+
+  it('reads the PostHog settings with the EU host and the development environment as defaults', () => {
+    const base = { SUPABASE_URL: 'https://ref.supabase.co', SUPABASE_DB_URL: 'postgres://x', SUPABASE_SECRET_KEY: 'k' };
+    const env = readEnv((k) => (base as Record<string, string>)[k]);
+    expect(env).toMatchObject({ POSTHOG_KEY: undefined, POSTHOG_HOST: 'https://eu.i.posthog.com', ENVIRONMENT: 'development' });
+    const set = readEnv((k) => ({ ...base, POSTHOG_KEY: 'phc_x', POSTHOG_HOST: 'https://eu.i.posthog.com/', ENVIRONMENT: 'production' } as Record<string, string>)[k]);
+    expect(set).toMatchObject({ POSTHOG_KEY: 'phc_x', POSTHOG_HOST: 'https://eu.i.posthog.com', ENVIRONMENT: 'production' });
   });
 });
 

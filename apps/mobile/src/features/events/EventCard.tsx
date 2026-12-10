@@ -35,7 +35,7 @@ export function EventCard({ event: e }: { event: EventRow }) {
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         <Badge tone={e.phase === 'live' ? 'success' : e.phase === 'cancelled' ? 'muted' : 'info'} icon={e.phase === 'live' ? 'pulse' : 'calendar'} label={phaseText(e)} />
-        {e.team_mode === 'club' ? <Badge tone="violet" icon="clubs" label="Club against club" /> : null}
+        {e.team_mode === 'club' ? <Badge tone="violet" icon="clubs" label="Group against group" /> : null}
         <Badge tone="muted" icon="user" label={`${e.participants} taking part`} />
         {e.joined ? <Badge tone="success" icon="check" label="You joined" /> : null}
       </View>

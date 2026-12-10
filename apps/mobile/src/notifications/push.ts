@@ -9,19 +9,33 @@ import { supabase } from '@/lib/supabase';
 
 /**
  * Push registration and routing. The backend sends exactly one Expo push per notification row with a
- * content-free preview (no message text); Stream's own push is disabled, so there are no duplicates.
+ * content-free preview (never message text). A chat's pushes are not shown while that chat is open.
  */
 let currentToken: string | null = null;
-let viewingChannel: string | null = null;
+// Chats on screen, counted: a thread opening over its chat must not clear the chat when the chat loses focus.
+const viewing = new Map<string, number>();
 
-export function setViewingChannel(channelId: string | null): void {
-  viewingChannel = channelId;
+/** Marks a chat as on screen until the returned function is called (no pushes for it are shown meanwhile). */
+export function viewConversation(conversationId: string): () => void {
+  viewing.set(conversationId, (viewing.get(conversationId) ?? 0) + 1);
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    const n = (viewing.get(conversationId) ?? 1) - 1;
+    if (n <= 0) viewing.delete(conversationId);
+    else viewing.set(conversationId, n);
+  };
+}
+
+export function isViewingConversation(conversationId: string): boolean {
+  return viewing.has(conversationId);
 }
 
 Notifications.setNotificationHandler({
   handleNotification: async (n) => {
-    const data = n.request.content.data as { channel_id?: string } | undefined;
-    const suppress = Boolean(data?.channel_id && data.channel_id === viewingChannel);
+    const data = n.request.content.data as { conversation_id?: string } | undefined;
+    const suppress = Boolean(data?.conversation_id && viewing.has(data.conversation_id));
     return { shouldShowBanner: !suppress, shouldShowList: !suppress, shouldPlaySound: false, shouldSetBadge: true };
   }
 });
@@ -73,6 +87,8 @@ export function routeForNotification(n: { kind: string; object_type: string | nu
   const id = n.object_id ?? '';
   if (n.kind === 'follow_request') return '/connections';
   if (n.kind === 'club_join_request') return { pathname: '/club/[id]/organizer', params: { id } };
+  // Posts waiting for approval open the queue in Manage group; a declined post opens the group.
+  if (n.kind === 'club_post_pending') return { pathname: '/club/[id]/organizer', params: { id } };
   if (n.kind === 'territory_digest') return '/map';
   if (n.kind === 'season_finished') return '/seasons';
   if (n.kind === 'club_deleted') return '/clubs';
@@ -81,11 +97,13 @@ export function routeForNotification(n: { kind: string; object_type: string | nu
   if (n.kind === 'badge_earned') return '/achievements';
   if (n.kind === 'points_refunded') return '/points';
   if (n.kind === 'support_reply') return id ? { pathname: '/support/[id]', params: { id } } : '/support';
+  if (n.kind === 'gear_reminder') return id ? { pathname: '/shoes/[id]', params: { id, from: 'reminder' } } : '/shoes';
+  if (n.kind === 'live_links_ended') return '/settings/privacy';
   switch (n.object_type) {
     case 'post':
       return { pathname: '/post/[id]', params: { id } };
     case 'conversation':
-      return n.data?.channel_id ? { pathname: '/inbox/[channel]', params: { channel: String(n.data.channel_id) } } : '/inbox';
+      return id ? { pathname: '/inbox/[id]', params: { id } } : '/inbox';
     case 'club':
       return { pathname: '/club/[id]', params: { id } };
     case 'profile':

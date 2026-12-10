@@ -10,6 +10,7 @@ import { useUnits } from '@/state/session';
 import { radius, spacing, usePalette } from '@/theme/tokens';
 import { GoButton } from './GoButton';
 import { BROWSER, RUN_MODES, type PreRun } from './usePreRun';
+import { FollowPicker, FriendsLivePicker, LivePicker } from './PreRunExtras';
 
 /** The four run types as one row of buttons: icon over a short name, the chosen one filled. */
 export function ModePicker({ value, onChange, paused }: { value: RunMode; onChange: (m: RunMode) => void; paused?: ReadonlySet<RunMode> }) {
@@ -40,7 +41,7 @@ export function ModePicker({ value, onChange, paused }: { value: RunMode; onChan
 
 /**
  * Before the run, in one place: the run type, a line on what it does and where it counts, the loop-capture
- * switch or the chosen route, anything that blocks a competitive run, and GO. `starting` keeps GO busy
+ * switch or the chosen route, anything that blocks a competitive run, and Start. `starting` keeps Start busy
  * from the tap until the recorder switches to the live view.
  */
 export function PreRunControls({ pre, compact }: { pre: PreRun; compact?: boolean }) {
@@ -49,7 +50,7 @@ export function PreRunControls({ pre, compact }: { pre: PreRun; compact?: boolea
   const [starting, setStarting] = useState(false);
   useEffect(() => {
     if (!starting) return;
-    // The recorder switches to the live view within a second; if it does not, GO comes back.
+    // The recorder switches to the live view within a second; if it does not, Start comes back.
     const id = setTimeout(() => setStarting(false), 4000);
     return () => clearTimeout(id);
   }, [starting]);
@@ -65,10 +66,10 @@ export function PreRunControls({ pre, compact }: { pre: PreRun; compact?: boolea
       {pre.wantsTerritory ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
           <View style={{ flex: 1 }}>
-            <Txt variant="label">Start the loop capture at GO</Txt>
+            <Txt variant="label">Start the loop capture at Start</Txt>
             <Txt variant="caption">Off: jog to your loop first and start it from the run screen.</Txt>
           </View>
-          <Switch value={pre.captureNow} onValueChange={pre.setCaptureNow} accessibilityLabel="Start the loop capture at GO"
+          <Switch value={pre.captureNow} onValueChange={pre.setCaptureNow} accessibilityLabel="Start the loop capture at Start"
             trackColor={{ true: p.primaryFill, false: p.borderStrong }} thumbColor="#FFFFFF" ios_backgroundColor={p.borderStrong}
             {...(Platform.OS === 'web' ? ({ activeThumbColor: '#FFFFFF', activeTrackColor: p.primaryFill } as object) : null)} />
         </View>
@@ -78,6 +79,9 @@ export function PreRunControls({ pre, compact }: { pre: PreRun; compact?: boolea
           <Row icon="route" title={pre.course.data.name} subtitle={`${fmtDistance(pre.course.data.length_m, units)} · tap to change`} onPress={() => router.push('/routes')} />
         ) : pre.courseId && pre.course.isLoading ? <Txt variant="caption">Loading the route…</Txt> : null
       ) : null}
+      {!BROWSER ? <FollowPicker pre={pre} /> : null}
+      {!BROWSER ? <LivePicker pre={pre} /> : null}
+      {!BROWSER ? <FriendsLivePicker pre={pre} /> : null}
       {blocker ? (
         <Banner tone="warning" text={blocker.text}
           action={blocker.settings ? { label: 'Privacy settings', onPress: () => router.push('/settings/privacy') } : blocker.route ? { label: 'Choose a route', onPress: () => router.push('/routes') } : blocker.support ? { label: 'Get help', onPress: () => contactSupport('account', 'My account is suspended', 'account:suspended') } : undefined} />

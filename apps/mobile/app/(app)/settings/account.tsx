@@ -67,7 +67,7 @@ export default function AccountData() {
     <Screen>
       <Stack.Screen options={{ title: 'Account and data' }} />
       <Section title="Export your data" icon="download">
-        <Txt color="textMuted">A machine-readable copy of your profile, settings, activities, posts, comments, club memberships, results and consents. Imported health data is not included because it never leaves this phone.</Txt>
+        <Txt color="textMuted">A machine-readable copy of your profile, settings, activities, posts, comments, group memberships, stories, results and consents. Imported health data is not included because it never leaves this phone.</Txt>
         <Button variant="secondary" icon="download" label="Request export" onPress={() => requestExport.mutate()} loading={requestExport.isPending} disabled={exports.data?.some((e) => e.status === 'queued' || e.status === 'running')} />
         {exports.data?.map((e) => (
           <Card key={e.id}>

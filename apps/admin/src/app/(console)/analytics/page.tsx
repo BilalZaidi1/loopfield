@@ -9,6 +9,8 @@ import { ColumnChart, HBars, LineChart, Sparkline } from '@/components/charts';
 import { Banner, BannerAction, buttonClass, Card, cx, inputClass, PageHeader, SegmentedLinks } from '@/components/ui';
 import { Icon } from '@/components/icons';
 import { bandSpans } from '@/lib/widgets';
+import { RUNNING_TOOLS_DASHBOARD_URL } from '@/lib/running';
+import { CHAT_DASHBOARD_URL } from '@/lib/chat';
 
 export const metadata: Metadata = { title: 'Analytics' };
 
@@ -133,8 +135,57 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         </Chart>
       </Group>
 
-      <Group title="Community">
+      <Group title="Social">
         {(['posts', 'comments', 'follows', 'club_joins'] as const).map((k) => <Chart key={k} title={label(k)} compact total={m?.totals[k]}>{cols(k, 150)}</Chart>)}
+      </Group>
+
+      <Group title="Stories and groups" id="stories">
+        <p className="col-span-12 type-caption text-muted -mt-1">
+          Counts only. Story pictures, captions, who watched whom and what replies say never reach these figures; a reported story is seen only on its moderation case.
+        </p>
+        <Chart title={label('stories_posted')} note="Stories that went up each day">{cols('stories_posted')}</Chart>
+        <Chart title={label('story_views')} note={m ? perNote(m.totals.story_views, m.totals.stories_posted, 'views a story') : 'Views of the stories posted each day'}>{line('story_views')}</Chart>
+        <Chart title={label('story_replies')} note="Replies sent to stories, emoji included. Each one is a message in Messages.">{cols('story_replies')}</Chart>
+        <Chart title={label('stories_reported')} note={m ? reportNote(m.totals.stories_reported, m.totals.stories_posted, 'stories posted') : 'Reports of stories, sent to the moderation queue'}>{cols('stories_reported')}</Chart>
+        {(['groups_public', 'groups_private', 'group_posts_waiting'] as const).map((k, i, all) => (
+          <Chart key={k} title={label(k)} compact span={bandSpans(all.length, 3, 2)[i]} total={m?.totals[k]}>{line(k)}</Chart>
+        ))}
+      </Group>
+
+      <Group title="Chat" id="chat"
+        action={CHAT_DASHBOARD_URL
+          ? <a href={CHAT_DASHBOARD_URL} target="_blank" rel="noreferrer" className={buttonClass('secondary', 'sm')}>PostHog dashboard <Icon name="arrow-right" size={14} /></a>
+          : <span className="type-caption text-muted">PostHog dashboard not linked yet</span>}>
+        <p className="col-span-12 type-caption text-muted -mt-1">
+          Counts only. What runners write, who writes to whom, and their photos, videos and voice notes never reach these figures; a reported message is seen only on its moderation case.
+        </p>
+        <Chart title={label('chat_messages')} note={m ? groupNote(m.totals.chat_group_messages, m.totals.chat_messages) : 'Messages sent in DMs and group chats'}>{cols('chat_messages')}</Chart>
+        <Chart title={label('chat_senders')} note="Runners who sent at least one message each day. The total counts each runner once.">{line('chat_senders')}</Chart>
+        <Chart title={label('chat_media_mb')} note={m ? mediaNote(m.totals.chat_photos, m.totals.chat_videos, m.totals.chat_voice_notes) : 'Megabytes of photos, videos and voice notes sent, as stored'}>{line('chat_media_mb')}</Chart>
+        <Chart title={label('chat_messages_reported')} note={m ? reportNote(m.totals.chat_messages_reported, m.totals.chat_messages) : 'Reports of messages, sent to the moderation queue'}>{cols('chat_messages_reported')}</Chart>
+        {(['chat_dms_started', 'chat_group_messages', 'chat_reactions', 'chat_photos', 'chat_videos', 'chat_voice_notes', 'chat_media_rejected', 'chat_messages_removed'] as const).map((k, i, all) => (
+          <Chart key={k} title={label(k)} compact span={bandSpans(all.length, 4, 2)[i]} total={m?.totals[k]}>{cols(k, 150)}</Chart>
+        ))}
+      </Group>
+
+      <Group title="Running tools" id="running-tools"
+        action={RUNNING_TOOLS_DASHBOARD_URL
+          ? <a href={RUNNING_TOOLS_DASHBOARD_URL} target="_blank" rel="noreferrer" className={buttonClass('secondary', 'sm')}>PostHog dashboard <Icon name="arrow-right" size={14} /></a>
+          : <span className="type-caption text-muted">PostHog dashboard not linked yet</span>}>
+        <p className="col-span-12 type-caption text-muted -mt-1">
+          Counts only. Where runners go, their planned routes, heart rate, training and shoe names never reach these figures. How the phone-only features are used (training, straps, highlights, replay) is in PostHog.
+        </p>
+        <Chart title={label('planned_routes_created')} note="Routes runners planned and saved in the route builder">{cols('planned_routes_created')}</Chart>
+        <Chart title={label('route_snap_requests')} note="Legs drawn along paths with Mapbox, counted per UTC day">{cols('route_snap_requests')}</Chart>
+        <Chart title={label('live_links_started')} note={m ? openedNote(m.totals.live_links_opened, m.totals.live_links_started) : 'Live links made for one run or as a standing link'}>{cols('live_links_started')}</Chart>
+        <Chart title={label('running_now_peak')} note="The busiest moment each day, counted per UTC day. The total is the busiest day.">{line('running_now_peak')}</Chart>
+        <Chart title={label('route_review_hours_median')} note="Median hours from proposal to a reviewer’s decision">
+          {m ? <LineChart days={m.days} values={m.series.route_review_hours_median ?? []} previous={prevOf('route_review_hours_median')} label={label('route_review_hours_median')} unit="h" /> : <NotLoaded />}
+        </Chart>
+        <Chart title={label('runs_with_gear')} note={m ? shareNote(m.totals.runs_with_gear, m.totals.runs, 'of all runs counted towards a pair of shoes') : 'Runs counted towards a pair of shoes'}>{cols('runs_with_gear')}</Chart>
+        {(['live_links_opened', 'friends_live_runs', 'route_proposals_stretch', 'route_proposals_a_to_b', 'gear_added', 'gear_reminders_sent'] as const).map((k, i, all) => (
+          <Chart key={k} title={label(k)} compact span={bandSpans(all.length, 3, 2)[i]} total={m?.totals[k]}>{cols(k, 150)}</Chart>
+        ))}
       </Group>
 
       <Group title="Trust, safety and support">
@@ -188,13 +239,54 @@ function Kpi({ label, value, previous, unit, series, lowerIsBetter, format, miss
   );
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+function Group({ title, children, id, action }: { title: string; children: ReactNode; id?: string; action?: ReactNode }) {
   return (
-    <section className="flex flex-col gap-3" aria-label={title}>
-      <h2 className="type-headline">{title}</h2>
+    <section className="flex flex-col gap-3 scroll-mt-24" aria-label={title} id={id}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="type-headline">{title}</h2>
+        {action}
+      </div>
       <div className="grid grid-cols-12 gap-4">{children}</div>
     </section>
   );
+}
+
+/** "12 of 30 opened at least once (40%)". */
+function openedNote(opened: number | null | undefined, started: number | null | undefined): string {
+  if (!started) return 'Live links made for one run or as a standing link';
+  return `${num(opened ?? 0)} of ${num(started)} opened at least once (${Math.round((100 * (opened ?? 0)) / started)}%)`;
+}
+
+/** "38% in group chats". */
+function groupNote(group: number | null | undefined, all: number | null | undefined): string {
+  if (!all) return 'No messages in this period';
+  return `Messages sent in DMs and group chats · ${Math.round((100 * (group ?? 0)) / all)}% in group chats`;
+}
+
+/** "Megabytes as stored · 120 photos, 8 videos and 31 voice notes in this period". */
+function mediaNote(photos: number | null | undefined, videos: number | null | undefined, voice: number | null | undefined): string {
+  const n = (v: number | null | undefined, one: string, many: string) => `${num(v ?? 0)} ${v === 1 ? one : many}`;
+  return `Megabytes as stored · ${n(photos, 'photo', 'photos')}, ${n(videos, 'video', 'videos')} and ${n(voice, 'voice note', 'voice notes')} in this period`;
+}
+
+/** "1.2 per 1,000 messages sent" (or stories posted). */
+function reportNote(reported: number | null | undefined, total: number | null | undefined, things: 'messages sent' | 'stories posted' = 'messages sent'): string {
+  const what = things === 'messages sent' ? 'messages' : 'stories';
+  if (!total) return `Reports of ${what}, sent to the moderation queue`;
+  const rate = (1000 * (reported ?? 0)) / total;
+  return `${rate >= 10 ? Math.round(rate) : Math.round(rate * 10) / 10} per 1,000 ${things}, sent to the moderation queue`;
+}
+
+/** "12.4 views a story on average". */
+function perNote(part: number | null | undefined, whole: number | null | undefined, what: string): string {
+  if (!whole) return 'No stories in this period';
+  const v = (part ?? 0) / whole;
+  return `${v >= 10 ? Math.round(v) : Math.round(v * 10) / 10} ${what} on average`;
+}
+
+function shareNote(part: number | null | undefined, whole: number | null | undefined, what: string): string {
+  if (!whole) return `None yet ${what.replace(/^of all /, 'among ')}`;
+  return `${Math.round((100 * (part ?? 0)) / whole)}% ${what}`;
 }
 
 function Chart({ title, note, children, compact, wide, total, span }: { title: string; note?: string; children: ReactNode; compact?: boolean; wide?: boolean; total?: number | null; span?: string }) {

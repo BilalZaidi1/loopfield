@@ -19,6 +19,10 @@ One loud element per screen, everything else quiet. The loud elements are huge h
 
 Blocks carry white text (violet, blue) or ink text (orange, green) so every pairing meets WCAG AA. Components inside a `Card tone="…"` recolour themselves (text, buttons, badges, icons) through a block context.
 
+## Icon and start-up
+
+The app icon, the Android adaptive and themed icons, the native splash and the Android notification icon are all drawn from the Loopfield mark (`LoopMark` in `src/components/Brand.tsx`): the violet ring `#6762F0` and the orange dot `#FF7A1A` on `#101114`, by `scripts/make-brand-assets.mjs`. Single-colour versions (themed icon, notification icon) leave a small gap round the dot so it still reads as a dot. The native splash uses the same ground and mark size as `BrandSplash`, which takes over from it, so start-up stays one colour; notifications are tinted violet. Change the mark there and re-run the script; the images change only with a new native build.
+
 ## Type
 
 Figtree: 500 body, 600 labels, 700 headings, 800 titles, 900 italic for numerals and the two display headlines (welcome, ready-to-run). Each weight is its own font family so Android never synthesises bold; style overrides with `fontWeight` are mapped to the right file by `Txt`.
@@ -37,7 +41,7 @@ Figtree: 500 body, 600 labels, 700 headings, 800 titles, 900 italic for numerals
 
 - Badges are hexagons (the shape of a cell) in the tier's metal: bronze, silver, gold and a cool platinum, with the category's line icon in the centre (route, calendar, cell, compass, people, trophy). Locked badges are grey with a lock. A tier-only hexagon (no icon) marks a runner's highest tier in rankings and the scoring key.
 - Violet is the ranking colour (the global ranking card and your rank), consistent with violet meaning "you".
-- Ranking rows: rank, avatar with the highest tier pinned to its corner, name, "N badges · N categories", score. Scope chips (everyone, country, region, friends, club) and challenge categories sit on one line that scrolls sideways.
+- Ranking rows: rank, avatar with the highest tier pinned to its corner, name, "N badges · N categories", score. Scope chips (everyone, country, city, friends, group) and challenge categories sit on one line that scrolls sideways.
 - Profile: the ranking card (rank, challenges done, badges that fit the width with "+N"), then three equal tiles in one layout: icon, number, what it counts, its scope.
 
 ## Number tables
@@ -50,7 +54,7 @@ Health screens use a calmer figure: the sans face (Figtree ExtraBold, 48 px) rat
 
 ## Layout and navigation
 
-Phones: bottom tab bar (Home, Map, Record, Progress, Clubs) with Record as a raised round button. ≥ 1024 px: a sidebar with the same tabs plus Start a run, Messages, Notifications and your profile. Content is centred at a reading width on tablets and desktops; Home and Clubs switch to two columns at ≥ 700 px. Pushed screens use one header with a Back button and the screen title.
+Phones: bottom tab bar (Home, Progress, Go, Map, Messages) with Go as a raised round button that opens the recorder; Messages carries the unread badge. The routes keep their names (`home`, `progress`, `record`, `map`, `inbox`), so links, invitations and pushes keep working. Home's header holds Search (people only), Groups (with invitations) and Notifications, then your picture (profile and settings); no header carries a chat button. Home starts with the stories row; the running cards live on Progress. ≥ 1024 px: a sidebar with Start a run, the same five tabs, Notifications and your profile. Content is centred at a reading width on tablets and desktops. Pushed screens use one header with a Back button and the screen title; stories (making and viewing) open full screen on black.
 
 ## States
 

@@ -17,10 +17,6 @@ services:
         sync: false
       - key: TICKET_SIGNING_SECRET
         sync: false
-      - key: STREAM_API_KEY
-        sync: false
-      - key: STREAM_API_SECRET
-        sync: false
       - key: RESEND_API_KEY
         sync: false
       - key: RESEND_FROM
@@ -29,5 +25,9 @@ services:
         sync: false
       - key: EXPO_ACCESS_TOKEN
         sync: false
-      - key: SENTRY_DSN_BACKEND
+      - key: POSTHOG_KEY
         sync: false
+      - key: POSTHOG_HOST
+        value: https://eu.i.posthog.com
+      - key: ENVIRONMENT
+        value: staging

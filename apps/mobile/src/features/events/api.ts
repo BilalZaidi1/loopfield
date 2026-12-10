@@ -116,40 +116,30 @@ export interface NewEvent {
   name: string;
   description: string;
   eventType: 'territory' | 'distance';
-  teamMode: 'individual' | 'club';
-  regionId: string | null;
   startsAt: Date;
   endsAt: Date;
   targetM: number | null;
 }
 
-/** Club organisers create challenges for their members; operators create region or worldwide events. */
-export function useCreateEvent(clubId: string | null) {
+/**
+ * Group owners and admins create challenges for their members. Region-wide events are made by the operations
+ * team in the back office, never from the app (runner accounts hold no roles).
+ */
+export function useCreateEvent(clubId: string) {
   const refresh = useInvalidateEvents();
   return useMutation({
     mutationFn: (e: NewEvent) =>
-      clubId
-        ? rpc<string>('create_club_event', {
-            p_club: clubId,
-            p_name: e.name.trim(),
-            p_description: e.description.trim() || null,
-            p_event_type: e.eventType,
-            p_starts_at: e.startsAt.toISOString(),
-            p_ends_at: e.endsAt.toISOString(),
-            p_target_m: e.targetM
-          })
-        : rpc<string>('ops_create_event', {
-            p_name: e.name.trim(),
-            p_description: e.description.trim() || null,
-            p_event_type: e.eventType,
-            p_team_mode: e.teamMode,
-            p_region: e.regionId,
-            p_starts_at: e.startsAt.toISOString(),
-            p_ends_at: e.endsAt.toISOString(),
-            p_target_m: e.targetM
-          }),
+      rpc<string>('create_club_event', {
+        p_club: clubId,
+        p_name: e.name.trim(),
+        p_description: e.description.trim() || null,
+        p_event_type: e.eventType,
+        p_starts_at: e.startsAt.toISOString(),
+        p_ends_at: e.endsAt.toISOString(),
+        p_target_m: e.targetM
+      }),
     onSuccess: (_id, e) => {
-      track('event_action', { action: 'created', event_type: e.eventType, team_mode: e.teamMode, host: clubId ? 'club' : 'operator' });
+      track('event_action', { action: 'created', event_type: e.eventType, team_mode: 'individual', host: 'club' });
       refresh();
     }
   });

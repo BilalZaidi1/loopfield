@@ -19,12 +19,19 @@ export const WIDGETS: WidgetDef[] = [
   { id: 'kpi_land', label: 'Land captured today', band: 'tile', needs: 'analytics', metric: 'land_km2' },
   { id: 'kpi_support', label: 'Open support conversations', band: 'tile', needs: 'support' },
   { id: 'kpi_runners', label: 'Runners in total', band: 'tile' },
+  { id: 'kpi_live_links', label: 'Live links active now', band: 'tile' },
+  { id: 'kpi_route_snap', label: 'Path-following requests this month', band: 'tile' },
+  { id: 'kpi_running_now', label: 'Runners out right now', band: 'tile' },
+  { id: 'kpi_routes_waiting', label: 'Speed-route proposals waiting', band: 'tile' },
+  { id: 'kpi_chat_messages', label: 'Messages sent today', band: 'tile', needs: 'analytics', metric: 'chat_messages' },
+  { id: 'kpi_chat_reports', label: 'Messages reported today', band: 'tile', needs: 'analytics', metric: 'chat_messages_reported' },
   { id: 'chart_runs', label: 'Runs, last 14 days', band: 'chart', needs: 'analytics', metric: 'runs' },
   { id: 'chart_active', label: 'Active runners, last 14 days', band: 'chart', needs: 'analytics', metric: 'active_runners' },
   { id: 'chart_signups', label: 'Sign-ups, last 14 days', band: 'chart', needs: 'analytics', metric: 'signups' },
   { id: 'chart_loops', label: 'Loops that claimed land, last 14 days', band: 'chart', needs: 'analytics', metric: 'loops_claimed' },
   { id: 'chart_distance', label: 'Distance, last 14 days', band: 'chart', needs: 'analytics', metric: 'distance_km' },
   { id: 'chart_support', label: 'Support conversations, last 14 days', band: 'chart', needs: 'analytics', metric: 'support_opened' },
+  { id: 'chart_chat_messages', label: 'Messages sent, last 14 days', band: 'chart', needs: 'analytics', metric: 'chat_messages' },
   { id: 'queues', label: 'Review queues', band: 'panel' },
   { id: 'switches', label: 'Kill switches and app state', band: 'panel' },
   { id: 'jobs', label: 'Background jobs', band: 'panel' },
@@ -34,7 +41,11 @@ export const WIDGETS: WidgetDef[] = [
   { id: 'support_queue', label: 'Support inbox', band: 'panel', needs: 'support' }
 ];
 
-export const DEFAULT_WIDGETS = ['kpi_active', 'kpi_runs', 'kpi_distance', 'kpi_signups', 'chart_runs', 'chart_active', 'queues', 'switches', 'jobs', 'seasons', 'schedules', 'support_queue'];
+export const DEFAULT_WIDGETS = [
+  'kpi_active', 'kpi_runs', 'kpi_distance', 'kpi_signups', 'kpi_live_links', 'kpi_route_snap', 'kpi_running_now', 'kpi_routes_waiting',
+  'kpi_chat_messages', 'kpi_chat_reports',
+  'chart_runs', 'chart_active', 'queues', 'switches', 'jobs', 'seasons', 'schedules', 'support_queue'
+];
 
 export function availableWidgets(permissions: readonly string[]): WidgetDef[] {
   return WIDGETS.filter((w) => !w.needs || permissions.includes(w.needs));

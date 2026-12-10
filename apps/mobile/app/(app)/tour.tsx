@@ -3,7 +3,7 @@ import { ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent } f
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, Txt } from '@/components/ui';
-import { CommunityArt, HexBoard, ProgressArt } from '@/features/onboarding/Illustrations';
+import { GroupsArt, HexBoard, ProgressArt } from '@/features/onboarding/Illustrations';
 import { markTourSeen } from '@/features/onboarding/tour';
 import { useSession, useUnits } from '@/state/session';
 import { useTerritoryRules } from '@/lib/gameRules';
@@ -11,10 +11,10 @@ import { fmtRuleDistance } from '@/lib/format';
 import { useLayout } from '@/theme/layout';
 import { radius, spacing, usePalette } from '@/theme/tokens';
 
-/** First-run walkthrough of the whole app: how land, rivals, titles, progress and clubs fit together. */
+/** First-run walkthrough of the whole app: how land, rivals, titles, progress and groups fit together. */
 const SLIDES: { title: string; body: string; art: (h: number) => ReactNode }[] = [
   {
-    title: 'Run a loop, Claim the ground',
+    title: 'Run a loop, claim the ground',
     body: 'Start a territory run, run a loop and finish near where you began. The cells fully inside an eligible loop become yours on the shared map.',
     art: (h) => <HexBoard variant="claim" height={h} />
   },
@@ -35,8 +35,8 @@ const SLIDES: { title: string; body: string; art: (h: number) => ReactNode }[] =
   },
   {
     title: 'Run with your people',
-    body: 'Follow runners, join clubs, chat and share runs with exactly the audience you choose. Start from the Clubs tab or Discover.',
-    art: (h) => <CommunityArt height={h} />
+    body: 'Follow runners, join groups, post stories, chat and share runs with exactly the audience you choose. Find people and groups from the top of Home.',
+    art: (h) => <GroupsArt height={h} />
   }
 ];
 

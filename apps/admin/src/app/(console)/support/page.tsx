@@ -30,7 +30,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <AutoRefresh seconds={30} />
-      <PageHeader title="Support inbox" description="Messages runners send from Help and feedback in the app. Replies notify the runner; internal notes stay with staff. Runners never see who answered." />
+      <PageHeader title="Support inbox" description="Messages runners send from Help and feedback in the app. Replies notify the runner; internal notes stay in the console. Runners never see who answered." />
       <section className="grid grid-cols-12 gap-4" aria-label="Inbox summary">
         <Stat label="Open" value={data.counts.open} note={data.counts.oldest_open ? `Oldest waiting ${age(data.counts.oldest_open)}` : 'Nothing waiting'} />
         <Stat label="Unassigned" value={data.counts.unassigned} note="Open and nobody on it" />
@@ -68,7 +68,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
                   <span className="col-start-2 sm:col-start-3 flex flex-wrap sm:flex-col items-center sm:items-end gap-2 sm:gap-1">
                     <Badge label={STATUS_BADGE[t.status].label} tone={STATUS_BADGE[t.status].tone} />
                     <span className="type-caption text-muted whitespace-nowrap inline-flex items-center gap-1">
-                      <Icon name="clock" size={13} /> {age(t.last_message_at) ?? 'now'}{t.assignee ? ` · @${t.assignee.handle}` : ' · unassigned'}
+                      <Icon name="clock" size={13} /> {age(t.last_message_at) ?? 'now'}{t.assignee ? ` · ${t.assignee.name}` : ' · unassigned'}
                     </span>
                   </span>
                 </Link>

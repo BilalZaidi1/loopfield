@@ -27,9 +27,13 @@ export function StackHeader({ options, back, navigation }: NativeStackHeaderProp
         ) : (
           <View style={{ width: 10 }} />
         )}
-        <Txt variant="headline" numberOfLines={1} style={{ flex: 1 }} accessibilityRole="header">
-          {title}
-        </Txt>
+        {typeof options.headerTitle === 'function' ? (
+          <View style={{ flex: 1 }}>{options.headerTitle({ children: title, tintColor: t.palette.text })}</View>
+        ) : (
+          <Txt variant="headline" numberOfLines={1} style={{ flex: 1 }} accessibilityRole="header">
+            {title}
+          </Txt>
+        )}
         {right ? <View style={{ flexDirection: 'row', alignItems: 'center' }}>{right}</View> : null}
       </View>
     </View>

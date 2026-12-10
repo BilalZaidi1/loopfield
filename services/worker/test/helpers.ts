@@ -18,8 +18,6 @@ export const SEASON = '00000000-0000-4000-8000-000000000041';
 
 export const TEST_SECRETS = {
   ticket: 't'.repeat(48),
-  streamKey: 'stream-key',
-  streamSecret: 'stream-secret',
   rcAuth: 'Bearer rc-test-auth',
   resendWebhook: 'whsec_' + Buffer.from('resend-webhook-secret-0123456789').toString('base64'),
   authHook: 'v1,whsec_' + Buffer.from('auth-hook-secret-0123456789abcdef').toString('base64')
@@ -32,8 +30,6 @@ export function testEnv() {
       SUPABASE_SERVICE_ROLE_KEY: 'service-key',
       SUPABASE_DB_URL: DB_URL,
       TICKET_SIGNING_SECRET: TEST_SECRETS.ticket,
-      STREAM_API_KEY: TEST_SECRETS.streamKey,
-      STREAM_API_SECRET: TEST_SECRETS.streamSecret,
       REVENUECAT_WEBHOOK_AUTH: TEST_SECRETS.rcAuth,
       RESEND_API_KEY: 're_test',
       RESEND_FROM: 'Loopfield <noreply@example.test>',
@@ -47,15 +43,11 @@ export interface FakeIntegrations extends Integrations {
   calls: {
     push: unknown[];
     email: Array<{ to: string; subject: string; text: string; html: string; tag: string; headers?: Record<string, string> }>;
-    frozen: Array<[string, boolean]>;
-    deletedUsers: string[];
-    groups: Map<string, { name: string; members: string[] }>;
-    deletedGroups: string[];
   };
 }
 
 export function fakeIntegrations(sql: Sql): FakeIntegrations {
-  const calls: FakeIntegrations['calls'] = { push: [], email: [], frozen: [], deletedUsers: [], groups: new Map(), deletedGroups: [] };
+  const calls: FakeIntegrations['calls'] = { push: [], email: [] };
   return {
     calls,
     async sendPush(messages) {
@@ -68,23 +60,6 @@ export function fakeIntegrations(sql: Sql): FakeIntegrations {
       if (msg.to.includes('flaky')) throw new EmailSendError(503, true);
       calls.email.push({ to: msg.to, subject: msg.subject, text: msg.text, html: msg.html, tag: msg.tag, headers: msg.headers });
       return { id: `email_${calls.email.length}_${crypto.randomUUID().slice(0, 8)}` };
-    },
-    chat: {
-      async setFrozen(channelId, frozen) {
-        calls.frozen.push([channelId, frozen]);
-      },
-      async deactivateUser() {},
-      async deleteUser(userId) {
-        calls.deletedUsers.push(userId);
-      },
-      async deleteMessage() {},
-      async syncGroup(channelId, name, members) {
-        calls.groups.set(channelId, { name, members: members.map((m) => m.id) });
-      },
-      async deleteGroup(channelId) {
-        calls.deletedGroups.push(channelId);
-        calls.groups.delete(channelId);
-      }
     },
     revenuecat: null,
     auth: {

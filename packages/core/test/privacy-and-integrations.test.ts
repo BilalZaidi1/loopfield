@@ -1,17 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { sanitizeEvent, areaBucket, isForbiddenKey } from '../src/analytics/events.ts';
-import { scrubSentryEvent, scrubText } from '../src/observability/scrub.ts';
+import { scrubText } from '../src/observability/scrub.ts';
+import { exceptionList, parseStack, scrubExceptionEvent, serverExceptionEvent } from '../src/observability/exceptions.ts';
 import {
-  hmacSha256Hex,
   signStandardWebhook,
   verifyRevenueCatAuthorization,
-  verifyStandardWebhook,
-  verifyStreamWebhook
+  verifyStandardWebhook
 } from '../src/webhooks/verify.ts';
 import { checkTicketTiming, signTicket, verifyTicket } from '../src/tickets.ts';
 import { applyRevenueCatEvent, emptyEntitlement, entitlementFromSubscriber, entitlementStatus, isEntitled, type RcEvent } from '../src/billing/revenuecat.ts';
 import { jpegDimensions, stripJpegMetadata, UnsupportedImageError } from '../src/media/jpeg.ts';
-import { canStartConversation, canViewPost, dmChannelId, extractContentLinks, extractMentions } from '../src/social/policy.ts';
+import { canStartConversation, canViewPost, extractContentLinks, extractMentions } from '../src/social/policy.ts';
 import { DEFAULT_PREFS, inQuietHours, safePushPreview } from '../src/notifications/policy.ts';
 import type { SessionTicketClaims } from '../src/recording/types.ts';
 
@@ -54,32 +53,98 @@ describe('crash/log scrubbing', () => {
     expect(s).not.toMatch(/a@b\.com|24\.860712|abc\.def|sk_live/);
   });
 
-  it('removes sensitive keys, request bodies and user details from events', () => {
-    const e = scrubSentryEvent({
-      message: 'failed for x@y.io',
-      user: { id: 'u1', email: 'x@y.io', ip_address: '1.2.3.4' },
-      request: { url: 'https://api/x?token=abc', method: 'POST', data: '{"lat":1}' },
-      extra: { samples: [{ lat: 1, lng: 2 }], heart_rate: 140, body: 'hello', ok: 'fine' },
-      breadcrumbs: [{ category: 'fetch', data: { url: 'https://x/y?access_token=zzz', request_body: 'secret' } }]
+  it('scrubs app error reports: messages, steps and our own properties, never the SDK metadata', () => {
+    const e = scrubExceptionEvent({
+      event: '$exception',
+      properties: {
+        $exception_list: [
+          { type: 'TypeError', value: 'failed for x@y.io at 24.860712, 67.001123', stacktrace: { type: 'raw', frames: [{ platform: 'hermes', filename: 'index.bundle', function: 'save', lineno: 3, colno: 9, in_app: true, vars: { token: 'abc' } }] } }
+        ],
+        $exception_level: 'fatal',
+        $exception_steps: [{ $message: 'opened run for a@b.com', $timestamp: '2026-12-02T00:00:00Z' }],
+        $app_version: '0.1.0',
+        $os_name: 'Android',
+        screen: 'run x@y.io',
+        samples: [{ lat: 1, lng: 2 }],
+        heart_rate: 140
+      }
     });
-    expect(e.user).toEqual({ id: 'u1' });
-    expect(e.request).toEqual({ method: 'POST', url: 'https://api/x' });
-    expect(e.extra).toEqual({ samples: '[redacted]', heart_rate: '[redacted]', body: '[redacted]', ok: 'fine' });
-    expect(JSON.stringify(e.breadcrumbs)).not.toContain('secret');
-    expect(JSON.stringify(e.breadcrumbs)).not.toContain('zzz');
-    expect(e.message).toBe('failed for [email]');
+    const list = e.properties!.$exception_list as Array<{ value: string; stacktrace: { frames: Array<Record<string, unknown>> } }>;
+    expect(list[0]!.value).toBe('failed for [email] at [coords]');
+    expect(list[0]!.stacktrace.frames[0]).not.toHaveProperty('vars');
+    expect(list[0]!.stacktrace.frames[0]!.function).toBe('save');
+    expect(JSON.stringify(e.properties!.$exception_steps)).not.toContain('a@b.com');
+    expect(e.properties).toMatchObject({ $exception_level: 'fatal', $app_version: '0.1.0', $os_name: 'Android', screen: 'run [email]', samples: '[redacted]', heart_rate: '[redacted]' });
+  });
+
+  it('leaves other events alone', () => {
+    const event = { event: 'run_saved', properties: { distance_bucket: '5-10' } };
+    expect(scrubExceptionEvent(event)).toBe(event);
+  });
+
+  it('reads V8 stack traces from Deno and Node, outermost call first', () => {
+    const stack = [
+      'Error: boom',
+      '    at settle (file:///var/tmp/sb-compile-edge-runtime/functions/_shared/jobs/territory.ts:41:11)',
+      '    at async runBatch (file:///var/tmp/sb-compile-edge-runtime/functions/_shared/jobs/registry.ts:90:7)',
+      '    at Array.map (<anonymous>)',
+      '    at /app/services/worker/node_modules/postgres/src/connection.js:790:26',
+      '    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)',
+      '    at ext:runtime/serve.js:12:3'
+    ].join('\n');
+    const frames = parseStack(stack);
+    expect(frames).toHaveLength(6);
+    expect(frames.at(-1)).toEqual({ platform: 'node:javascript', filename: '/var/tmp/sb-compile-edge-runtime/functions/_shared/jobs/territory.ts', function: 'settle', lineno: 41, colno: 11, in_app: true });
+    expect(frames.at(-2)).toMatchObject({ function: 'runBatch', lineno: 90, in_app: true });
+    expect(frames.at(-3)).toMatchObject({ function: 'Array.map', filename: '<anonymous>', in_app: false });
+    expect(frames.at(-4)).toMatchObject({ function: '?', in_app: false });
+    expect(frames.at(-5)).toMatchObject({ filename: 'node:internal/process/task_queues', in_app: false });
+    expect(frames[0]).toMatchObject({ filename: 'ext:runtime/serve.js', in_app: false });
+  });
+
+  it('reports the error and its causes, with scrubbed messages', () => {
+    const cause = new Error('connect to db as u@x.com failed');
+    const err = new Error('job failed', { cause });
+    const list = exceptionList(err);
+    expect(list.map((x) => [x.type, x.value, x.mechanism.type])).toEqual([
+      ['Error', 'job failed', 'generic'],
+      ['Error', 'connect to db as [email] failed', 'chained']
+    ]);
+    expect(list[0]!.stacktrace?.frames.length).toBeGreaterThan(0);
+    expect(exceptionList('plain text')).toMatchObject([{ type: 'Error', value: 'plain text' }]);
+    expect(exceptionList({ message: 'no rows', code: 'PGRST116', name: 'PostgrestError' })).toMatchObject([{ type: 'PostgrestError', value: 'no rows' }]);
+    expect(exceptionList({ a: 1 })[0]!.value).toBe('Non-Error thrown with keys: a');
+  });
+
+  it('builds a personless server report with the service, environment, release and scrubbed tags', () => {
+    const err = Object.assign(new Error('duplicate key for x@y.io'), { code: '23505' });
+    const body = serverExceptionEvent('phc_test', err, {
+      service: 'edge-functions',
+      environment: 'staging',
+      release: 'abc123',
+      tags: { function: 'activity-upload', token: 'secret' },
+      distinctId: 'id-1',
+      timestamp: new Date('2026-12-02T00:00:00Z')
+    });
+    expect(body).toMatchObject({ api_key: 'phc_test', event: '$exception', distinct_id: 'id-1', timestamp: '2026-12-02T00:00:00.000Z' });
+    expect(body.properties).toMatchObject({
+      function: 'activity-upload',
+      token: '[redacted]',
+      $exception_level: 'error',
+      $process_person_profile: false,
+      service: 'edge-functions',
+      environment: 'staging',
+      release: 'abc123',
+      error_code: '23505'
+    });
+    expect((body.properties.$exception_list as Array<{ value: string; mechanism: { handled: boolean } }>)[0]).toMatchObject({ value: 'duplicate key for [email]', mechanism: { handled: true } });
+    expect(serverExceptionEvent('k', new Error('x'), { service: 's', environment: 'e', release: 'r' }).distinct_id).not.toBe(
+      serverExceptionEvent('k', new Error('x'), { service: 's', environment: 'e', release: 'r' }).distinct_id
+    );
   });
 });
 
 describe('webhook authentication schemes', () => {
-  it('verifies Stream signatures over the raw body with the API key', async () => {
-    const body = '{"type":"message.new"}';
-    const sig = await hmacSha256Hex('stream-secret', body);
-    expect(await verifyStreamWebhook(body, { signature: sig, apiKey: 'key' }, { apiKey: 'key', apiSecret: 'stream-secret' })).toBe(true);
-    expect(await verifyStreamWebhook(body + ' ', { signature: sig, apiKey: 'key' }, { apiKey: 'key', apiSecret: 'stream-secret' })).toBe(false);
-    expect(await verifyStreamWebhook(body, { signature: sig, apiKey: 'other' }, { apiKey: 'key', apiSecret: 'stream-secret' })).toBe(false);
-  });
-
   it('verifies RevenueCat authorization header exactly', () => {
     expect(verifyRevenueCatAuthorization('Bearer s3cr3t', 'Bearer s3cr3t')).toBe(true);
     expect(verifyRevenueCatAuthorization('Bearer s3cr3', 'Bearer s3cr3t')).toBe(false);
@@ -237,7 +302,6 @@ describe('social policy matrix (FR37–FR41)', () => {
   it('parses mentions and internal links without granting access', () => {
     expect(extractMentions('hi @Sara_run and @ali ok @sara_run')).toEqual(['sara_run', 'ali']);
     expect(extractContentLinks('see loopfield://post/0b6f6d5e-3b1a-4f0e-9a43-6c2e6e0d2d11 now')).toEqual([{ kind: 'post', id: '0b6f6d5e-3b1a-4f0e-9a43-6c2e6e0d2d11' }]);
-    expect(dmChannelId('b-1', 'a-2')).toBe(dmChannelId('a-2', 'b-1'));
   });
 });
 

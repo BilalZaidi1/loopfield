@@ -3,14 +3,13 @@ import { AppState } from 'react-native';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { identify, resetAnalytics, setAnalyticsConsent } from '@/lib/analytics';
-import { setMonitoringUser } from '@/lib/sentry';
 import { queryClient } from '@/lib/query';
 import { log } from '@/lib/log';
-import { disconnectChat } from '@/chat/client';
+import { clearChatOnPhone } from '@/chat/store';
 import { purchasesLogIn, purchasesLogOut } from '@/billing/purchases';
 import { clearHealthCache } from '@/health/cache';
+import { clearRunningToolsOnPhone } from '@/lib/runningCleanup';
 import { unregisterPushToken } from '@/notifications/push';
-import { NO_STAFF, parseWhoAmI, type StaffAccess, type WhoAmI } from './staff';
 
 export interface Profile {
   id: string;
@@ -49,18 +48,29 @@ export interface Settings {
   /** The runner's neighbourhood: only they can read it; shown on the profile when show_area is on. */
   area_label?: string | null;
   show_area?: boolean;
+  /** Running features (R2): counted in runners out right now (on), and live runs with friends (off). */
+  running_now_counted?: boolean;
+  friends_live_mode?: 'off' | 'chosen' | 'all';
+  /** Chat: share when you have read messages (and see others'), and when you are typing. */
+  chat_read_receipts?: boolean;
+  chat_typing?: boolean;
 }
 
-export { NO_STAFF, parseWhoAmI, type StaffAccess } from './staff';
+/**
+ * A back-office (console) account: console users have accounts of their own and never use the app. Supabase Auth
+ * marks them in app_metadata when the back office creates them.
+ */
+export function isConsoleAccount(session: Session | null): boolean {
+  return (session?.user.app_metadata as { loopfield_account?: unknown } | undefined)?.loopfield_account === 'console';
+}
 
 interface SessionState {
   session: Session | null;
   userId: string | null;
   profile: Profile | null;
   settings: Settings | null;
-  staff: StaffAccess;
-  /** Holds this operator permission (admins hold all of them). */
-  can: (permission: string) => boolean;
+  /** Signed in with a console account, which cannot use the app (the root layout says so and offers to sign out). */
+  consoleAccount: boolean;
   loading: boolean;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -68,49 +78,45 @@ interface SessionState {
 
 const Ctx = createContext<SessionState | null>(null);
 
-/** Permissions and account status are read again when the app returns to the foreground, at most this often. */
+/** The account status (a suspension from the back office) is read again on returning to the foreground, at most this often. */
 const ACCESS_REFRESH_MS = 60_000;
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
-  const [staff, setStaff] = useState<StaffAccess>(NO_STAFF);
   const [loading, setLoading] = useState(true);
   const accessReadAt = useRef(0);
 
-  /** Operator permissions and the account's status (suspension) in one call. */
+  /** The account's status (a suspension from the back office). */
   const loadAccess = useCallback(async () => {
     const { data, error } = await supabase().rpc('ops_whoami');
     if (error) return log.warn(`access load failed: ${error.message}`);
-    const who = data as WhoAmI | null;
+    const who = data as { status?: unknown } | null;
     accessReadAt.current = Date.now();
-    setStaff(parseWhoAmI(who));
-    if (typeof who?.status === 'string') setProfile((cur) => (cur && cur.status !== who.status ? { ...cur, status: who.status! } : cur));
+    const status = typeof who?.status === 'string' ? who.status : null;
+    if (status) setProfile((cur) => (cur && cur.status !== status ? { ...cur, status } : cur));
   }, []);
 
   const loadUser = useCallback(async (s: Session | null) => {
-    if (!s) {
+    // A console account has no runner profile to load: the root layout explains and offers to sign out.
+    if (!s || isConsoleAccount(s)) {
       setProfile(null);
       setSettings(null);
-      setStaff(NO_STAFF);
       return;
     }
     const sb = supabase();
-    const [p, st, w] = await Promise.all([
+    const [p, st] = await Promise.all([
       sb.from('profiles').select('*').eq('id', s.user.id).single(),
-      sb.from('user_settings').select('*').eq('user_id', s.user.id).single(),
-      sb.rpc('ops_whoami')
+      sb.from('user_settings').select('*').eq('user_id', s.user.id).single()
     ]);
     if (p.error) log.error('profile load failed', p.error);
     setProfile((p.data as Profile) ?? null);
     setSettings((st.data as Settings) ?? null);
-    setStaff(parseWhoAmI(w.data as WhoAmI | null));
     accessReadAt.current = Date.now();
     const consent = Boolean((st.data as Settings | null)?.analytics_enabled);
     await setAnalyticsConsent(consent);
     if (consent) identify(s.user.id, { platform: 'mobile' });
-    setMonitoringUser(s.user.id);
     void purchasesLogIn(s.user.id);
   }, []);
 
@@ -139,8 +145,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [loadUser]);
 
-  // Back office changes (a new role, a suspension) reach an open app when it returns to the foreground.
-  const signedIn = Boolean(session);
+  // A suspension from the back office reaches an open app when it returns to the foreground.
+  const signedIn = Boolean(session) && !isConsoleAccount(session);
   useEffect(() => {
     if (!signedIn) return;
     const sub = AppState.addEventListener('change', (state) => {
@@ -156,19 +162,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   /** Sign-out clears every identity-bound client and the on-device health cache (FR51). */
   const signOut = useCallback(async () => {
     await unregisterPushToken().catch(() => {});
-    await disconnectChat().catch(() => {});
+    await clearChatOnPhone().catch(() => {});
     await purchasesLogOut().catch(() => {});
     await clearHealthCache().catch((e) => log.error('health cache clear failed', e));
+    await clearRunningToolsOnPhone().catch(() => {});
     resetAnalytics();
-    setMonitoringUser(null);
     queryClient.clear();
     await supabase().auth.signOut();
   }, []);
 
-  const can = useCallback((permission: string) => staff.permissions.includes(permission), [staff]);
+  const consoleAccount = isConsoleAccount(session);
   const value = useMemo<SessionState>(
-    () => ({ session, userId: session?.user.id ?? null, profile, settings, staff, can, loading, refresh, signOut }),
-    [session, profile, settings, staff, can, loading, refresh, signOut]
+    () => ({ session, userId: session?.user.id ?? null, profile, settings, consoleAccount, loading, refresh, signOut }),
+    [session, profile, settings, consoleAccount, loading, refresh, signOut]
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

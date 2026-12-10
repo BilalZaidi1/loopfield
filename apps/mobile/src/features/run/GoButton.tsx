@@ -9,7 +9,7 @@ import { useTheme } from '@/theme/tokens';
  * The big round start button with two slow sonar rings while it is ready (still when Reduce Motion is on).
  * Without `halo` it takes only its own size (the rings spill over), for the recorder's bottom panel.
  */
-export function GoButton({ label = 'GO!', accessibilityLabel, onPress, disabled, busy, size = 132, halo = true }: {
+export function GoButton({ label = 'Start', accessibilityLabel, onPress, disabled, busy, size = 132, halo = true }: {
   label?: string;
   accessibilityLabel: string;
   onPress: () => void;
@@ -51,7 +51,8 @@ export function GoButton({ label = 'GO!', accessibilityLabel, onPress, disabled,
         accessibilityLabel={accessibilityLabel}
         accessibilityState={{ disabled: Boolean(disabled), busy: Boolean(busy) }}
         style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: fill, alignItems: 'center', justifyContent: 'center', boxShadow: disabled ? undefined : '0px 12px 32px rgba(91,87,227,0.55)' }}>
-        <Txt variant="display" style={{ color: disabled ? '#8A8F9E' : '#FFFFFF', fontSize: size * 0.3, lineHeight: size * 0.34 }}>{busy ? '…' : label}</Txt>
+        <Txt variant="display" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}
+          style={{ color: disabled ? '#8A8F9E' : '#FFFFFF', fontSize: size * (label.length > 3 ? 0.23 : 0.3), lineHeight: size * (label.length > 3 ? 0.28 : 0.34), paddingHorizontal: size * 0.08 }}>{busy ? '…' : label}</Txt>
       </PressableScale>
     </View>
   );

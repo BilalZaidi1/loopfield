@@ -16,7 +16,7 @@ export interface Overview {
     moderation: { open: number; urgent: number; oldest: string | null };
     integrity: { open: number; held: number; oldest: string | null };
     appeals: { open: number; oldest: string | null };
-    routes: { open: number; oldest: string | null };
+    routes: { open: number; oldest: string | null; over_target?: number; target_hours?: number };
     reports_24h: number;
     exports: number;
     deletions: number;
@@ -27,6 +27,55 @@ export interface Overview {
   email: { bounced_7d: number; failed_7d: number };
   seasons: { competition: string; number: number; status: string; starts_at: string; ends_at: string }[];
   cron: { job: string; schedule: string; active: boolean; last_status: string | null; last_start: string | null; last_end: string | null }[];
+  /** Running tools (counts only). Missing until the database has the back-office migration for the running features. */
+  running?: RunningOverview;
+}
+
+export interface RunningOverview {
+  /** Live links with a run being shared right now (for one run or standing links; friends shares are separate). */
+  live_links_now: number;
+  friends_live_now: number;
+  /** Path-following requests this UTC month, and the level that raises the alert (0 = no alert). */
+  route_snap_month: number;
+  route_snap_alert: number;
+  /** The same everywhere count runners see: null below the smallest count ever shown. */
+  running_now: { enabled: boolean; min_count: number; everywhere: number | null; computed_at: string | null };
+}
+
+/** Whether a runner's live sharing is on. Counts and yes or no only: never positions or who they share with. */
+export interface LiveSharing {
+  live_links: number;
+  friends_sharing: boolean;
+  live_links_enabled: boolean;
+  friends_live_enabled: boolean;
+}
+
+/** A runner's chat as staff see it: the switches for everyone and the runner's own choices. Never their chats or messages. */
+export interface ChatStatus {
+  enabled: boolean;
+  media_enabled: boolean;
+  voice_enabled: boolean;
+  /** Who may start a DM with them (Privacy → Messages in the app). */
+  messages_from: 'mutual' | 'followers' | 'nobody';
+  /** Both work both ways: off, they neither share nor see read receipts or typing. */
+  read_receipts: boolean;
+  typing: boolean;
+}
+
+/** Counts on the runner page that help judge a report or a spam complaint. Never whom they write to, or what. */
+export interface ChatActivity {
+  /** DMs with at least one message, and group chats they are in. */
+  dms: number;
+  groups: number;
+  messages_24h: number;
+  messages_7d: number;
+  /** Photos, videos and voice notes sent in 30 days, without files the checks turned away. */
+  media_30d: number;
+  /** Moderation cases about their messages, and their messages a moderator removed. */
+  messages_reported: number;
+  messages_removed: number;
+  /** Runners who block them (blocks cover the whole app, not only chat). */
+  blocked_by: number;
 }
 
 export type ValueType = 'boolean' | 'integer' | 'number' | 'string' | 'string_array' | 'version' | 'object' | 'array' | 'null';
@@ -44,7 +93,8 @@ export interface ConfigRow {
   min_value: number | null;
   max_value: number | null;
   allowed: string[] | null;
-  min_role: 'admin' | 'territory_operator';
+  /** The permission (or legacy role name) that may change it. */
+  min_role: 'admin' | 'territory_operator' | 'config' | 'monetization' | 'rules.edit' | (string & {});
   sort: number;
   help: string | null;
   can_edit: boolean;
@@ -59,7 +109,8 @@ export interface ConfigHistoryRow {
   old_value: unknown;
   new_value: unknown;
   reason: string;
-  actor_handle: string | null;
+  /** A console user's name, or @handle for an older runner account. */
+  actor_name: string | null;
   created_at: string;
 }
 
@@ -156,17 +207,44 @@ export interface RouteProposalRow {
     corridor_m?: number;
   } | null;
   score_founding_run: boolean;
+  /** Where a proposal made from part of a run starts and ends, in metres along the run; both null for a whole run. */
+  from_m?: number | null;
+  to_m?: number | null;
+  shape?: 'loop' | 'a_to_b' | null;
+  waited_hours?: number;
+  over_target?: boolean;
+  /** What the server checked before the proposal reached review. */
+  checks?: RouteChecks;
 }
 
-export interface StaffRow {
+export interface RouteChecks {
+  length_min_m: number | null;
+  length_max_m: number | null;
+  region: string | null;
+  /** Always "passed": a proposal touching a protected area never reaches review, and the areas are never shown. */
+  protected_areas: 'passed';
+  nearby: { id: string; name: string; distance_m: number }[];
+  nearby_within_m: number;
+  target_hours: number;
+}
+
+/** Someone who can sign in to the console (ops_console_users). Console users are never runner accounts. */
+export interface ConsoleUser {
   user_id: string;
-  handle: string;
-  display_name: string;
-  status: string;
+  name: string;
+  email: string | null;
+  status: 'active' | 'disabled';
+  status_changed_at: string | null;
+  created_at: string;
+  /** Who added them: a console user's name, or null for the first admin. */
+  created_by: string | null;
   roles: string[];
-  granted_at: string;
   mfa_enabled: boolean;
   last_sign_in_at: string | null;
+  password_email_at: string | null;
+  is_self: boolean;
+  /** The caller holds every permission this user has (or is an admin), so may change them. */
+  can_manage: boolean;
 }
 
 export interface UserSearchRow {
@@ -176,7 +254,6 @@ export interface UserSearchRow {
   status: string;
   city_label: string | null;
   created_at: string;
-  roles: string[];
   matched_by: 'id' | 'email' | 'handle' | 'name';
 }
 
@@ -184,7 +261,8 @@ export interface AuditRow {
   id: number;
   created_at: string;
   actor_id: string | null;
-  actor_handle: string | null;
+  /** A console user's name, or @handle for an older runner account; null for the system. */
+  actor_name: string | null;
   actor_kind: string;
   action: string;
   object_type: string;
@@ -292,7 +370,6 @@ export interface RunnerRow {
   distance_m: number;
   last_run_at: string | null;
   loops: number;
-  roles: string[];
 }
 export interface RunnerList {
   total: number;
@@ -318,8 +395,9 @@ export interface RunnerOverview {
   devices: { platform: string; last_seen_at: string | null; disabled: boolean }[];
   consents: { kind: string; granted: boolean; version: string; created_at: string }[];
   lifecycle: { exports: { status: string; created_at: string; completed_at: string | null }[]; deletion: { status: string; requested_at: string; completed_at: string | null } | null };
-  roles: { role: string; label: string; granted_at: string }[];
   staff_actions: { id: number | string; action: string; object_type: string; created_at: string; reason: string | null; actor: string | null }[];
+  sharing?: LiveSharing;
+  chat?: ChatStatus & ChatActivity;
   can_manage: boolean;
   is_self: boolean;
 }
@@ -343,7 +421,7 @@ export interface SupportItem {
   platform: string | null;
   app_version: string | null;
   runner: { id: string; handle: string; display_name: string; status: string };
-  assignee: { id: string; handle: string; display_name: string } | null;
+  assignee: { id: string; name: string } | null;
   last_message: { body: string; from: 'runner' | 'staff' | 'system'; internal: boolean; at: string } | null;
   messages: number;
 }
@@ -357,11 +435,16 @@ export interface SupportTicketDetail {
     app_version: string | null; platform: string | null; device: string | null; context: Record<string, unknown>; created_at: string; last_message_at: string;
     first_response_at: string | null; solved_at: string | null;
   };
-  runner: { id: string; handle: string; display_name: string; status: string; joined_at: string; avatar_kind: string | null; runs: number; last_run_at: string | null; tickets: number } | null;
-  assignee: { id: string; handle: string; display_name: string } | null;
-  messages: { id: string; from: 'runner' | 'staff' | 'system'; body: string; internal: boolean; at: string; author: string | null }[];
+  runner: {
+    id: string; handle: string; display_name: string; status: string; joined_at: string; avatar_kind: string | null; runs: number; last_run_at: string | null; tickets: number;
+    sharing?: LiveSharing;
+    chat?: ChatStatus;
+  } | null;
+  assignee: { id: string; name: string } | null;
+  messages:{ id: string; from: 'runner' | 'staff' | 'system'; body: string; internal: boolean; at: string; author: string | null }[];
   other_tickets: { id: string; subject: string; status: SupportStatus; created_at: string }[];
-  agents: { id: string; handle: string; display_name: string }[];
+  /** Console users who can answer support, by name. */
+  agents: { id: string; name: string }[];
   me: string;
 }
 
@@ -372,8 +455,10 @@ export interface MetricDef {
   key: string;
   label: string;
   unit: string;
-  agg: 'sum' | 'distinct' | 'median';
+  /** How a range is totalled: summed, distinct runners, the average of daily medians, or the highest day. */
+  agg: 'sum' | 'distinct' | 'median' | 'max';
   group: string;
+  description?: string;
 }
 export interface Metrics {
   time_zone: string;

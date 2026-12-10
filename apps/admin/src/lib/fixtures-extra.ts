@@ -24,9 +24,18 @@ const PERMS: [string, string, string, string][] = [
   ['monetization', 'Platform', 'Monetization', 'Paywall and premium features.'],
   ['jobs', 'Platform', 'Jobs', 'Retry failed background jobs.'],
   ['audit', 'Platform', 'Audit log', 'Read the audit log.'],
-  ['staff', 'Platform', 'Staff', 'Grant and revoke roles, never beyond your own permissions.']
+  ['staff', 'Platform', 'Users', 'Add console users, change their roles (never beyond your own permissions), send password emails and disable accounts.']
 ];
 const ALL = PERMS.map((p) => p[0]);
+const RUNNING_TOOLS = ['planned_routes_created', 'route_snap_requests', 'live_links_started', 'live_links_opened', 'running_now_peak', 'friends_live_runs',
+  'route_proposals_stretch', 'route_proposals_a_to_b', 'route_review_hours_median', 'gear_added', 'runs_with_gear', 'gear_reminders_sent'];
+const CHAT: [string, string, string, string][] = [
+  ['chat_messages', 'Messages sent', 'messages', 'sum'], ['chat_senders', 'Runners who sent a message', 'runners', 'distinct'],
+  ['chat_group_messages', 'Messages in group chats', 'messages', 'sum'], ['chat_dms_started', 'DMs started', 'chats', 'sum'],
+  ['chat_photos', 'Photos sent', 'photos', 'sum'], ['chat_videos', 'Videos sent', 'videos', 'sum'], ['chat_voice_notes', 'Voice notes sent', 'notes', 'sum'],
+  ['chat_media_mb', 'Media sent', 'MB', 'sum'], ['chat_media_rejected', 'Media turned away', 'files', 'sum'], ['chat_reactions', 'Reactions', 'reactions', 'sum'],
+  ['chat_messages_reported', 'Messages reported', 'reports', 'sum'], ['chat_messages_removed', 'Messages removed by moderators', 'messages', 'sum']
+];
 
 const RULES: [string, string, string, string, string, number, number, number, number, string][] = [
   ['territory', 'minLoopLengthMeters', 'Minimum loop length', 'Shortest run that can claim land.', 'm', 1000, 200, 10000, 50, 'Loop'],
@@ -88,7 +97,7 @@ export function extraFixture(fn: string): unknown {
       return {
         catalog,
         versions: [
-          { version: 'territory-2026.11.0-proposed+ops.1', family: 'territory', overrides: { minLoopLengthMeters: 800 }, values: values('territory', { minLoopLengthMeters: 800 }), note: 'Shorter loops for the Clifton pilot', is_builtin: false, created_at: ago(60 * 26), created_by: 'bilal', seasons: 1 },
+          { version: 'territory-2026.11.0-proposed+ops.1', family: 'territory', overrides: { minLoopLengthMeters: 800 }, values: values('territory', { minLoopLengthMeters: 800 }), note: 'Shorter loops for the Clifton pilot', is_builtin: false, created_at: ago(60 * 26), created_by: 'Bilal Zaidi', seasons: 1 },
           { version: 'territory-2026.11.0-proposed', family: 'territory', overrides: {}, values: values('territory'), note: 'Built-in defaults', is_builtin: true, created_at: ago(60 * 24 * 9), created_by: null, seasons: 2 },
           { version: 'speed-2026.11.0-proposed', family: 'speed', overrides: {}, values: values('speed'), note: 'Built-in defaults', is_builtin: true, created_at: ago(60 * 24 * 9), created_by: null, seasons: 2 }
         ],
@@ -101,8 +110,8 @@ export function extraFixture(fn: string): unknown {
         rate_limits: [
           ['post', 'Posts', 10, 3600], ['comment', 'Comments', 60, 3600], ['follow', 'Follow requests', 60, 3600], ['report', 'Reports', 20, 86400],
           ['route_proposal', 'Route proposals', 5, 86400], ['support_ticket', 'Support conversations', 12, 3600], ['support_message', 'Support replies', 60, 3600],
-          ['club_create', 'New clubs', 3, 86400], ['create_event', 'New events', 10, 86400], ['join_event', 'Event joins', 30, 3600], ['club_invite', 'Club invites', 100, 86400],
-          ['club_email_invite', 'Club email invites', 50, 86400], ['activity_link', 'Share links', 20, 86400], ['reclaim', 'Reclaims', 30, 3600], ['export', 'Data exports', 3, 86400]
+          ['club_create', 'New groups', 3, 86400], ['create_event', 'New events', 10, 86400], ['join_event', 'Event joins', 30, 3600], ['club_invite', 'Group invites', 100, 86400],
+          ['club_email_invite', 'Group email invites', 50, 86400], ['story_reply', 'Story replies', 60, 3600], ['activity_link', 'Share links', 20, 86400], ['reclaim', 'Reclaims', 30, 3600], ['export', 'Data exports', 3, 86400]
         ].map(([action, label, d, w]) => ({ action, label, default: d, window_seconds: w })),
         can_edit: true,
         can_apply: true
@@ -113,7 +122,7 @@ export function extraFixture(fn: string): unknown {
         counts: { active: 6, suspended: 1, all: 7 },
         items: runners.map(([id, handle, display_name, status, runs, distance_m, last, city], i) => ({
           id, handle, display_name, status, created_at: ago(60 * 24 * (40 - i * 5)), onboarding_completed_at: runs ? ago(60 * 24 * (40 - i * 5)) : null, avatar_kind: 'style',
-          city_label: city, runs, distance_m, last_run_at: last == null ? null : ago(last), loops: Math.round(runs / 3), roles: handle === 'ayesha.k' ? ['moderator', 'support'] : []
+          city_label: city, runs, distance_m, last_run_at: last == null ? null : ago(last), loops: Math.round(runs / 3)
         }))
       };
     case 'ops_user_overview':
@@ -129,8 +138,10 @@ export function extraFixture(fn: string): unknown {
         devices: [{ platform: 'ios', last_seen_at: ago(60 * 3), disabled: false }],
         consents: [{ kind: 'territory_competition', granted: true, version: '2026-11', created_at: ago(60 * 24 * 35) }, { kind: 'marketing', granted: false, version: '2026-11', created_at: ago(60 * 24 * 35) }],
         lifecycle: { exports: [], deletion: null },
-        roles: [],
-        staff_actions: [{ id: 301, action: 'user_signed_out', object_type: 'profile', created_at: ago(60 * 24), reason: 'Reported a lost phone', actor: 'ayesha.k' }],
+        staff_actions: [{ id: 301, action: 'user_signed_out', object_type: 'profile', created_at: ago(60 * 24), reason: 'Reported a lost phone', actor: 'Ayesha Khan' }],
+        sharing: { live_links: 1, friends_sharing: true, live_links_enabled: true, friends_live_enabled: true },
+        chat: { enabled: true, media_enabled: true, voice_enabled: true, messages_from: 'mutual', read_receipts: true, typing: false,
+          dms: 6, groups: 2, messages_24h: 14, messages_7d: 96, media_30d: 11, messages_reported: 1, messages_removed: 0, blocked_by: 0 },
         can_manage: true,
         is_self: false
       };
@@ -140,28 +151,30 @@ export function extraFixture(fn: string): unknown {
         items: [
           ['t1', 'App closes when I open the map', 'bug', 'open', 'high', true, 'saba_runs', 'Saba Qureshi', null, 'It closes as soon as the map loads, since the last update.', 'runner', 60 * 7, 'ios', '1.4.0'],
           ['t2', 'Loop not counted near the flyover', 'competition', 'open', 'normal', true, 'trailhawk', 'Hamza Ali', null, 'The tunnel under the flyover has no GPS, is that why?', 'runner', 42, 'ios', '1.4.0'],
-          ['t3', 'Please add a dark map style', 'feedback', 'open', 'low', false, 'mahnoor', 'Mahnoor Iqbal', 'bilal', 'Thanks! Adding it to the list. Which screens matter most?', 'staff', 95, 'android', '1.3.2'],
-          ['t4', 'Change my handle', 'account', 'pending', 'normal', false, 'run_with_raza', 'Raza Shah', 'ayesha.k', 'You can change it once a month from Edit profile.', 'staff', 60 * 26, 'android', '1.4.0'],
-          ['t5', 'Someone keeps following me', 'safety', 'open', 'urgent', true, 'fatima.runs', 'Fatima Noor', 'bilal', 'They comment on every run and know where I start.', 'runner', 18, 'ios', '1.4.0']
+          ['t3', 'Please add a dark map style', 'feedback', 'open', 'low', false, 'mahnoor', 'Mahnoor Iqbal', 'Bilal Zaidi', 'Thanks! Adding it to the list. Which screens matter most?', 'staff', 95, 'android', '1.3.2'],
+          ['t4', 'Change my handle', 'account', 'pending', 'normal', false, 'run_with_raza', 'Raza Shah', 'Ayesha Khan', 'You can change it once a month from Edit profile.', 'staff', 60 * 26, 'android', '1.4.0'],
+          ['t5', 'Someone keeps following me', 'safety', 'open', 'urgent', true, 'fatima.runs', 'Fatima Noor', 'Bilal Zaidi', 'They comment on every run and know where I start.', 'runner', 18, 'ios', '1.4.0']
         ].map(([id, subject, category, status, priority, unread, handle, name, assignee, body, from, min, platform, app]) => ({
           id, subject, category, status, priority, staff_unread: unread, created_at: ago(Number(min) + 30), last_message_at: ago(Number(min)), last_runner_message_at: ago(Number(min)),
           first_response_at: from === 'staff' ? ago(Number(min)) : null, platform, app_version: app, runner: { id: `r-${handle}`, handle, display_name: name, status: 'active' },
-          assignee: assignee ? { id: `s-${assignee}`, handle: assignee, display_name: assignee } : null, last_message: { body, from, internal: false, at: ago(Number(min)) }, messages: from === 'staff' ? 2 : 1
+          assignee: assignee ? { id: `s-${String(assignee).split(' ')[0]!.toLowerCase()}`, name: assignee } : null, last_message: { body, from, internal: false, at: ago(Number(min)) }, messages: from === 'staff' ? 2 : 1
         }))
       };
     case 'ops_support_ticket':
       return {
         ticket: { id: 't2', user_id: 'c2', category: 'competition', subject: 'Loop not counted near the flyover', status: 'open', priority: 'normal', assigned_to: null, app_version: '1.4.0', platform: 'ios', device: 'Apple iPhone 15 OS 19.1', context: {}, created_at: ago(60 * 5), last_message_at: ago(42), first_response_at: ago(60 * 4), solved_at: null },
-        runner: { id: 'c2', handle: 'trailhawk', display_name: 'Hamza Ali', status: 'active', joined_at: ago(60 * 24 * 35), avatar_kind: 'style', runs: 88, last_run_at: ago(2), tickets: 2 },
+        runner: { id: 'c2', handle: 'trailhawk', display_name: 'Hamza Ali', status: 'active', joined_at: ago(60 * 24 * 35), avatar_kind: 'style', runs: 88, last_run_at: ago(2), tickets: 2,
+          sharing: { live_links: 2, friends_sharing: true, live_links_enabled: true, friends_live_enabled: true },
+          chat: { enabled: true, media_enabled: false, voice_enabled: true, messages_from: 'followers', read_receipts: false, typing: true } },
         assignee: null,
         messages: [
           { id: 'm1', from: 'runner', body: 'I ran the Sea View loop this morning but it says "not counted". The tunnel under the flyover has no GPS, is that why?', internal: false, at: ago(60 * 5), author: null },
-          { id: 'm2', from: 'staff', body: 'Thanks Hamza. A gap longer than 10 seconds breaks a loop, and the tunnel is about 40 seconds. Could you send the time of the run so we can check?', internal: false, at: ago(60 * 4), author: 'ayesha.k' },
-          { id: 'm3', from: 'staff', body: 'Several reports about this tunnel. Worth an exclusion or a longer gap allowance next season.', internal: true, at: ago(60 * 4 - 2), author: 'ayesha.k' },
+          { id: 'm2', from: 'staff', body: 'Thanks Hamza. A gap longer than 10 seconds breaks a loop, and the tunnel is about 40 seconds. Could you send the time of the run so we can check?', internal: false, at: ago(60 * 4), author: 'Ayesha Khan' },
+          { id: 'm3', from: 'staff', body: 'Several reports about this tunnel. Worth an exclusion or a longer gap allowance next season.', internal: true, at: ago(60 * 4 - 2), author: 'Ayesha Khan' },
           { id: 'm4', from: 'runner', body: 'Around 6:10 am. Same thing happened last week.', internal: false, at: ago(42), author: null }
         ],
         other_tickets: [{ id: 't9', subject: 'Movement points missing', status: 'solved', created_at: ago(60 * 24 * 12) }],
-        agents: [{ id: 's-bilal', handle: 'bilal', display_name: 'Bilal Zaidi' }, { id: 's-ayesha', handle: 'ayesha.k', display_name: 'Ayesha Khan' }],
+        agents: [{ id: 's-bilal', name: 'Bilal Zaidi' }, { id: 's-ayesha', name: 'Ayesha Khan' }],
         me: 's-bilal'
       };
     case 'ops_metrics': {
@@ -174,21 +187,50 @@ export function extraFixture(fn: string): unknown {
         land_km2: runs.map((r) => Math.round(r * 0.024 * 10) / 10), signups: wave(n, 22, 9, 4), onboarded: wave(n, 18, 7, 4), posts: wave(n, 40, 12, 2), comments: wave(n, 120, 30, 3),
         follows: wave(n, 55, 14, 5), club_joins: wave(n, 12, 5, 6), reports: wave(n, 6, 3, 7), moderation_resolved: wave(n, 5, 3, 8), integrity_opened: wave(n, 2, 2, 9),
         route_proposals: wave(n, 2, 1, 1), support_opened: wave(n, 4, 2, 2), support_solved: wave(n, 4, 2, 3), support_first_response_min: wave(n, 38, 15, 4),
-        pushes_sent: wave(n, 900, 200, 5), emails_sent: wave(n, 140, 40, 6), jobs_dead: wave(n, 1, 1, 7)
+        pushes_sent: wave(n, 900, 200, 5), emails_sent: wave(n, 140, 40, 6), jobs_dead: wave(n, 1, 1, 7),
+        // Running tools: they started on 25 Nov, so earlier days are empty.
+        planned_routes_created: wave(n, 34, 10, 2), route_snap_requests: wave(n, 1300, 300, 3), live_links_started: wave(n, 46, 12, 4),
+        live_links_opened: wave(n, 31, 9, 4), running_now_peak: wave(n, 52, 14, 5), friends_live_runs: wave(n, 70, 18, 6),
+        route_proposals_stretch: wave(n, 2, 1, 7), route_proposals_a_to_b: wave(n, 1, 1, 8), route_review_hours_median: wave(n, 22, 9, 9),
+        gear_added: wave(n, 9, 4, 1), runs_with_gear: runs.map((r) => Math.round(r * 0.34)), gear_reminders_sent: wave(n, 3, 2, 2),
+        // Chat: in house since 2 Dec, so only the last two days have figures.
+        chat_messages: wave(n, 1800, 400, 1), chat_senders: wave(n, 240, 50, 2), chat_dms_started: wave(n, 60, 18, 3), chat_photos: wave(n, 160, 40, 4),
+        chat_videos: wave(n, 14, 5, 5), chat_voice_notes: wave(n, 55, 15, 6), chat_media_mb: wave(n, 420, 90, 7), chat_media_rejected: wave(n, 2, 1, 8),
+        chat_reactions: wave(n, 640, 120, 9), chat_messages_reported: wave(n, 3, 2, 1), chat_messages_removed: wave(n, 1, 1, 2),
+        // Stories and the group counts: new with the navigation change, so only the last day has figures.
+        stories_posted: wave(n, 120, 30, 3), story_views: wave(n, 1900, 400, 4), story_replies: wave(n, 85, 20, 5), stories_reported: wave(n, 1, 1, 6),
+        groups_public: wave(n, 64, 2, 7), groups_private: wave(n, 210, 4, 8), group_posts_waiting: wave(n, 6, 3, 9)
       };
+      series.chat_group_messages = series.chat_messages!.map((v) => Math.round(v * 0.35));
+      for (const k of RUNNING_TOOLS) series[k] = series[k]!.map((v, i) => (i < n - 8 ? 0 : v));
+      for (const [k] of CHAT) series[k] = series[k]!.map((v, i) => (i < n - 2 ? 0 : v));
+      for (const k of ['stories_posted', 'story_views', 'story_replies', 'stories_reported', 'groups_public', 'groups_private', 'group_posts_waiting']) series[k] = series[k]!.map((v, i) => (i < n - 1 ? 0 : v));
       const sum = (a: number[]) => a.reduce((s, v) => s + v, 0);
-      const totals = Object.fromEntries(Object.entries(series).map(([k, v]) => [k, k === 'support_first_response_min' ? sum(v) / v.length : k === 'active_runners' ? 1840 : sum(v)]));
+      const average = (a: number[]) => { const d = a.filter((v) => v > 0); return d.length ? sum(d) / d.length : 0; };
+      const totals = Object.fromEntries(Object.entries(series).map(([k, v]) => [k,
+        k === 'support_first_response_min' || k === 'route_review_hours_median' ? average(v) : k === 'running_now_peak' || k === 'groups_public' || k === 'groups_private' || k === 'group_posts_waiting' ? Math.max(...v) : k === 'active_runners' ? 1840 : k === 'chat_senders' ? 410 : sum(v)]));
       const previous = Object.fromEntries(Object.entries(totals).map(([k, v]) => [k, Math.round(Number(v) * 0.88)]));
       const catalogRows = [
         ['active_runners', 'Active runners', 'runners', 'distinct', 'Running'], ['runs', 'Runs', 'runs', 'sum', 'Running'], ['distance_km', 'Distance', 'km', 'sum', 'Running'],
         ['moving_hours', 'Time moving', 'h', 'sum', 'Running'], ['loops_claimed', 'Loops that claimed land', 'loops', 'sum', 'Territory'], ['loops_rejected', 'Loops not counted', 'loops', 'sum', 'Territory'],
         ['land_cells', 'Land cells captured', 'cells', 'sum', 'Territory'], ['land_km2', 'Land captured', 'km²', 'sum', 'Territory'], ['signups', 'Sign-ups', 'runners', 'sum', 'Growth'],
-        ['onboarded', 'Finished onboarding', 'runners', 'sum', 'Growth'], ['posts', 'Posts', 'posts', 'sum', 'Community'], ['comments', 'Comments', 'comments', 'sum', 'Community'],
-        ['follows', 'New follows', 'follows', 'sum', 'Community'], ['club_joins', 'Club joins', 'joins', 'sum', 'Community'], ['reports', 'Reports', 'reports', 'sum', 'Trust & safety'],
+        ['onboarded', 'Finished onboarding', 'runners', 'sum', 'Growth'], ['posts', 'Posts', 'posts', 'sum', 'Social'], ['comments', 'Comments', 'comments', 'sum', 'Social'],
+        ['follows', 'New follows', 'follows', 'sum', 'Social'], ['club_joins', 'Group joins', 'joins', 'sum', 'Social'], ['reports', 'Reports', 'reports', 'sum', 'Trust & safety'],
         ['moderation_resolved', 'Moderation cases resolved', 'cases', 'sum', 'Trust & safety'], ['integrity_opened', 'Integrity cases opened', 'cases', 'sum', 'Trust & safety'],
         ['route_proposals', 'Route proposals', 'proposals', 'sum', 'Trust & safety'], ['support_opened', 'Support conversations', 'conversations', 'sum', 'Support'],
         ['support_solved', 'Support solved', 'conversations', 'sum', 'Support'], ['support_first_response_min', 'First response (median)', 'min', 'median', 'Support'],
-        ['pushes_sent', 'Push notifications sent', 'pushes', 'sum', 'Platform'], ['emails_sent', 'Emails sent', 'emails', 'sum', 'Platform'], ['jobs_dead', 'Jobs that failed', 'jobs', 'sum', 'Platform']
+        ['pushes_sent', 'Push notifications sent', 'pushes', 'sum', 'Platform'], ['emails_sent', 'Emails sent', 'emails', 'sum', 'Platform'], ['jobs_dead', 'Jobs that failed', 'jobs', 'sum', 'Platform'],
+        ['planned_routes_created', 'Planned routes saved', 'routes', 'sum', 'Running tools'], ['route_snap_requests', 'Path-following requests', 'requests', 'sum', 'Running tools'],
+        ['live_links_started', 'Live links started', 'links', 'sum', 'Running tools'], ['live_links_opened', 'Live links opened', 'links', 'sum', 'Running tools'],
+        ['running_now_peak', 'Most runners out at once', 'runners', 'max', 'Running tools'], ['friends_live_runs', 'Runs shared live with friends', 'runs', 'sum', 'Running tools'],
+        ['route_proposals_stretch', 'Proposals from part of a run', 'proposals', 'sum', 'Running tools'], ['route_proposals_a_to_b', 'Start-to-finish proposals', 'proposals', 'sum', 'Running tools'],
+        ['route_review_hours_median', 'Route review time (median)', 'h', 'median', 'Running tools'], ['gear_added', 'Pairs of shoes added', 'pairs', 'sum', 'Running tools'],
+        ['runs_with_gear', 'Runs with shoes', 'runs', 'sum', 'Running tools'], ['gear_reminders_sent', 'Shoe reminders sent', 'reminders', 'sum', 'Running tools'],
+        ...CHAT.map(([key, label, unit, agg]) => [key, label, unit, agg, 'Chat']),
+        ['stories_posted', 'Stories posted', 'stories', 'sum', 'Stories'], ['story_views', 'Story views', 'views', 'sum', 'Stories'],
+        ['story_replies', 'Story replies', 'replies', 'sum', 'Stories'], ['stories_reported', 'Stories reported', 'reports', 'sum', 'Stories'],
+        ['groups_public', 'Public groups', 'groups', 'max', 'Groups'], ['groups_private', 'Private groups', 'groups', 'max', 'Groups'],
+        ['group_posts_waiting', 'Posts waiting for approval', 'posts', 'max', 'Groups']
       ].map(([key, label, unit, agg, group]) => ({ key, label, unit, agg, group }));
       return { time_zone: 'Asia/Karachi', from: days[0], to: days[n - 1], previous_from: day(2 * n - 1), previous_to: day(n), refreshed_at: ago(3), catalog: catalogRows, days, series, totals, previous };
     }
@@ -221,8 +263,8 @@ export function extraFixture(fn: string): unknown {
     case 'ops_sql_saved':
       return {
         queries: [
-          { id: 'q1', name: 'Runs per city this week', sql: "select r.city_label, count(*) as runs\n  from runs x join runners r on r.id = x.user_id\n where x.started_at > now() - interval '7 days'\n group by 1 order by 2 desc", shared: true, mine: true, owner: 'bilal', updated_at: ago(60 * 24) },
-          { id: 'q2', name: 'Why loops are not counted', sql: 'select unnest(reasons) as reason, count(*)\n  from loop_claims where status in (\'unranked\', \'invalid\')\n group by 1 order by 2 desc', shared: false, mine: true, owner: 'bilal', updated_at: ago(60 * 3) }
+          { id: 'q1', name: 'Runs per city this week', sql: "select r.city_label, count(*) as runs\n  from runs x join runners r on r.id = x.user_id\n where x.started_at > now() - interval '7 days'\n group by 1 order by 2 desc", shared: true, mine: true, owner: 'Bilal Zaidi', updated_at: ago(60 * 24) },
+          { id: 'q2', name: 'Why loops are not counted', sql: 'select unnest(reasons) as reason, count(*)\n  from loop_claims where status in (\'unranked\', \'invalid\')\n group by 1 order by 2 desc', shared: false, mine: true, owner: 'Bilal Zaidi', updated_at: ago(60 * 3) }
         ],
         history: [{ sql: 'select count(*) from runners', rows: 1, ms: 12, error: null, at: ago(14) }, { sql: 'select * from profiles', rows: 0, ms: 3, error: 'relation "profiles" does not exist', at: ago(16) }]
       };

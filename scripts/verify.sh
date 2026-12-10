@@ -31,9 +31,10 @@ skip() {
 
 secret_scan() {
   # Real credential shapes only; placeholders in .env.example files are empty. Public client identifiers
-  # (Supabase publishable keys, PostHog project keys) are allowed in apps/mobile/.env.example by design.
+  # (Supabase publishable keys, PostHog project keys) are allowed in apps/mobile/.env.example by design;
+  # PostHog personal API keys (phx_, used for source-map upload) are secrets.
   # Service-role JWTs are matched on the base64 forms of "service_role" (three byte alignments).
-  local pattern='(sb_secret_[A-Za-z0-9_-]{10,}|\bsk_[A-Za-z0-9]{20,}|whsec_[A-Za-z0-9+/=]{20,}|\bre_[A-Za-z0-9]{8}_[A-Za-z0-9]{16,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|sntrys_[A-Za-z0-9]{20,}|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*(c2VydmljZV9yb2xl|NlcnZpY2Vfcm9sZ|zZXJ2aWNlX3JvbG))'
+  local pattern='(sb_secret_[A-Za-z0-9_-]{10,}|\bsk_[A-Za-z0-9]{20,}|whsec_[A-Za-z0-9+/=]{20,}|\bre_[A-Za-z0-9]{8}_[A-Za-z0-9]{16,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|phx_[A-Za-z0-9]{20,}|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*(c2VydmljZV9yb2xl|NlcnZpY2Vfcm9sZ|zZXJ2aWNlX3JvbG))'
   if git ls-files -z | xargs -0 grep -nE "$pattern" -- 2>/dev/null | grep -vE '^(package-lock\.json|scripts/verify\.sh):'; then
     echo "possible secret committed (see matches above)"; return 1
   fi
@@ -50,7 +51,6 @@ echo "Loopfield verification — $(date -u +%Y-%m-%dT%H:%MZ)"
 step "core copy in sync (sync-core --check)" node scripts/sync-core.mjs --check
 step "pilot update env matches build profile" node scripts/check-pilot-env.mjs
 step "typecheck: core, worker, mobile" npm run typecheck --silent
-step "typecheck: scripts" npx tsc -p scripts/tsconfig.json
 step "unit tests: rules engine (vitest)" npm run test:core --silent
 if command -v psql >/dev/null && { [[ -n "${PGTEST_URL:-}" ]] || [[ -x "${PGBIN:-/usr/lib/postgresql/16/bin}/pg_ctl" ]]; }; then
   step "database: migrations + pgTAP" bash scripts/test-db.sh

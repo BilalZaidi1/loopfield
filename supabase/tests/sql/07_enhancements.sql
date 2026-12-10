@@ -9,9 +9,8 @@ insert into auth.users (id, email) values
   ('a7300000-0000-4000-8000-000000000003', 'reviewer@example.test'),
   ('a7400000-0000-4000-8000-000000000004', 'operator@example.test'),
   ('a7500000-0000-4000-8000-000000000005', 'organizer@example.test');
-insert into public.staff_roles (user_id, role) values
-  ('a7300000-0000-4000-8000-000000000003', 'integrity_reviewer'),
-  ('a7400000-0000-4000-8000-000000000004', 'territory_operator');
+select internal.make_console_user('a7300000-0000-4000-8000-000000000003', 'Reviewer', array['integrity_reviewer']);
+select internal.make_console_user('a7400000-0000-4000-8000-000000000004', 'Operator', array['territory_operator']);
 
 create function pg_temp.as_user(p uuid) returns void language sql as $$
   select set_config('request.jwt.claims', json_build_object('sub', p, 'role', 'authenticated')::text, true);

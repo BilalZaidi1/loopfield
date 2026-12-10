@@ -2,7 +2,6 @@ import {
   scrubText,
   verifyRevenueCatAuthorization,
   verifyStandardWebhook,
-  verifyStreamWebhook,
   type RcEvent
 } from '../core/index.ts';
 import type { Sql } from '../clients.ts';
@@ -10,24 +9,6 @@ import { AUTH_NOTIFICATION_ACTIONS, authEmail, isAuthEmailAction, sha256Hex, typ
 import { requireKeys, type ServerEnv } from '../env.ts';
 import { HttpError } from '../http.ts';
 import { applyEvent } from '../jobs/billing.ts';
-
-/** Stream Chat webhook → safe in-app notification + single push path (no message text stored). */
-export async function handleStreamWebhook(sql: Sql, env: ServerEnv, raw: string, headers: Headers): Promise<{ handled: boolean }> {
-  const cfg = requireKeys(env, ['STREAM_API_KEY', 'STREAM_API_SECRET']);
-  const ok = await verifyStreamWebhook(raw, { signature: headers.get('x-signature'), apiKey: headers.get('x-api-key') }, { apiKey: cfg.STREAM_API_KEY, apiSecret: cfg.STREAM_API_SECRET });
-  if (!ok) throw new HttpError(401, 'invalid_signature');
-  const event = JSON.parse(raw) as { type: string; channel_id?: string; message?: { id: string; user?: { id: string } }; user?: { id: string } };
-  if (event.type !== 'message.new' || !event.message?.id || !event.channel_id) return { handled: false };
-  const inserted = await sql`insert into internal.webhook_events (provider, event_id, event_type) values ('stream', ${event.message.id}, ${event.type}) on conflict do nothing returning event_id`;
-  if (!inserted.length) return { handled: false }; // duplicate delivery
-  const sender = event.message.user?.id ?? event.user?.id;
-  const [conv] = await sql`select id, member_a, member_b, frozen from public.conversations where channel_id = ${event.channel_id}`;
-  if (!conv || !sender || conv.frozen) return { handled: false };
-  const recipient = conv.member_a === sender ? conv.member_b : conv.member_a;
-  await sql`select internal.notify(${recipient}::uuid, 'message', 'message', ${sender}::uuid, 'conversation', ${conv.id}::text,
-                                   ${sql.json({ channel_id: event.channel_id })}::jsonb, ${'msg:' + event.message.id})`;
-  return { handled: true };
-}
 
 /** RevenueCat webhook: authorization header, idempotent by event id, monotonic per entitlement, then REST reconciliation. */
 export async function handleRevenueCatWebhook(sql: Sql, env: ServerEnv, raw: string, authorization: string | null): Promise<{ applied: boolean; duplicate: boolean }> {
@@ -71,7 +52,7 @@ export async function handleResendWebhook(sql: Sql, env: ServerEnv, raw: string,
 }
 
 interface AuthHookPayload {
-  user: { id: string; email: string; new_email?: string };
+  user: { id: string; email: string; new_email?: string; app_metadata?: Record<string, unknown> };
   email_data: {
     token: string; token_hash: string; redirect_to: string; email_action_type: string; site_url: string; token_new?: string; token_hash_new?: string;
     /** Security notifications (password, email, phone, sign-in method and verification method changes). */
@@ -94,10 +75,12 @@ export async function handleAuthEmailHook(env: ServerEnv, raw: string, headers: 
     return;
   }
   const action: AuthEmailAction = d.email_action_type;
+  // Back-office accounts (internal.console_users) get console wording, and a reset link to the console's own page.
+  const isConsole = user.app_metadata?.loopfield_account === 'console';
   if (AUTH_NOTIFICATION_ACTIONS.includes(action)) {
     // Security notices go to the address that could be losing control: the old one after an email change.
     const to = action === 'email_changed_notification' && d.old_email ? d.old_email : user.email;
-    const content = authEmail(env.APP_NAME, action, { url: null, token: '', oldEmail: d.old_email, newEmail: user.email, provider: d.provider, factorType: d.factor_type });
+    const content = authEmail(env.APP_NAME, action, { url: null, token: '', oldEmail: d.old_email, newEmail: user.email, provider: d.provider, factorType: d.factor_type, console: isConsole });
     const key = headers.get('webhook-id') ?? `${user.id}:${action}:${Math.floor(Date.now() / 60_000)}`;
     await send({ to, ...content, tag: `auth_${action}`, idempotencyKey: `auth-${await sha256Hex(key + action)}` });
     return;
@@ -109,14 +92,17 @@ export async function handleAuthEmailHook(env: ServerEnv, raw: string, headers: 
     // Secure email change: confirm on both the current and the new address.
     messages.push({ to: user.email, action: 'email_change', url: verifyUrl(d.token_hash_new ?? d.token_hash, 'email_change'), token: d.token, key: d.token_hash });
     messages.push({ to: user.new_email, action: 'email_change_new', url: verifyUrl(d.token_hash, 'email_change'), token: d.token_new ?? d.token, key: d.token_hash + ':new' });
+  } else if (isConsole && action === 'recovery') {
+    // The app's link would open the app; the console verifies the token on its /welcome page instead (code only
+    // when CONSOLE_URL is not set).
+    const url = env.CONSOLE_URL ? `${env.CONSOLE_URL}/welcome?token_hash=${encodeURIComponent(d.token_hash)}&type=recovery` : null;
+    messages.push({ to: user.email, action, url, token: d.token, key: d.token_hash || d.token });
   } else {
     const type = action === 'signup' ? 'signup' : action;
     messages.push({ to: user.email, action, url: action === 'reauthentication' ? null : verifyUrl(d.token_hash, type), token: d.token, key: d.token_hash || d.token });
   }
   for (const m of messages) {
-    const content = authEmail(env.APP_NAME, m.action, { url: m.url, token: m.token });
+    const content = authEmail(env.APP_NAME, m.action, { url: m.url, token: m.token, console: isConsole });
     await send({ to: m.to, ...content, tag: `auth_${m.action}`, idempotencyKey: `auth-${await sha256Hex(m.key + m.action)}` });
   }
 }
-
-export const safeLog = (msg: string) => console.log(scrubText(msg));

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -37,10 +37,40 @@ const BlockContext = createContext<Block | null>(null);
 export const useBlock = () => useContext(BlockContext);
 const SurfaceContext = createContext(0);
 
+/**
+ * Where a Row sits: how far its container pads it on each side, and the container's fill. A highlighted row
+ * runs its band out to the container's edges with it, so the band lines up with the card instead of floating
+ * inside it. Cards (and so list groups) set it; anything else that holds highlighted rows uses RowFrame.
+ */
+interface RowFrameValue {
+  inset: number;
+  fill: string;
+}
+const RowFrameContext = createContext<RowFrameValue | null>(null);
+/** Inside a highlighted row: the container's fill, which avatars and icon tiles use to stand off the band. */
+const RowBandContext = createContext<string | null>(null);
+
+/**
+ * For highlighted Rows outside a Card or ListGroup (a map panel, say): the horizontal padding of the container
+ * that holds them and its fill. The container must not clip its sides, so a scroll view inside a padded panel
+ * runs out to the panel's edges and pads its content instead.
+ */
+export function RowFrame({ inset, fill, children }: { inset: number; fill: string; children: ReactNode }) {
+  const value = useMemo(() => ({ inset, fill }), [inset, fill]);
+  return <RowFrameContext.Provider value={value}>{children}</RowFrameContext.Provider>;
+}
+
+const numeric = (v: unknown): number | undefined => (typeof v === 'number' ? v : undefined);
+
 /** Set once at start-up: when the app fonts failed to load, text falls back to system weights. */
 let customFontsActive = true;
 export function setCustomFontsActive(active: boolean): void {
   customFontsActive = active;
+}
+
+/** Body text for a bespoke text input (chat composer), with the same font fallback as `Txt`. */
+export function inputTextStyle(): TextStyle[] {
+  return [type.body as TextStyle, customFontsActive ? {} : { fontFamily: undefined }];
 }
 
 const FALLBACK_WEIGHT: Record<TypeVariant, TextStyle['fontWeight']> = {
@@ -429,12 +459,20 @@ export function Card({ children, style, onPress, accessibilityLabel, tone = 'sur
   const level = useContext(SurfaceContext);
   const block = tone !== 'surface' && tone !== 'soft' ? t.blocks[tone] : null;
   const bg = block ? block.bg : tone === 'soft' ? p.primarySoft : level > 0 ? p.surfaceAlt : p.surface;
+  const pad = padded ? (block ? spacing.xxl : spacing.xl) : 0;
+  // The side padding the rows inside really get: a style can override it (list groups pad 16). A card with no
+  // side padding leaves its rows no room for a band, so they fall back to the pill.
+  const flat = StyleSheet.flatten(style);
+  const inset = numeric(flat?.paddingHorizontal) ?? numeric(flat?.padding) ?? pad;
+  const frame = useMemo(() => (inset > 0 ? { inset, fill: bg } : null), [inset, bg]);
   const content = (
     <SurfaceContext.Provider value={level + 1}>
-      <BlockContext.Provider value={block}>{children}</BlockContext.Provider>
+      <BlockContext.Provider value={block}>
+        <RowFrameContext.Provider value={frame}>{children}</RowFrameContext.Provider>
+      </BlockContext.Provider>
     </SurfaceContext.Provider>
   );
-  const boxStyle = [styles.card, { backgroundColor: bg, borderRadius: block ? 28 : radius.lg, padding: padded ? (block ? spacing.xxl : spacing.xl) : 0 }, style];
+  const boxStyle = [styles.card, { backgroundColor: bg, borderRadius: block ? 28 : radius.lg, padding: pad }, style];
   if (!onPress) return <View style={boxStyle}>{content}</View>;
   return (
     <PressableScale onPress={onPress} scaleTo={0.985} accessibilityRole="button" accessibilityLabel={accessibilityLabel} style={boxStyle}>
@@ -492,20 +530,29 @@ export function Row({ title, subtitle, right, onPress, accessibilityLabel, leadi
   /** Ranked lists: "01." prefix. */
   rank?: number;
   destructive?: boolean;
-  /** Emphasise the row (your own entry in a ranking). */
+  /**
+   * Emphasise the row (your own entry in a ranking, an unread item). In a Card, ListGroup or RowFrame the band
+   * runs edge to edge across the container, clipped by its corners, and the row's content stays in line with
+   * the other rows; back-to-back highlighted rows keep a thin divider. Elsewhere it is a rounded pill.
+   */
   highlight?: boolean;
 }) {
   const { palette: p } = useTheme();
   const block = useBlock();
+  const frame = useContext(RowFrameContext);
   const titleColor = destructive ? p.danger : undefined;
   const label = accessibilityLabel ?? [rank ? `${rank}.` : null, title, subtitle, value].filter(Boolean).join(', ');
-  const inner = (
-    <View style={[styles.row, { borderColor: block ? block.chip : p.border }, highlight ? { backgroundColor: p.primarySoft, marginHorizontal: -spacing.md, paddingHorizontal: spacing.md, borderRadius: radius.md, borderBottomWidth: 0 } : null]}>
+  const fill = frame?.fill ?? p.surface;
+  // The band never matches what it sits on: a soft card gets a plain band, a colour block its chip colour.
+  const band = block ? block.chip : fill === p.primarySoft ? p.surface : p.primarySoft;
+  const row = (
+    <View style={[styles.row, { borderColor: highlight ? band : block ? block.chip : p.border }, highlight && frame ? { marginHorizontal: frame.inset } : null]}>
       {rank !== undefined ? (
         <Txt variant="label" color="textMuted" tabular style={{ width: 30 }}>{`${String(rank).padStart(2, '0')}.`}</Txt>
       ) : null}
       {icon ? (
-        <View style={[styles.rowIcon, { backgroundColor: destructive ? p.dangerSoft : block ? block.chip : p.primarySoft }]}>
+        // On the band the tile takes the container's fill, or it would vanish into the band.
+        <View style={[styles.rowIcon, { backgroundColor: destructive ? p.dangerSoft : highlight ? fill : block ? block.chip : p.primarySoft }]}>
           <Icon name={icon} color={destructive ? p.danger : block ? block.fg : p.primary} size={20} />
         </View>
       ) : null}
@@ -518,10 +565,23 @@ export function Row({ title, subtitle, right, onPress, accessibilityLabel, leadi
       {right ?? (onPress && rank === undefined ? <Icon name="chevron-right" color={block ? block.fgMuted : p.textSubtle} size={20} /> : null)}
     </View>
   );
-  if (!onPress) return <View accessible accessibilityLabel={label}>{inner}</View>;
+  // The band starts a hairline early, over the separator of the row above, and opens with a hairline in the
+  // container's fill: between two highlighted rows that reads as their divider, under a plain row it is unseen.
+  const bandStyle: ViewStyle | null = !highlight
+    ? null
+    : frame
+      ? { backgroundColor: band, marginHorizontal: -frame.inset, marginTop: -StyleSheet.hairlineWidth }
+      : { backgroundColor: band, marginHorizontal: -spacing.md, paddingHorizontal: spacing.md, borderRadius: radius.md };
+  const body = highlight ? (
+    <RowBandContext.Provider value={fill}>
+      {frame ? <View style={{ height: StyleSheet.hairlineWidth, marginHorizontal: frame.inset, backgroundColor: fill }} /> : null}
+      {row}
+    </RowBandContext.Provider>
+  ) : row;
+  if (!onPress) return <View accessible accessibilityLabel={label} style={bandStyle}>{body}</View>;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
-      {inner}
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [bandStyle, { opacity: pressed ? 0.6 : 1 }]}>
+      {body}
     </Pressable>
   );
 }
@@ -777,6 +837,7 @@ export function TextField({ label, value, onChangeText, error, secure, multiline
 
 export function Avatar({ name, uri, size = 40, ring }: { name: string; uri?: string | null; size?: number; ring?: boolean | string }) {
   const t = useTheme();
+  const onBand = useContext(RowBandContext);
   const tint = avatarTint(name, t.scheme);
   const initials = name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   const face = uri ? (
@@ -786,7 +847,12 @@ export function Avatar({ name, uri, size = 40, ring }: { name: string; uri?: str
       <Text style={[type.label, { color: tint.fg, fontSize: Math.max(11, size * 0.36), lineHeight: Math.max(14, size * 0.44), fontFamily: customFontsActive ? type.heading.fontFamily : undefined }]}>{initials || '?'}</Text>
     </View>
   );
-  if (!ring) return face;
+  if (!ring) {
+    // On a highlighted row's band (some avatar tints are the band's colour): a 2 pt ring in the card's fill,
+    // drawn outside the avatar so the row's layout does not move.
+    if (onBand) return <View style={{ margin: -2, padding: 2, borderRadius: size / 2 + 2, backgroundColor: onBand }} accessible={false}>{face}</View>;
+    return face;
+  }
   const ringColor = typeof ring === 'string' ? ring : t.palette.primary;
   return <View style={{ padding: 3, borderRadius: size, borderWidth: 2, borderColor: ringColor }} accessible={false}>{face}</View>;
 }

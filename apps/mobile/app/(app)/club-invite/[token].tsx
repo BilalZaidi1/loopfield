@@ -21,7 +21,7 @@ export default function ClubEmailInvite() {
     try {
       const clubId = await rpc<string>('accept_club_email_invite', { p_token: token });
       const club = await rpc<{ kind: 'community' | 'group'; visibility: 'public' | 'private' } | null>('club_detail', { p_club: clubId }).catch(() => null);
-      track('club_action', { action: 'invite_accepted', club_kind: club?.kind ?? 'community', visibility: club?.visibility ?? 'private' });
+      track('club_action', { action: 'invite_accepted', club_kind: club?.kind ?? 'group', visibility: club?.visibility ?? 'private' });
       void qc.invalidateQueries({ queryKey: ['my_clubs'] });
       router.replace({ pathname: '/club/[id]', params: { id: clubId } });
     } catch (e) {

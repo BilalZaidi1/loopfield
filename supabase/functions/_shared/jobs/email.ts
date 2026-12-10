@@ -23,7 +23,6 @@ import type { JobHandler } from './context.ts';
 type Row = Record<string, unknown>;
 const str = (v: unknown) => (v === null || v === undefined ? null : String(v));
 const num = (v: unknown) => (v === null || v === undefined || v === '' ? null : Number(v));
-const kindOf = (v: unknown): 'community' | 'group' => (v === 'group' ? 'group' : 'community');
 
 /** Skips are final (recorded once); `reason` never contains the address. */
 class Skip extends Error {}
@@ -123,9 +122,9 @@ async function render(
   const objectId = str(data.object_id);
   const club = async (id: string | null) => {
     if (!id) throw new Skip('missing_club');
-    const [c] = await sql`select name, kind, status from public.clubs where id = ${id}`;
+    const [c] = await sql`select name, status from public.clubs where id = ${id}`;
     if (!c || c.status !== 'active') throw new Skip('club_gone');
-    return { name: String(c.name), kind: kindOf(c.kind) };
+    return { name: String(c.name) };
   };
   const person = async (id: string | null) => {
     if (!id) return 'A runner';
@@ -171,18 +170,18 @@ async function render(
       const c = await club(objectId);
       const [m] = await sql`select state from public.club_memberships where club_id = ${objectId} and user_id = ${o.userId}`;
       if (m && m.state !== 'invited') throw new Skip('invite_answered');
-      return clubInviteEmail(o.app, { clubName: c.name, kind: c.kind, inviter: await person(str(data.actor_id)), links: o.links(`/club/${objectId}`) });
+      return clubInviteEmail(o.app, { clubName: c.name, inviter: await person(str(data.actor_id)), links: o.links(`/club/${objectId}`) });
     }
     case 'club_approved': {
       const c = await club(objectId);
-      return clubApprovedEmail(o.app, { clubName: c.name, kind: c.kind, links: o.links(`/club/${objectId}`) });
+      return clubApprovedEmail(o.app, { clubName: c.name, links: o.links(`/club/${objectId}`) });
     }
     case 'club_ownership': {
       const c = await club(objectId);
-      return clubOwnershipEmail(o.app, { clubName: c.name, kind: c.kind, from: await person(str(data.actor_id)), links: o.links(`/club/${objectId}`) });
+      return clubOwnershipEmail(o.app, { clubName: c.name, from: await person(str(data.actor_id)), links: o.links(`/club/${objectId}`) });
     }
     case 'club_closed':
-      return clubClosedEmail(o.app, { clubName: str(data.club_name) ?? 'A community', kind: kindOf(data.kind), links: o.links('/clubs') });
+      return clubClosedEmail(o.app, { clubName: str(data.club_name) ?? 'A group', links: o.links('/clubs') });
     case 'event_registered':
     case 'event_reminder': {
       const eventId = str(data.event_id) ?? objectId;

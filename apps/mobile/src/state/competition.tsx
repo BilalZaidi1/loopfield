@@ -162,5 +162,5 @@ export function layerSubtitle(c: Competition, season?: Season | null, now = Date
     const left = days(c.ends_at);
     return left === 0 ? 'Event ends today' : `Event · ends in ${left} ${left === 1 ? 'day' : 'days'}`;
   }
-  return 'Club race · members only';
+  return 'Group race · members only';
 }

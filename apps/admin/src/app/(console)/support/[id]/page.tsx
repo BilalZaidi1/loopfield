@@ -6,9 +6,12 @@ import { viewerTimeZone } from '@/lib/tz';
 import { dateTime, humanize, platformLabel, relativeTime } from '@/lib/format';
 import type { SupportTicketDetail } from '@/lib/types';
 import { Avatar, Badge, Card, cx, KeyValue, ListGroup, PageHeader, Row } from '@/components/ui';
+import { ChatDetails } from '@/components/chat-status';
+import { LiveSharingDetails } from '@/components/live-sharing';
 import { STATUS_BADGE } from '../status';
 import { ReplyBox, TicketControls } from './reply-box';
 import { replyToTicket, updateTicket } from '../actions';
+import { endLiveLinks } from '../../runners/actions';
 
 export const metadata: Metadata = { title: 'Support conversation' };
 
@@ -32,7 +35,7 @@ export default async function SupportTicketPage({ params }: { params: Promise<{ 
               ) : (
                 <li key={m.id} className={cx('flex flex-col gap-1 max-w-[85%]', m.from === 'staff' ? 'self-end items-end' : 'self-start items-start')}>
                   <span className="type-caption text-muted">
-                    {m.from === 'runner' ? `@${t.runner?.handle ?? 'runner'}` : m.internal ? `Internal note · @${m.author ?? 'staff'}` : `@${m.author ?? 'staff'} (shown as Loopfield support)`} · <span title={dateTime(m.at, zone)}>{relativeTime(m.at)}</span>
+                    {m.from === 'runner' ? `@${t.runner?.handle ?? 'runner'}` : m.internal ? `Internal note · ${m.author ?? 'Console user'}` : `${m.author ?? 'Console user'} (shown as Loopfield support)`} · <span title={dateTime(m.at, zone)}>{relativeTime(m.at)}</span>
                   </span>
                   <div className={cx('rounded-lg px-4 py-3 type-body whitespace-pre-wrap break-words',
                     m.from === 'runner' ? 'bg-surface-alt rounded-bl-[6px]' : m.internal ? 'bg-warning-soft border border-dashed border-warning rounded-br-[6px]' : 'bg-primary-fill text-white rounded-br-[6px]')}>
@@ -61,6 +64,16 @@ export default async function SupportTicketPage({ params }: { params: Promise<{ 
                 { label: 'Conversations', value: t.runner.tickets }
               ]} />
               {can(ctx, 'users.view') ? <Link href={`/runners/${t.runner.id}`} className="type-label text-primary">Open runner profile</Link> : null}
+            </Card>
+          ) : null}
+          {t.runner ? (
+            <Card title="Live sharing">
+              <LiveSharingDetails handle={t.runner.handle} sharing={t.runner.sharing} end={endLiveLinks.bind(null, t.runner.id)} />
+            </Card>
+          ) : null}
+          {t.runner ? (
+            <Card title="Chat">
+              <ChatDetails chat={t.runner.chat} runnerStatus={t.runner.status} />
             </Card>
           ) : null}
           <Card title="Conversation">

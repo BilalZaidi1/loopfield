@@ -67,19 +67,16 @@ file_size_limit = "10MiB"
 [functions.session-ticket]
 verify_jwt = false
 import_map = "./functions/deno.json"
-[functions.activity-upload]
+[functions.route-snap]
 verify_jwt = false
 import_map = "./functions/deno.json"
-[functions.chat]
+[functions.activity-upload]
 verify_jwt = false
 import_map = "./functions/deno.json"
 [functions.account]
 verify_jwt = false
 import_map = "./functions/deno.json"
 [functions.billing-sync]
-verify_jwt = false
-import_map = "./functions/deno.json"
-[functions.stream-webhook]
 verify_jwt = false
 import_map = "./functions/deno.json"
 [functions.revenuecat-webhook]
@@ -95,5 +92,8 @@ import_map = "./functions/deno.json"
 verify_jwt = false
 import_map = "./functions/deno.json"
 [functions.email]
+verify_jwt = false
+import_map = "./functions/deno.json"
+[functions.console-users]
 verify_jwt = false
 import_map = "./functions/deno.json"

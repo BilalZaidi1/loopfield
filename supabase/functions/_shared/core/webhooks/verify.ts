@@ -2,7 +2,6 @@
 /**
  * Provider-specific webhook authentication. Each provider documents a different scheme; they are
  * deliberately implemented separately rather than through one generic check.
- *  - Stream Chat: X-Signature = hex(HMAC-SHA256(rawBody, apiSecret)), plus X-Api-Key must match.
  *  - RevenueCat: the Authorization header value configured in the RevenueCat dashboard.
  *  - Resend (Svix) and Supabase Auth hooks (Standard Webhooks): base64(HMAC-SHA256(`${id}.${ts}.${body}`))
  *    with a whsec_ secret, versioned "v1," signatures and a timestamp tolerance.
@@ -43,14 +42,6 @@ export function fromBase64(b64: string): Uint8Array {
 
 export async function hmacSha256Hex(secret: string, message: string): Promise<string> {
   return toHex(await hmac(encoder.encode(secret), message));
-}
-
-/** Stream Chat webhook (and before-message-send hook) signature. */
-export async function verifyStreamWebhook(rawBody: string, headers: { signature: string | null; apiKey: string | null }, cfg: { apiKey: string; apiSecret: string }): Promise<boolean> {
-  if (!headers.signature || !headers.apiKey) return false;
-  if (!timingSafeEqual(headers.apiKey, cfg.apiKey)) return false;
-  const expected = await hmacSha256Hex(cfg.apiSecret, rawBody);
-  return timingSafeEqual(expected, headers.signature.trim().toLowerCase());
 }
 
 /** RevenueCat webhook: exact match on the configured Authorization header value. */

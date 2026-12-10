@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Linking, Platform, View } from 'react-native';
 import { router, Stack } from 'expo-router';
 import { env } from '@/config/env';
 import { cuePreferences, saveCuePreferences } from '@/lib/cues';
@@ -8,13 +8,18 @@ import { Badge, Button, confirm, ListGroup, PressableScale, Row, Screen, Section
 import { Icon, type IconName } from '@/components/icons';
 import { radius, spacing, themes, useTheme, useThemeMode, type ThemeMode } from '@/theme/tokens';
 import { useBillingConfig } from '@/billing/purchases';
+import { loadMarkerPreference, saveMarkerPreference } from '@/features/map/AvatarMarker';
+import { useAppConfig } from '@/lib/appConfig';
 import { useSupportUnread } from '@/features/support/api';
 import { installedVersion, runningUpdate } from '@/lib/version';
 import { useSession } from '@/state/session';
+import { bluetoothInBuild } from '@/features/sensors/ble';
+import { usePairedStrap } from '@/features/sensors/strap';
+import { strapName } from '@/features/sensors/text';
 
 /** S43 Settings — units, accessibility, profile, notification, privacy, support and sign-out controls. */
 export default function Settings() {
-  const { userId, settings, refresh, signOut, staff } = useSession();
+  const { userId, settings, refresh, signOut } = useSession();
   const billing = useBillingConfig();
   const supportUnread = useSupportUnread();
   const [cues, setCues] = useState(cuePreferences());
@@ -40,6 +45,8 @@ export default function Settings() {
         <ListGroup>
           <Toggle label="Spoken cues" description="Splits, loop closure, GPS changes and gaps are read aloud." value={cues.audio} onChange={(v) => updateCues({ audio: v })} />
           <Toggle label="Haptic cues" description="A vibration accompanies each cue." value={cues.haptics} onChange={(v) => updateCues({ haptics: v })} />
+          <MarkerToggle />
+          {bluetoothInBuild() ? <SensorsRow /> : null}
         </ListGroup>
       </Section>
       <Section title="Account" icon="user">
@@ -68,7 +75,6 @@ export default function Settings() {
           <Row icon="flag" title="Reviews and appeals" onPress={() => router.push('/appeals')} />
           <Row icon="route" title="My route proposals" onPress={() => router.push('/proposals')} />
           {env.supportEmail ? <Row icon="mail" title="Contact support" subtitle={env.supportEmail} onPress={() => void Linking.openURL(`mailto:${env.supportEmail}`)} /> : null}
-          {staff.permissions.length ? <Row icon="shield" title="Operator tools" onPress={() => router.push('/ops')} /> : null}
         </ListGroup>
       </Section>
       <Button variant="danger" icon="logout" label="Sign out" onPress={() => confirm('Sign out?', 'Imported health data on this phone is cleared when you sign out. Runs waiting to upload stay on this phone for your account.', 'Sign out', () => void signOut(), false)} />
@@ -133,4 +139,24 @@ function ThemePreview({ kind }: { kind: 'light' | 'dark' | 'split' }) {
       )}
     </View>
   );
+}
+
+/** Your picture as your position dot on the run map (per phone). Hidden on the web and while paused. */
+function MarkerToggle() {
+  const { settings } = useAppConfig();
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    void loadMarkerPreference().then(setOn);
+  }, []);
+  if (Platform.OS === 'web' || !settings.enabled.avatar_marker_enabled || on === null) return null;
+  return (
+    <Toggle label="Show my picture as my position" description="On the run map, your profile picture replaces the blue dot. Only you see it."
+      value={on} onChange={(v) => { setOn(v); void saveMarkerPreference(v); }} />
+  );
+}
+
+/** Settings → Sensors (R3), shown only in app builds that include Bluetooth. */
+function SensorsRow() {
+  const { strap } = usePairedStrap();
+  return <Row icon="heart" title="Sensors" subtitle={strap ? strapName(strap.name) : 'Pair a heart-rate strap'} onPress={() => router.push('/settings/sensors')} />;
 }

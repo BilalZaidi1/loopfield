@@ -3,7 +3,6 @@ import type { LatLng } from './core/index.ts';
 
 /** H3 indexes are stored as signed bigint (decimal text on the wire); the high reserved bit is always 0. */
 export const h3ToDec = (h: string): string => BigInt(`0x${h}`).toString();
-export const decToH3 = (d: string): string => BigInt(d).toString(16);
 
 /**
  * Candidate cells for a loop: every cell whose centre is inside the ring. A cell fully inside the

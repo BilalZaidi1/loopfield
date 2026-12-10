@@ -26,10 +26,10 @@ interface NotificationRow {
 }
 
 const EMPTY: Record<NotificationFilter, string> = {
-  all: 'Follow requests, comments, community updates, event reminders and your land changes appear here.',
+  all: 'Follow requests, comments, group updates, event reminders and your land changes appear here.',
   land: 'Land you capture or lose appears here once it is published, plus your daily land update.',
   social: 'Follows, comments, cheers, mentions and runs your friends share.',
-  clubs: 'Invitations, new members, announcements and decisions in your communities and groups.',
+  clubs: 'Invitations, new members, announcements and decisions in your groups.',
   events: 'Reminders, starts, cancellations and results of events, challenges and season races.',
   milestones: 'Badges you earn appear here.',
   account: 'Reviews, decisions and account updates.'
@@ -48,6 +48,8 @@ export default function Notifications() {
       const { data, error } = await supabase()
         .from('notifications')
         .select('id, category, kind, actor_id, object_type, object_id, data, read_at, created_at, actor:profiles!notifications_actor_id_fkey(display_name)')
+        // Chat has its own list and badge (Messages).
+        .neq('category', 'message')
         .order('created_at', { ascending: false })
         .limit(150);
       if (error) throw error;

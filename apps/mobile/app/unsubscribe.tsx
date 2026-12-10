@@ -8,7 +8,7 @@ import { env } from '@/config/env';
 import { useSession } from '@/state/session';
 import { spacing, usePalette } from '@/theme/tokens';
 
-const LABEL: Record<string, string> = { runs: 'run summary', territory: 'daily land', clubs: 'community and group', events: 'event' };
+const LABEL: Record<string, string> = { runs: 'run summary', territory: 'daily land', clubs: 'group', events: 'event' };
 
 /**
  * Opened from "Stop these emails" in an optional email (signed in or not). Opening the page changes

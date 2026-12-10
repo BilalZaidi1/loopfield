@@ -9,7 +9,6 @@ import { focusManager, onlineManager, QueryClientProvider } from '@tanstack/reac
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { assertNoSecrets, missingRequiredConfig } from '@/config/env';
 import { initAnalytics } from '@/lib/analytics';
-import { initSentry, Sentry } from '@/lib/sentry';
 import { queryClient } from '@/lib/query';
 import { Button, ErrorState, setCustomFontsActive, Txt } from '@/components/ui';
 import { BrandSplash } from '@/components/Brand';
@@ -24,7 +23,7 @@ import { useAppFonts } from '@/theme/fonts';
 
 assertNoSecrets();
 installWebShims();
-initSentry();
+// PostHog: error tracking from the first line of the app, analytics only after consent (src/lib/analytics.ts).
 initAnalytics();
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -34,7 +33,7 @@ AppState.addEventListener('change', (s) => focusManager.setFocused(s === 'active
 function Gate({ fontsReady }: { fontsReady: boolean }) {
   const t = useTheme();
   const p = t.palette;
-  const { session, profile, loading, userId, refresh, signOut } = useSession();
+  const { session, profile, consoleAccount, loading, userId, refresh, signOut } = useSession();
   const [splashDone, setSplashDone] = useState(false);
   const onSplashDone = useCallback(() => setSplashDone(true), []);
   useBackgroundServices(profile?.onboarding_completed_at ? userId : null);
@@ -44,7 +43,14 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
     // Maintenance mode and forced updates from the back office cover everything below, signed in or not.
     content = (
       <SystemGate promptReady={splashDone}>
-        {session && !profile ? (
+        {session && consoleAccount ? (
+          // Back-office (console) accounts are separate from runner accounts and never use the app.
+          <View style={{ flex: 1, justifyContent: 'center', padding: spacing.xl, backgroundColor: p.bg, gap: spacing.md }}>
+            <Txt variant="title">This is a console account</Txt>
+            <Txt color="textMuted">Console accounts are for the Loopfield back office and cannot be used in the app. To run, sign in with your runner account, or create one.</Txt>
+            <Button label="Sign out" onPress={() => void signOut()} />
+          </View>
+        ) : session && !profile ? (
           <View style={{ flex: 1, justifyContent: 'center', padding: spacing.xl, backgroundColor: p.bg, gap: spacing.md }}>
             <ErrorState title="Your profile could not be loaded" error={new Error('Check your connection and try again.')} onRetry={() => void refresh()} support={false} />
             <Button variant="ghost" label="Sign out" onPress={() => void signOut()} />
@@ -63,6 +69,8 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
             <Stack.Screen name="auth/callback" />
             {/* Public activity pages open from share links and QR codes, signed in or not. */}
             <Stack.Screen name="a/[token]" />
+            {/* Live location pages open from live links the runner sends, signed in or not. */}
+            <Stack.Screen name="l/[token]" />
             {/* Email "stop these emails" links, signed in or not. */}
             <Stack.Screen name="unsubscribe" />
             <Stack.Screen name="auth/reset-password" />
@@ -106,7 +114,7 @@ function NavigationTheme({ children }: { children: ReactNode }) {
   return <NavigationThemeProvider value={value}>{children}</NavigationThemeProvider>;
 }
 
-function RootLayout() {
+export default function RootLayout() {
   const missing = missingRequiredConfig();
   const fonts = useAppFonts();
   setCustomFontsActive(fonts.active);
@@ -136,5 +144,3 @@ function RootLayout() {
     </GestureHandlerRootView>
   );
 }
-
-export default Sentry.wrap(RootLayout);

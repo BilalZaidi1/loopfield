@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { requirePermission } from '@/lib/auth';
 import { rpc } from '@/lib/rpc';
 import { count, km, relativeTime } from '@/lib/format';
-import { roleLabel } from '@/lib/roles';
 import type { RunnerList, UserSearchRow } from '@/lib/types';
 import { Avatar, Badge, buttonClass, Card, cx, EmptyState, inputClass, PageHeader, SegmentedLinks } from '@/components/ui';
 
@@ -75,7 +74,7 @@ export default async function RunnersPage({ searchParams }: { searchParams: Prom
                         <Avatar name={r.display_name} size={36} />
                         <span className="min-w-0">
                           <span className="block type-body-strong truncate">{r.display_name}</span>
-                          <span className="block type-caption text-muted truncate">@{r.handle}{r.city_label ? ` · ${r.city_label}` : ''}{r.roles.length ? ` · ${r.roles.map(roleLabel).join(', ')}` : ''}</span>
+                          <span className="block type-caption text-muted truncate">@{r.handle}{r.city_label ? ` · ${r.city_label}` : ''}</span>
                         </span>
                       </Link>
                     </td>

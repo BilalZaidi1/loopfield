@@ -1,13 +1,15 @@
-import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentProps, type ReactNode, type Ref } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
 import { env } from '@/config/env';
+import { useLivePosition } from '@/lib/livePosition';
 import { isExpoGo } from '@/lib/runtime';
 import { Txt } from '@/components/ui';
 import { Icon } from '@/components/icons';
 import { boundsOf, lineFeature, type Bounds } from '@/territory/h3';
 import { useReducedMotion } from '@/theme/motion';
 import { AvatarPin, MIN_AVATAR_ZOOM, type AvatarPinData } from './AvatarPin';
+import { FriendMarker, type FriendMarkerData } from './FriendMarker';
 import { radius, spacing, useTheme } from '@/theme/tokens';
 
 /**
@@ -35,11 +37,16 @@ if (Platform.OS === 'web') {
   }
 }
 
+/** How long the camera must stay put before `onIdle` gets the visible area (a pan or zoom ends, a fly-to lands). */
+export const AREA_SETTLE_MS = 350;
+/** The part of Mapbox's camera and idle events that `onIdle` reads; any of it may be missing. */
+type CameraState = { properties?: { bounds?: { ne?: number[]; sw?: number[] }; zoom?: number } } | null | undefined;
+
 export interface MapMarker {
   id: string;
   coord: [number, number];
   label: string;
-  kind: 'start' | 'finish' | 'checkpoint' | 'cell';
+  kind: 'start' | 'finish' | 'checkpoint' | 'cell' | 'km';
 }
 
 export interface MapLayers {
@@ -61,10 +68,30 @@ export interface MapLayers {
   markers?: MapMarker[];
   /** Pictures of the runners holding land in view (already grouped so they do not crowd the map). */
   avatars?: AvatarPinData[];
+  /** Friends running now who share with me (R2), and the last few minutes of their paths ([lng, lat]). */
+  friends?: FriendMarkerData[];
+  friendTrails?: [number, number][][];
+  /** The rest of a run, drawn thin and quiet under `path` (choosing part of a run). */
+  faint?: [number, number][];
+  /** A line in coloured parts (a replay's pace shading), each with its own colour. */
+  paceLines?: { coords: [number, number][]; color: string }[];
+  /** One position dot (where a replay has got to). */
+  dot?: [number, number] | null;
+}
+
+export interface CameraConfig {
+  centerCoordinate?: [number, number];
+  zoomLevel?: number;
+  pitch?: number;
+  heading?: number;
+  animationDuration: number;
+  animationMode: 'flyTo' | 'easeTo' | 'linearTo' | 'moveTo' | 'none';
 }
 
 export interface MapHandle {
   flyTo: (coord: [number, number], zoom?: number) => void;
+  /** Moves the camera directly (a replay steps it from frame to frame). */
+  setCamera: (config: CameraConfig) => void;
 }
 
 /** The Mapbox module when this build can draw maps (native build with a token), otherwise null. */
@@ -80,9 +107,33 @@ export function mapAvailability(): { ok: true } | { ok: false; reason: string } 
 
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 
+type PuckProps = Omit<ComponentProps<NonNullable<typeof Mapbox>['LocationPuck']>, 'visible'>;
+
+/**
+ * The runner's position dot, placed from the app's own GPS fixes (`useLivePosition`) rather than Mapbox's location
+ * client, so it moves with the same fixes that record the run. Mapbox still draws the dot, eases it between fixes
+ * and lets a follow camera track it. The provider comes first, so it is in place before the dot switches the
+ * location layer on and Mapbox's client never feeds this dot. The direction of travel is passed as the provider's
+ * heading: give the dot `puckBearing="heading"` and a follow camera `bearing: 'heading'` to turn with it.
+ *
+ * Fixes are taken only while `live` (pass the screen's focus, `useIsFocused()`) and the app is open; only this small
+ * part re-renders with each one. Without a position (location off or not allowed) the dot is hidden. Use only
+ * inside a Mapbox `MapView`.
+ */
+export function LivePuck({ live = true, ...puck }: { live?: boolean } & PuckProps) {
+  const { CustomLocationProvider, LocationPuck } = Mapbox!;
+  const { position } = useLivePosition(live);
+  return (
+    <>
+      <CustomLocationProvider {...(position ? { coordinate: position.coord } : null)} {...(position?.course != null ? { heading: position.course } : null)} />
+      <LocationPuck {...puck} visible={position != null} />
+    </>
+  );
+}
+
 /** The part of the Mapbox camera handle this screen uses. */
 interface CameraHandle {
-  setCamera: (config: { centerCoordinate?: [number, number]; zoomLevel?: number; pitch?: number; animationDuration: number; animationMode: 'flyTo' | 'easeTo' }) => void;
+  setCamera: (config: CameraConfig) => void;
 }
 
 export function MapCanvas({
@@ -91,12 +142,14 @@ export function MapCanvas({
   center,
   zoom = 14,
   showUser = false,
+  userLive = true,
   followUser = false,
   onIdle,
   onPressCell,
   onPressRoute,
   onPressMap,
   onPressAvatar,
+  onPressFriend,
   selectedCell,
   height = 320,
   fill = false,
@@ -105,13 +158,21 @@ export function MapCanvas({
   fallback,
   mapRef,
   threeD = false,
-  animate = false
+  animate = false,
+  userImage = null,
+  initialPitch,
+  initialHeading,
+  locked = false,
+  onLoaded
 }: {
   layers: MapLayers;
   fit?: Bounds | null;
   center?: [number, number] | null;
   zoom?: number;
+  /** Show the runner's position dot (`LivePuck`), moving with the phone's own GPS fixes. */
   showUser?: boolean;
+  /** Keep the dot moving: pass the screen's focus (`useIsFocused()`), so fixes are taken only while it is on display. */
+  userLive?: boolean;
   followUser?: boolean;
   onIdle?: (b: Bounds, zoom: number) => void;
   onPressCell?: (cell: string) => void;
@@ -119,6 +180,7 @@ export function MapCanvas({
   /** Tap on the map outside any feature (used to clear a selection). */
   onPressMap?: () => void;
   onPressAvatar?: (pin: AvatarPinData) => void;
+  onPressFriend?: (friend: FriendMarkerData) => void;
   selectedCell?: string | null;
   height?: number | `${number}%`;
   /** Fill the parent edge to edge (the Map tab) instead of a rounded card. */
@@ -132,6 +194,15 @@ export function MapCanvas({
   threeD?: boolean;
   /** Let your own land breathe gently (skipped with Reduce Motion). */
   animate?: boolean;
+  /** The runner's picture as their position dot (a file URI), or null for the plain dot. */
+  userImage?: string | null;
+  /** Camera tilt and heading to open with (a replay), instead of the 3D default. */
+  initialPitch?: number;
+  initialHeading?: number;
+  /** No panning, zooming or turning by hand (while a replay flies the camera). */
+  locked?: boolean;
+  /** Called once the map has loaded its style, when the camera can be moved. */
+  onLoaded?: () => void;
 }) {
   const t = useTheme();
   const tc = t.territory;
@@ -139,13 +210,24 @@ export function MapCanvas({
   const camera = useRef<CameraHandle>(null);
   const featureTap = useRef(0);
   useImperativeHandle(mapRef, () => ({
-    flyTo: (coord, z) => camera.current?.setCamera({ centerCoordinate: coord, zoomLevel: z ?? 15, animationDuration: 700, animationMode: 'flyTo' })
+    flyTo: (coord, z) => camera.current?.setCamera({ centerCoordinate: coord, zoomLevel: z ?? 15, animationDuration: 700, animationMode: 'flyTo' }),
+    setCamera: (config) => camera.current?.setCamera(config)
   }), []);
+  // The visible area for `onIdle`, once the camera has settled. Mapbox's idle event waits until the map stops
+  // drawing, which may never happen while the position dot pulses or moves with live fixes and your land
+  // breathes (on a phone it never came, 10 Dec), so it cannot be relied on: every camera change (the opening
+  // camera included) restarts a short timer, and an idle event, when one comes, reports at once. The same area
+  // is never reported twice.
+  const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reported = useRef('');
+  useEffect(() => () => {
+    if (settle.current) clearTimeout(settle.current);
+  }, []);
   const reduced = useReducedMotion();
   useEffect(() => {
-    if (!Mapbox) return;
+    if (!Mapbox || initialPitch !== undefined) return;
     camera.current?.setCamera({ pitch: threeD ? 55 : 0, animationDuration: reduced ? 0 : 800, animationMode: 'easeTo' });
-  }, [threeD, reduced]);
+  }, [threeD, reduced, initialPitch]);
   // Own land "breathes": one state flip every few seconds; Mapbox animates the change natively.
   const [glow, setGlow] = useState(false);
   useEffect(() => {
@@ -158,6 +240,19 @@ export function MapCanvas({
     return parts.length ? { type: 'FeatureCollection' as const, features: parts.map((x) => lineFeature(x)) } : null;
   }, [layers.path, layers.pathParts]);
   const closingFc = useMemo(() => (layers.closing && layers.closing.length > 1 ? { type: 'FeatureCollection' as const, features: [lineFeature(layers.closing)] } : null), [layers.closing]);
+  const faintFc = useMemo(() => (layers.faint && layers.faint.length > 1 ? { type: 'FeatureCollection' as const, features: [lineFeature(layers.faint)] } : null), [layers.faint]);
+  const paceFc = useMemo<GeoJSON.FeatureCollection | null>(() => {
+    const parts = (layers.paceLines ?? []).filter((x) => x.coords.length > 1);
+    return parts.length ? { type: 'FeatureCollection', features: parts.map((x) => ({ ...lineFeature(x.coords), properties: { color: x.color } })) } : null;
+  }, [layers.paceLines]);
+  const dotFc = useMemo<GeoJSON.FeatureCollection | null>(
+    () => (layers.dot ? { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: layers.dot }, properties: {} }] } : null),
+    [layers.dot]
+  );
+  const friendTrailsFc = useMemo(() => {
+    const parts = (layers.friendTrails ?? []).filter((x) => x.length > 1);
+    return parts.length ? { type: 'FeatureCollection' as const, features: parts.map((x) => lineFeature(x)) } : null;
+  }, [layers.friendTrails]);
   const markerFc = useMemo<GeoJSON.FeatureCollection | null>(
     () =>
       layers.markers?.length
@@ -165,7 +260,7 @@ export function MapCanvas({
         : null,
     [layers.markers]
   );
-  const fitBounds = fit ?? (layers.path?.length ? boundsOf(layers.path) : layers.pathParts?.length ? boundsOf(layers.pathParts.flat()) : null);
+  const fitBounds = fit ?? (layers.faint?.length ? boundsOf(layers.faint) : layers.path?.length ? boundsOf(layers.path) : layers.pathParts?.length ? boundsOf(layers.pathParts.flat()) : null);
   const frame = fill ? { flex: 1 } : { height, borderRadius: radius.lg, overflow: 'hidden' as const };
 
   if (!avail.ok || !Mapbox) {
@@ -181,9 +276,26 @@ export function MapCanvas({
       </View>
     );
   }
-  const { MapView, Camera, ShapeSource, FillLayer, LineLayer, CircleLayer, SymbolLayer, LocationPuck, FillExtrusionLayer, RasterDemSource, Terrain, SkyLayer, MarkerView } = Mapbox;
+  const { MapView, Camera, ShapeSource, FillLayer, LineLayer, CircleLayer, SymbolLayer, FillExtrusionLayer, RasterDemSource, Terrain, SkyLayer, MarkerView, Images } = Mapbox;
   const onFeature = () => {
     featureTap.current = Date.now();
+  };
+  const reportArea = (state: CameraState, delay: number) => {
+    const b = state?.properties?.bounds;
+    const z = state?.properties?.zoom;
+    if (!onIdle || !b?.ne || !b.sw || typeof z !== 'number') return;
+    const area: Bounds = { minLng: b.sw[0]!, minLat: b.sw[1]!, maxLng: b.ne[0]!, maxLat: b.ne[1]! };
+    if (![area.minLng, area.minLat, area.maxLng, area.maxLat].every(Number.isFinite)) return;
+    const send = () => {
+      settle.current = null;
+      const key = [area.minLng, area.minLat, area.maxLng, area.maxLat].map((v) => v.toFixed(5)).join(',') + `@${z.toFixed(2)}`;
+      if (key === reported.current) return;
+      reported.current = key;
+      onIdle(area, z);
+    };
+    if (settle.current) clearTimeout(settle.current);
+    if (delay > 0) settle.current = setTimeout(send, delay);
+    else send();
   };
   return (
     <View style={frame} accessible accessibilityLabel={accessibilityLabel}>
@@ -197,19 +309,19 @@ export function MapCanvas({
         compassEnabled
         compassPosition={{ top: fill ? 120 : 8, right: 12 }}
         scaleBarEnabled={false}
-        pitchEnabled
-        rotateEnabled
+        pitchEnabled={!locked}
+        rotateEnabled={!locked}
+        scrollEnabled={!locked}
+        zoomEnabled={!locked}
+        onDidFinishLoadingMap={onLoaded}
         onPress={() => {
           if (Date.now() - featureTap.current > 300) onPressMap?.();
         }}
-        onMapIdle={(s) => {
-          if (!onIdle) return;
-          const { ne, sw } = s.properties.bounds;
-          onIdle({ minLng: sw[0]!, minLat: sw[1]!, maxLng: ne[0]!, maxLat: ne[1]! }, s.properties.zoom);
-        }}>
+        onCameraChanged={onIdle ? (s) => reportArea(s, AREA_SETTLE_MS) : undefined}
+        onMapIdle={onIdle ? (s) => reportArea(s, 0) : undefined}>
         <Camera
           ref={camera as never}
-          defaultSettings={center ? { centerCoordinate: center, zoomLevel: zoom } : undefined}
+          defaultSettings={center ? { centerCoordinate: center, zoomLevel: zoom, ...(initialPitch !== undefined ? { pitch: initialPitch } : null), ...(initialHeading !== undefined ? { heading: initialHeading } : null) } : undefined}
           bounds={fitBounds ? { ne: [fitBounds.maxLng, fitBounds.maxLat], sw: [fitBounds.minLng, fitBounds.minLat], paddingTop: 48, paddingBottom: 48, paddingLeft: 40, paddingRight: 40 } : undefined}
           followUserLocation={followUser}
           followZoomLevel={followUser ? 16 : undefined}
@@ -303,6 +415,17 @@ export function MapCanvas({
           <LineLayer id="routes-line" filter={['!=', ['get', 'status'], 'suspended']} style={{ lineColor: ['case', ['==', ['get', 'mine'], true], tc.routeMine, tc.route], lineWidth: 4.5, lineCap: 'round', lineJoin: 'round' }} />
           <LineLayer id="routes-suspended" filter={['==', ['get', 'status'], 'suspended']} style={{ lineColor: tc.routeSuspended, lineWidth: 3.5, lineDasharray: [1, 2], lineCap: 'round' }} />
         </ShapeSource>
+        {faintFc ? (
+          <ShapeSource id="faint" shape={faintFc}>
+            <LineLayer id="faint-line" style={{ lineColor: tc.routeSuspended, lineWidth: 3, lineOpacity: 0.7, lineCap: 'round', lineJoin: 'round' }} />
+          </ShapeSource>
+        ) : null}
+        {paceFc ? (
+          <ShapeSource id="pace" shape={paceFc}>
+            <LineLayer id="pace-casing" style={{ lineColor: tc.pathCasing, lineWidth: 9, lineCap: 'round', lineJoin: 'round' }} />
+            <LineLayer id="pace-line" style={{ lineColor: ['get', 'color'], lineWidth: 5.5, lineCap: 'round', lineJoin: 'round' }} />
+          </ShapeSource>
+        ) : null}
         {pathFc ? (
           <ShapeSource id="path" shape={pathFc} lineMetrics>
             <LineLayer id="path-casing" style={{ lineColor: tc.pathCasing, lineWidth: 9, lineCap: 'round', lineJoin: 'round' }} />
@@ -317,10 +440,28 @@ export function MapCanvas({
         ) : null}
         {markerFc ? (
           <ShapeSource id="markers" shape={markerFc}>
-            <CircleLayer id="markers-circle" style={{ circleRadius: 8, circleColor: ['match', ['get', 'kind'], 'start', tc.start, 'finish', tc.finish, tc.checkpoint], circleStrokeColor: tc.pathCasing, circleStrokeWidth: 3 }} />
+            <CircleLayer id="markers-circle" style={{ circleRadius: ['match', ['get', 'kind'], 'km', 5, 8], circleColor: ['match', ['get', 'kind'], 'start', tc.start, 'finish', tc.finish, 'km', tc.pathCasing, tc.checkpoint], circleStrokeColor: ['match', ['get', 'kind'], 'km', tc.label, tc.pathCasing], circleStrokeWidth: ['match', ['get', 'kind'], 'km', 2, 3] }} />
             <SymbolLayer id="markers-label" style={{ textField: ['get', 'label'], textSize: 12, textOffset: [0, 1.5], textColor: tc.label, textHaloColor: tc.labelHalo, textHaloWidth: 1.5 }} />
           </ShapeSource>
         ) : null}
+        {dotFc ? (
+          <ShapeSource id="dot" shape={dotFc}>
+            <CircleLayer id="dot-circle" style={{ circleRadius: 9, circleColor: tc.path, circleStrokeColor: tc.pathCasing, circleStrokeWidth: 3, circlePitchAlignment: 'map' }} />
+          </ShapeSource>
+        ) : null}
+        {friendTrailsFc ? (
+          <ShapeSource id="friend-trails" shape={friendTrailsFc}>
+            <LineLayer id="friend-trails-line" style={{ lineColor: t.palette.primary, lineOpacity: 0.55, lineWidth: 3, lineCap: 'round', lineJoin: 'round' }} />
+          </ShapeSource>
+        ) : null}
+        {layers.friends?.map((f) => (
+          <MarkerView key={`friend-${f.id}`} coordinate={f.coord} anchor={{ x: 0.5, y: 0.6 }} allowOverlap allowOverlapWithPuck priority={2_000_000} allowZElevate={threeD}>
+            <FriendMarker friend={f} onPress={() => {
+              onFeature();
+              onPressFriend?.(f);
+            }} />
+          </MarkerView>
+        ))}
         {layers.avatars?.map((pin) => (
           // Hidden below the avatar zoom and wherever pins would collide (the heavier pin wins).
           <MarkerView key={pin.id} coordinate={pin.coord} anchor={{ x: 0.5, y: 0.5 }} allowOverlap={false} allowOverlapWithPuck
@@ -331,7 +472,12 @@ export function MapCanvas({
             }} />
           </MarkerView>
         ))}
-        {showUser ? <LocationPuck puckBearingEnabled={false} pulsing={{ isEnabled: true, color: tc.path, radius: 'accuracy' }} /> : null}
+        {showUser && userImage ? <Images images={{ 'runner-picture': { uri: userImage } }} /> : null}
+        {showUser ? (
+          // The pulse keeps its default size: positions from the app carry no accuracy ring for Mapbox to follow.
+          <LivePuck live={userLive} puckBearingEnabled={false} pulsing={{ isEnabled: true, color: tc.path }}
+            {...(userImage ? { topImage: 'runner-picture', scale: ['interpolate', ['linear'], ['zoom'], 10, 0.55, 16, 0.9] as never } : null)} />
+        ) : null}
       </MapView>
     </View>
   );

@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 
-const PUBLIC_PATHS = ['/sign-in'];
+// Signing in, and setting or resetting a password from an email (the pages check the session themselves).
+const PUBLIC_PATHS = ['/sign-in', '/forgot', '/welcome'];
 
 /** Refreshes the Supabase session on every request and sends signed-out visitors to sign-in. */
 export async function proxy(request: NextRequest) {

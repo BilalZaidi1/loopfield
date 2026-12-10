@@ -19,6 +19,11 @@ export const AREA_BUCKETS = ['0', '<0.05km2', '0.05-0.25km2', '0.25-1km2', '1-5k
 export const DISTANCE_BUCKETS = ['<1km', '1-5km', '5-10km', '10-21km', '>21km'] as const;
 export const BYTES_BUCKETS = ['<100KB', '100KB-1MB', '1-5MB', '>5MB'] as const;
 
+export const ALERT_BUCKETS = ['0', '1', '2-5', '6+'] as const;
+
+export function alertBucket(n: number): (typeof ALERT_BUCKETS)[number] {
+  return n <= 0 ? '0' : n === 1 ? '1' : n <= 5 ? '2-5' : '6+';
+}
 export function durationBucket(ms: number): (typeof DURATION_BUCKETS)[number] {
   const m = ms / 60_000;
   return m < 10 ? '<10m' : m < 30 ? '10-30m' : m < 60 ? '30-60m' : m < 120 ? '60-120m' : '>120m';
@@ -49,7 +54,18 @@ export const EVENT_SCHEMA = {
     os_family: platform
   },
   run_started: { activity_id: idLike, mode, competition_kind: competitionKind, device_class: oneOf('ios', 'android_high', 'android_mid', 'android_low', 'unknown') },
-  run_saved: { activity_id: idLike, mode, duration_bucket: oneOf(...DURATION_BUCKETS), distance_bucket: oneOf(...DISTANCE_BUCKETS), had_gap: bool },
+  run_saved: {
+    activity_id: idLike,
+    mode,
+    duration_bucket: oneOf(...DURATION_BUCKETS),
+    distance_bucket: oneOf(...DISTANCE_BUCKETS),
+    had_gap: bool,
+    followed: oneOf('none', 'planned', 'speed_route'),
+    off_route_alerts: oneOf(...ALERT_BUCKETS),
+    marker: oneOf('picture', 'dot'),
+    hr_source: oneOf('none', 'health_app', 'strap', 'airpods'),
+    gear: bool
+  },
   run_recovered: { activity_id: idLike, outcome: oneOf('resumed', 'finished', 'discarded') },
   upload_completed: { activity_id: idLike, size_bucket: oneOf(...BYTES_BUCKETS), retry_count: smallInt, elapsed_bucket: oneOf('<5s', '5-30s', '30-300s', '>300s') },
   loop_evaluated: { claim_id: idLike, rule_version: version, area_bucket: oneOf(...AREA_BUCKETS), decision, reason: version },
@@ -58,7 +74,21 @@ export const EVENT_SCHEMA = {
   route_title_changed: { route_id: idLike, competition_kind: competitionKind, result: oneOf('won', 'lost', 'improved', 'corrected'), provisional: bool },
   claim_explained: { result_type: oneOf('land', 'title', 'both', 'none'), viewed: bool },
   next_run_completed: { cohort_week: version, elapsed_days: smallInt },
-  route_proposed: { outcome: oneOf('submitted', 'duplicate_linked', 'withdrawn') },
+  route_proposed: { outcome: oneOf('submitted', 'duplicate_linked', 'withdrawn'), from_stretch: bool, shape: oneOf('loop', 'start_to_finish') },
+  route_planned: { action: oneOf('created', 'edited', 'deleted'), distance_bucket: oneOf(...DISTANCE_BUCKETS), loop: bool, snapped: bool },
+  route_offline: { action: oneOf('downloaded', 'removed', 'failed'), size_bucket: oneOf(...BYTES_BUCKETS) },
+  live_link: { action: oneOf('started', 'shared', 'ended', 'revoked', 'rotated'), kind: oneOf('run', 'standing'), duration_bucket: oneOf(...DURATION_BUCKETS) },
+  // Running features, stage 2. No scores, loads, predicted times, counts, cities, names or positions.
+  training_viewed: { part: oneOf('load', 'predictions') },
+  run_summary: { action: oneOf('shown', 'shared', 'hidden'), lines: oneOf('0', '1', '2', '3'), top: oneOf('longest', 'fastest', 'faster_second_half', 'land', 'goal', 'streak', 'shoes', 'other', 'none') },
+  running_now: { action: oneOf('shown', 'opened') },
+  friends_live: { action: oneOf('turned_on', 'turned_off', 'run_shared', 'friend_opened'), audience: oneOf('all', 'chosen') },
+  // Running features, stage 3. No strap names (they can hold serial numbers), heart rates, points or places.
+  sensor: { action: oneOf('paired', 'forgotten', 'connection_failed', 'dropped', 'reconnected') },
+  imported_map: { action: oneOf('turned_on', 'turned_off', 'shown', 'permission_declined', 'no_route') },
+  // Running features, stage 4. No shoe names, photos or distances, no route lengths or places.
+  gear: { action: oneOf('added', 'edited', 'retired', 'back_in_use', 'deleted', 'photo_added', 'changed_on_run', 'reminder_opened') },
+  replay: { action: oneOf('played', 'finished', 'dragged', 'switched_to_flat'), length: oneOf(...DISTANCE_BUCKETS), cause: oneOf('reduce_motion', 'slow_phone', 'chosen') },
   appeal_submitted: { object_type: oneOf('loop_claim', 'speed_attempt', 'post', 'comment', 'account_action', 'route_proposal', 'activity') },
   appeal_resolved: { reason_category: version, resolution: oneOf('upheld', 'overturned', 'withdrawn'), handling_bucket: oneOf('<1d', '1-2d', '2-7d', '>7d') },
   social_action: {
@@ -66,7 +96,10 @@ export const EVENT_SCHEMA = {
     audience_class: oneOf('only_me', 'followers', 'public', 'club', 'none'),
     outcome: oneOf('ok', 'failed', 'blocked_by_policy')
   },
-  message_action: { action: oneOf('conversation_started', 'message_sent', 'message_deleted', 'conversation_muted', 'reported'), outcome: oneOf('ok', 'failed', 'not_allowed') },
+  message_action: {
+    action: oneOf('conversation_started', 'message_sent', 'message_edited', 'message_deleted', 'reaction_added', 'media_sent', 'voice_sent', 'thread_reply_sent', 'conversation_muted', 'conversation_archived', 'conversation_deleted', 'conversation_cleared', 'reported'),
+    outcome: oneOf('ok', 'failed', 'not_allowed')
+  },
   share_card: {
     action: oneOf('shared', 'saved', 'downloaded', 'link_created', 'link_shared', 'link_revoked'),
     format: oneOf('9:16', '4:5', '1:1'),
@@ -88,6 +121,12 @@ export const EVENT_SCHEMA = {
     visibility: oneOf('public', 'private')
   },
   feed_viewed: { feed: oneOf('following', 'discover', 'club'), page: smallInt },
+  // Stories: never the picture, the caption, a heart-rate value or who viewed or replied.
+  story_posted: { with_run: bool, with_heart_rate: bool, audience: oneOf('followers', 'list') },
+  story_viewed: { own: bool },
+  story_replied: { kind: oneOf('text', 'emoji'), request: bool },
+  story_reported: {},
+  group_post_decided: { decision: oneOf('approved', 'declined') },
   health_viewed: { screen: oneOf('dashboard', 'metric_detail', 'zones', 'connections', 'goals'), session_count: smallInt },
   health_sync_status: { connector: oneOf('healthkit', 'health_connect'), result: oneOf('ok', 'partial', 'no_data', 'unavailable', 'error'), failure_category: oneOf('none', 'permission', 'platform_unavailable', 'timeout', 'unknown') },
   notification_opened: { category: oneOf('social', 'message', 'club', 'competitive', 'system') },
@@ -139,6 +178,3 @@ export function sanitizeEvent<E extends AnalyticsEventName>(event: E, props: Ana
   }
   return { event, properties, dropped };
 }
-
-/** Person properties allowed on the analytics identity. Nothing identifying beyond the internal id. */
-export const ALLOWED_PERSON_PROPERTIES = ['app_version', 'platform', 'units', 'competition_enabled', 'health_connected', 'cohort_week'] as const;

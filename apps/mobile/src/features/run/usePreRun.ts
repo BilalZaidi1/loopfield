@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Alert, Linking, Platform } from 'react-native';
 import * as Location from 'expo-location';
 import { useQuery } from '@tanstack/react-query';
@@ -8,15 +8,22 @@ import { useTerritoryRules } from '@/lib/gameRules';
 import type { IconName } from '@/components/icons';
 import type { RunMode } from '@/recording/db';
 import { createSession, discardRun, ensureLocationPermission, startRun } from '@/recording/recorder';
+import { retryLivePosition, useLivePosition, type LivePositionState } from '@/lib/livePosition';
 import { useCompetition, type Competition, type Season } from '@/state/competition';
 import { useEvents, type EventRow } from '@/features/events/api';
 import { useSession } from '@/state/session';
 import { PAUSED_TEXT, useAppConfig } from '@/lib/appConfig';
+import type { LatLng } from '@loopfield/core';
+import { routeLine, usePlannedRoutes } from '@/features/plan/api';
+import { useMyLiveLinks } from '@/features/live/api';
+import type { FollowChoice } from '@/recording/follow';
+import { pendingLiveShare, setPendingLiveShare, type LiveKind } from '@/recording/livePush';
 
 /** Runs are recorded only in the phone app; the browser shows the recorder for reference. */
 export const BROWSER = Platform.OS === 'web';
 
-export type Gps = { state: 'checking' | 'off' | 'weak' | 'good'; accuracy: number | null };
+/** `reason` says why it is off: Loopfield may not use location, or location is switched off on the phone. */
+export type Gps = { state: 'checking' | 'off' | 'weak' | 'good'; accuracy: number | null; reason?: 'permission' | 'services' };
 
 export const RUN_MODES: { value: RunMode; title: string; body: string; icon: IconName }[] = [
   { value: 'private', title: 'Private', body: 'Just for your history. It never claims land or titles and only you see it.', icon: 'lock' },
@@ -25,35 +32,39 @@ export const RUN_MODES: { value: RunMode; title: string; body: string; icon: Ico
   { value: 'territory_speed', title: 'Both', body: 'Claim land and race a route title in one run.', icon: 'bolt' }
 ];
 
-/** GPS readiness before the run (not the recording itself): good, weak, off or still looking. */
+/** What the GPS pill shows for the phone's live position: only fixes arriving now count, not one it had cached. */
+export function gpsFrom(live: LivePositionState, maxAccuracyM: number): Gps {
+  if (live.status === 'denied') return { state: 'off', accuracy: null, reason: 'permission' };
+  if (live.status === 'off') return { state: 'off', accuracy: null, reason: 'services' };
+  if (live.status !== 'live' || !live.position) return { state: 'checking', accuracy: null };
+  const acc = live.position.accuracy;
+  return { state: acc != null && acc <= maxAccuracyM ? 'good' : 'weak', accuracy: acc };
+}
+
+/**
+ * GPS readiness before the run (not the recording itself): good, weak, off or still looking. It reads the same
+ * fixes that move the map's position dot (`useLivePosition`), so the pill and the dot always agree.
+ */
 export function useGpsReadiness(enabled: boolean): Gps & { recheck: () => void } {
   const rules = useTerritoryRules();
-  const rulesRef = useRef(rules);
-  useEffect(() => {
-    rulesRef.current = rules;
-  }, [rules]);
-  const [gps, setGps] = useState<Gps>({ state: 'checking', accuracy: null });
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    if (!enabled || BROWSER) return;
-    let sub: Location.LocationSubscription | null = null;
-    let cancelled = false;
-    void (async () => {
-      const perm = await Location.getForegroundPermissionsAsync();
-      if (perm.status !== 'granted') return setGps({ state: 'off', accuracy: null });
-      sub = await Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, timeInterval: 2000, distanceInterval: 0 }, (loc) => {
-        if (cancelled) return;
-        const acc = loc.coords.accuracy ?? null;
-        setGps({ state: acc != null && acc <= rulesRef.current.closureEndpointMaxAccuracyMeters.value ? 'good' : 'weak', accuracy: acc });
-      });
-    })();
-    return () => {
-      cancelled = true;
-      sub?.remove();
-    };
-  }, [enabled, attempt]);
-  const recheck = useCallback(() => setAttempt((n) => n + 1), []);
+  const live = useLivePosition(enabled && !BROWSER);
+  const gps = BROWSER ? { state: 'checking' as const, accuracy: null } : gpsFrom(live, rules.closureEndpointMaxAccuracyMeters.value);
+  const recheck = useCallback(() => retryLivePosition(), []);
   return { ...gps, recheck };
+}
+
+/**
+ * The recorder's "Allow" or "Turn on": asks for location permission, or (Android) shows the system dialog that
+ * switches location on, or opens Loopfield's settings (iPhone), then looks for the phone's position again.
+ */
+export async function allowLocation(reason: Gps['reason']): Promise<void> {
+  if (reason === 'services') {
+    if (Platform.OS === 'android') await Location.enableNetworkProviderAsync().catch(() => {});
+    else await Linking.openSettings().catch(() => {});
+  } else {
+    await ensureLocationPermission().catch(() => null);
+  }
+  retryLivePosition();
 }
 
 export function gpsLabel(gps: Gps): string {
@@ -68,7 +79,7 @@ export function gpsColor(gps: Gps): string {
 
 /** Where a competitive run counts, in one sentence (the server decides the result after upload). */
 export function countsFor(c: Competition, season: Season | null, territory: boolean, landEvents: EventRow[]): string {
-  if (c.kind === 'club') return `Counts in ${c.name} only: club races stay inside the club.`;
+  if (c.kind === 'club') return `Counts in ${c.name} only: group races stay inside the group.`;
   const race = season ? `the season ${season.number} race` : 'the season race';
   if (!territory) return `Route titles count in ${race}.`;
   const events = landEvents.length ? (landEvents.length === 1 ? ` and in ${landEvents[0]!.name}` : ` and in ${landEvents.length} events you joined`) : '';
@@ -81,14 +92,18 @@ interface CourseOption {
   name: string;
   status: string;
   length_m: number;
+  /** The course line (GeoJSON), followed during the run like a planned route. */
+  path?: GeoJSON.LineString | null;
 }
+
+const lineOf = (g: GeoJSON.LineString | null | undefined): LatLng[] => (g?.coordinates ?? []).map(([lng, lat]) => ({ lat: lat!, lng: lng! }));
 
 /**
  * Everything the recorder needs before a run: the run type, the loop-capture choice, the chosen speed
  * route, what would block a competitive run, and `start`, which creates and starts the recording session
  * (the recorder screen then switches to the live view on its own).
  */
-export function usePreRun(initialCourse?: string | null) {
+export function usePreRun(initialCourse?: string | null, initialPlan?: string | null) {
   const { userId, settings, profile } = useSession();
   // App control switches and the account's status decide which competitive run types are open right now.
   const { settings: cfg } = useAppConfig();
@@ -111,6 +126,32 @@ export function usePreRun(initialCourse?: string | null) {
       setMode((m) => (m === 'territory' || m === 'territory_speed' ? 'territory_speed' : 'speed'));
     }
   }
+
+  // A planned route to follow (R1), and the speed route's own line when racing one.
+  const planned = usePlannedRoutes(!BROWSER);
+  const [planId, setPlanId] = useState<string | null>(initialPlan ?? null);
+  const [seenPlan, setSeenPlan] = useState(initialPlan ?? null);
+  if ((initialPlan ?? null) !== seenPlan) {
+    setSeenPlan(initialPlan ?? null);
+    if (initialPlan) setPlanId(initialPlan);
+  }
+  const [followCourse, setFollowCourse] = useState(true);
+  // Live location (R1): a link chosen before GO, or the standing link unless skipped for this run.
+  const liveOn = cfg.enabled.live_links_enabled;
+  const liveLinks = useMyLiveLinks(!BROWSER && liveOn);
+  const standing = liveOn ? (liveLinks.data ?? []).find((l) => l.kind === 'standing') ?? null : null;
+  const [skipStanding, setSkipStanding] = useState(false);
+  // Live runs with friends (R2): on when the runner shares with friends, unless skipped for this run.
+  const friendsMode = cfg.enabled.friends_live_enabled ? settings?.friends_live_mode ?? 'off' : 'off';
+  const [skipFriends, setSkipFriends] = useState(false);
+  const friends = friendsMode !== 'off' && !skipFriends ? friendsMode : null;
+  // Runners out right now (R2): counted unless the runner opted out.
+  const countMe = cfg.enabled.running_now_enabled && settings?.running_now_counted !== false;
+  const [pendingLive, setPendingLiveState] = useState(pendingLiveShare());
+  const setPendingLive = useCallback((v: { token: string; kind: LiveKind } | null) => {
+    setPendingLiveShare(v);
+    setPendingLiveState(v);
+  }, []);
 
   const course = useQuery({
     queryKey: ['course-option', courseId, competition?.id, season?.id],
@@ -137,6 +178,12 @@ export function usePreRun(initialCourse?: string | null) {
     if (wantsSpeed && course.data && course.data.status !== 'active') blockers.push({ text: 'This route is not accepting attempts right now.', route: true });
   }
   const counts = mode !== 'private' && competition ? countsFor(competition, season, wantsTerritory, landEvents) : null;
+  const plannedRoute = planId ? (planned.data ?? []).find((r) => r.id === planId) ?? null : null;
+  const coursePath = lineOf(course.data?.path);
+  const follow: FollowChoice | null = wantsSpeed && courseId && course.data && followCourse && coursePath.length > 1
+    ? { kind: 'speed_route', refId: courseId, name: course.data.name, path: coursePath }
+    : plannedRoute ? { kind: 'planned', refId: plannedRoute.id, name: plannedRoute.name, path: routeLine(plannedRoute) } : null;
+  const live = liveOn ? pendingLive ?? (standing && !skipStanding ? { token: standing.token, kind: 'standing' as const } : null) : null;
   // Run types that cannot start right now (shown as paused in the picker).
   const paused = new Set<RunMode>([...(captureOn ? [] : (['territory', 'territory_speed'] as const)), ...(titlesOn ? [] : (['speed', 'territory_speed'] as const))]);
 
@@ -151,6 +198,8 @@ export function usePreRun(initialCourse?: string | null) {
         setError(perm === 'services_disabled' ? 'Location services are off on this phone.' : 'Location permission is needed to record a run.');
         return false;
       }
+      // Location may have just been allowed: the map's dot starts following the phone too.
+      retryLivePosition();
       if (perm === 'foreground_only') {
         const proceed = await new Promise<boolean>((resolve) =>
           isExpoGo
@@ -167,7 +216,16 @@ export function usePreRun(initialCourse?: string | null) {
       }
       const s = await createSession({ userId: userId!, mode: m, competitionId: m === 'private' ? null : competition?.id ?? null, courseVersionId: m === 'speed' || m === 'territory_speed' ? course.data?.course_version_id ?? null : null });
       sessionId = s.sessionId;
-      await startRun(s.sessionId, { startCaptureNow: captureNow, startSpeedNow: true });
+      await startRun(s.sessionId, {
+        startCaptureNow: captureNow,
+        startSpeedNow: true,
+        follow: follow ? { choice: follow, offRouteM: cfg.offRouteDistanceM, offRouteSeconds: cfg.offRouteSeconds } : null,
+        live: live ? { ...live, everyS: cfg.liveLinkPushSeconds } : null,
+        friends,
+        countMe,
+        strap: cfg.enabled.ble_sensors_enabled
+      });
+      setPendingLive(null);
       return true;
     } catch (e) {
       if (sessionId) await discardRun(sessionId).catch(() => {});
@@ -183,7 +241,11 @@ export function usePreRun(initialCourse?: string | null) {
     }
   };
 
-  return { mode, setMode, captureNow, setCaptureNow, courseId, course, wantsTerritory, wantsSpeed, distanceEvents, blockers, counts, paused, busy, error, start };
+  return {
+    mode, setMode, captureNow, setCaptureNow, courseId, course, wantsTerritory, wantsSpeed, distanceEvents, blockers, counts, paused, busy, error, start,
+    planned, planId, setPlanId, follow, followCourse, setFollowCourse, standing, skipStanding, setSkipStanding, pendingLive, setPendingLive, live,
+    friendsMode, skipFriends, setSkipFriends
+  };
 }
 
 export type PreRun = ReturnType<typeof usePreRun>;

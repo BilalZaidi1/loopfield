@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { rpc } from '@/lib/api';
 import { kindLabel, roleLabel, type ClubDetail } from '@/features/clubs/api';
 import { ClubCover, ClubLogo, clubTone } from '@/features/clubs/ClubBits';
 import CreateClub from '../app/(app)/club/create';
@@ -17,22 +18,36 @@ jest.mock('@/state/session', () => ({ useSession: () => ({ userId: 'me' }), useU
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), replace: jest.fn() }, Stack: { Screen: () => null }, useLocalSearchParams: () => mockParams }));
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
 jest.mock('@/features/social/media', () => ({ useSignedUrl: () => ({ data: null }), prepareImage: jest.fn(), uploadToBucket: jest.fn() }));
-jest.mock('@/features/social/PostCard', () => ({ useFeed: () => ({ data: { pages: [[]] } }) }));
 
-const mockState: { club: ClubDetail | null } = { club: null };
+const mockState: { club: ClubDetail | null; pending: { id: string }[] } = { club: null, pending: [] };
 const mockRemove = jest.fn();
 const mockBranding = jest.fn(async () => {});
-const mockParams: { id?: string; kind?: string } = { id: 'c1' };
+const mockDecide = jest.fn();
+const mockRules = jest.fn();
+const mockChat = jest.fn();
+const mockParams: { id?: string } = { id: 'c1' };
 const mutation = () => ({ mutate: jest.fn(), mutateAsync: jest.fn(), isPending: false, error: null });
 jest.mock('@/features/clubs/api', () => ({
   ...jest.requireActual('@/features/clubs/api'),
   useClub: () => ({ data: mockState.club, isLoading: false }),
-  useClubAdmin: () => ({ branding: { ...mutation(), mutateAsync: mockBranding }, details: mutation(), visibility: mutation(), setRole: mutation(), offer: mutation(), cancelOffer: mutation(), respondOffer: mutation(), remove: { ...mutation(), mutate: mockRemove } })
+  usePendingPosts: () => ({ data: mockState.pending, isLoading: false }),
+  useDecidePost: () => ({ ...mutation(), mutate: mockDecide, variables: undefined }),
+  useClubAdmin: () => ({
+    branding: { ...mutation(), mutateAsync: mockBranding }, details: mutation(), visibility: mutation(), setRole: mutation(), offer: mutation(), cancelOffer: mutation(),
+    respondOffer: mutation(), remove: { ...mutation(), mutate: mockRemove }, rules: { ...mutation(), mutate: mockRules }, chat: { ...mutation(), mutate: mockChat }
+  })
+}));
+jest.mock('@/features/social/PostCard', () => ({
+  useFeed: () => ({ data: { pages: [[]] } }),
+  PostCard: ({ post }: { post: { id: string } }) => {
+    const { Text } = jest.requireActual('react-native');
+    return <Text>{`post ${post.id}`}</Text>;
+  }
 }));
 
 const club = (extra: Partial<ClubDetail>): ClubDetail => ({
-  id: 'c1', name: 'Harbour Striders', kind: 'community', visibility: 'public', join_policy: 'request', posting_policy: 'members', description: null, rules: null,
-  my_role: 'owner', my_state: 'active', member_count: 12, pending_requests: 0, avatar_path: null, cover_path: null, artwork: null, region_id: null, ownership_offer: null,
+  id: 'c1', name: 'Harbour Striders', kind: 'group', visibility: 'public', join_policy: 'request', posting_policy: 'members', chat_policy: 'everyone', description: null, rules: null,
+  my_role: 'owner', my_state: 'active', member_count: 12, pending_requests: 0, pending_posts: null, avatar_path: null, cover_path: null, artwork: null, region_id: null, ownership_offer: null,
   ...extra
 } as ClubDetail);
 
@@ -40,12 +55,13 @@ const club = (extra: Partial<ClubDetail>): ClubDetail => ({
 const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 10)));
 const wrap = (ui: ReactNode) => <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } } })}>{ui}</QueryClientProvider>;
 
-describe('community and group words', () => {
-  it('calls admins admins and keeps the two products apart', () => {
+describe('group words', () => {
+  it('calls admins admins, and every kind a group', () => {
     expect(roleLabel('organizer')).toBe('Admin');
     expect(roleLabel('owner')).toBe('Owner');
     expect(kindLabel('group')).toBe('Group');
-    expect(kindLabel('community')).toBe('Community');
+    // Communities from before the change are groups now.
+    expect(kindLabel('community')).toBe('Group');
   });
 
   it('shows a monogram until a logo is uploaded, artwork on the cover, and a new photo in the preview', async () => {
@@ -65,56 +81,88 @@ describe('community and group words', () => {
   });
 });
 
-describe('starting a community or a group', () => {
-  it('starts only a community from "New community"', async () => {
-    mockParams.kind = 'community';
+describe('starting a group', () => {
+  beforeEach(() => (rpc as jest.Mock).mockClear());
+
+  it('asks who can see it, how people join, how members post and who writes in the chat', async () => {
     await render(wrap(<CreateClub />));
-    expect(screen.getByText(/A club or local community/)).toBeTruthy();
-    expect(screen.queryByText(/A private crew/)).toBeNull();
-    expect(screen.getByText('Who can see it')).toBeTruthy();
+    expect(screen.getByText(/A private crew or a public running club/)).toBeTruthy();
+    for (const label of ['Who can see it', 'How people join', 'Members’ posts', 'Who writes in the chat']) expect(screen.getByText(label)).toBeTruthy();
+    expect(screen.getByText('Admin approval')).toBeTruthy();
+    expect(screen.getByText(/There is no member limit/)).toBeTruthy();
   });
 
-  it('starts only a group from "New group"', async () => {
-    mockParams.kind = 'group';
+  it('offers open joining only to public groups', async () => {
     await render(wrap(<CreateClub />));
-    expect(screen.getByText(/A private crew/)).toBeTruthy();
-    expect(screen.queryByText(/A club or local community/)).toBeNull();
-    expect(screen.queryByText('Who can see it')).toBeNull();
-    delete mockParams.kind;
+    expect(screen.queryByText('Open')).toBeNull();
+    await fireEvent.press(screen.getByText('Anyone'));
+    expect(screen.getByText('Open')).toBeTruthy();
+  });
+
+  it('creates a group with the chosen rules', async () => {
+    await render(wrap(<CreateClub />));
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Harbour Runners');
+    await fireEvent.press(screen.getByText('Anyone'));
+    await fireEvent.press(screen.getByText('Open'));
+    await fireEvent.press(screen.getByText('Admin approval'));
+    // The second "Admins only" is the chat's.
+    await fireEvent.press(screen.getAllByText('Admins only')[1]!);
+    await fireEvent.press(screen.getByRole('button', { name: /Start the group/ }));
+    await settle();
+    expect(rpc).toHaveBeenCalledWith('create_club', expect.objectContaining({ p_kind: 'group', p_name: 'Harbour Runners', p_visibility: 'public', p_join_policy: 'open', p_posting_policy: 'approval', p_chat_policy: 'organizers' }));
   });
 });
 
-describe('managing a community or group', () => {
-  beforeEach(() => mockRemove.mockClear());
+describe('managing a group', () => {
+  beforeEach(() => {
+    mockRemove.mockClear();
+    mockDecide.mockClear();
+    mockRules.mockClear();
+    mockChat.mockClear();
+    mockState.pending = [];
+  });
 
-  it('gives the owner of a community visibility, ownership and deletion', async () => {
+  it('gives the owner visibility, posting and chat rules, ownership and deletion', async () => {
     mockState.club = club({});
     await render(wrap(<Manage />));
     await settle();
     expect(screen.getByText('Who can see and join')).toBeTruthy();
+    expect(screen.getByText('Posts and chat')).toBeTruthy();
     expect(screen.getByText('Ownership')).toBeTruthy();
-    expect(screen.getAllByText('Delete community').length).toBeGreaterThan(0);
-    expect(screen.getByText(/Join requests/)).toBeTruthy();
-  });
-
-  it('keeps groups simple: no requests, visibility, rules or announcements', async () => {
-    mockState.club = club({ kind: 'group', visibility: 'private', join_policy: 'invite_only' });
-    await render(wrap(<Manage />));
-    await settle();
-    expect(screen.queryByText(/Join requests/)).toBeNull();
-    expect(screen.queryByText('Who can see and join')).toBeNull();
-    expect(screen.queryByText('Announcements and moderation')).toBeNull();
-    expect(screen.queryByText('Rules')).toBeNull();
     expect(screen.getAllByText('Delete group').length).toBeGreaterThan(0);
+    expect(screen.getByText(/Join requests/)).toBeTruthy();
+    expect(screen.getByText('Announcements and moderation')).toBeTruthy();
   });
 
-  it('shows admins no ownership or deletion controls', async () => {
+  it('lets admins set posting and chat rules, but not ownership, visibility or deletion', async () => {
     mockState.club = club({ my_role: 'organizer' });
     await render(wrap(<Manage />));
     await settle();
     expect(screen.queryByText('Ownership')).toBeNull();
     expect(screen.queryByText(/^Delete /)).toBeNull();
     expect(screen.queryByText('Who can see and join')).toBeNull();
+    await fireEvent.press(screen.getByText('Admin approval'));
+    expect(mockRules).toHaveBeenCalledWith({ posting: 'approval' });
+    await fireEvent.press(screen.getAllByText('Admins only')[1]!);
+    expect(mockChat).toHaveBeenCalledWith('organizers');
+  });
+
+  it('shows posts waiting for approval, approves them and declines with a reason', async () => {
+    mockState.club = club({ my_role: 'organizer', posting_policy: 'approval', pending_posts: 2 });
+    mockState.pending = [{ id: 'p1' }, { id: 'p2' }];
+    await render(wrap(<Manage />));
+    await settle();
+    expect(screen.getByText('Waiting for approval (2)')).toBeTruthy();
+    expect(screen.getByText('post p1')).toBeTruthy();
+    await fireEvent.press(screen.getAllByRole('button', { name: /Approve/ })[0]!);
+    expect(mockDecide).toHaveBeenCalledWith({ post: 'p1', approve: true });
+  });
+
+  it('hides the approval queue when nothing waits and posting needs no approval', async () => {
+    mockState.club = club({ my_role: 'organizer' });
+    await render(wrap(<Manage />));
+    await settle();
+    expect(screen.queryByText(/Waiting for approval/)).toBeNull();
   });
 
   it('explains deletion and deletes only after the name is typed', async () => {
@@ -122,11 +170,11 @@ describe('managing a community or group', () => {
     await render(wrap(<Manage />));
     await settle();
     expect(screen.getByText(/This cannot be undone/)).toBeTruthy();
-    const button = screen.getByRole('button', { name: /Delete community/ });
+    const button = screen.getByRole('button', { name: /Delete group/ });
     await fireEvent.press(button);
     expect(mockRemove).not.toHaveBeenCalled();
     await fireEvent.changeText(screen.getByLabelText('Type "Harbour Striders" to confirm'), 'harbour striders');
-    await fireEvent.press(screen.getByRole('button', { name: /Delete community/ }));
+    await fireEvent.press(screen.getByRole('button', { name: /Delete group/ }));
     expect(mockRemove).toHaveBeenCalledWith('harbour striders', expect.anything());
   });
 

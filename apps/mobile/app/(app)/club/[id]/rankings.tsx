@@ -42,7 +42,7 @@ export default function ClubRankings() {
     }
   });
 
-  if (!comp) return <Screen><Stack.Screen options={{ title: 'Rankings' }} /><EmptyState title="No club competition" body="This group has no territory season of its own. Public rankings are on the Map tab." /></Screen>;
+  if (!comp) return <Screen><Stack.Screen options={{ title: 'Rankings' }} /><EmptyState title="No group race" body="This group has no territory season of its own. Public rankings are on the Map tab." /></Screen>;
   return (
     <Screen>
       <Stack.Screen options={{ title: `${comp.name} rankings` }} />

@@ -52,7 +52,8 @@ describe('email outbox: branded, preference-aware, once only', () => {
     expect(mail!.html).not.toContain('<b>East</b>');
     expect(mail!.headers!['List-Unsubscribe']).toMatch(/\/functions\/v1\/email\/unsubscribe\?t=[A-Za-z0-9_-]+&c=clubs>$/);
     expect(mail!.headers!['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
-    expect(mail!.html).toContain('Stop community and group emails');
+    expect(mail!.html).toContain('Stop group emails');
+    expect(mail!.html).not.toMatch(/communit/i);
 
     // Answered invitations are not emailed.
     await ctx.sql`update public.club_memberships set state = 'active' where club_id = ${club!.id} and user_id = ${guest}`;

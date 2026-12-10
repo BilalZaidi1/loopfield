@@ -1,7 +1,6 @@
 import type { Sql } from '../clients.ts';
 
 export const UNSUBSCRIBE_CATEGORIES = ['runs', 'territory', 'clubs', 'events'] as const;
-export type UnsubscribeCategory = (typeof UNSUBSCRIBE_CATEGORIES)[number];
 
 /**
  * One-click unsubscribe from one optional email category. The random per-person token in the link is the
