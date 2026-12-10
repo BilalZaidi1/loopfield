@@ -15,6 +15,10 @@ npm test -w @loopfield/web       # brand drift, store links, springs, hex geomet
 
 Add `?tier=high|mid|low|none` to the URL to force a 3D tier. `none` shows the still fallback.
 
+`tsconfig.json` carries its own settings and does not extend the repo's `tsconfig.base.json`. On Vercel the site is
+built from `apps/web` alone, and Turbopack will not read a settings file above that folder. If the base settings
+change, copy the change here by hand.
+
 ## Configuration
 
 Everything that changes before launch is in `src/config/site.ts`, and all of it is read from environment variables.
