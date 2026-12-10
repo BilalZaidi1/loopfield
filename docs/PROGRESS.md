@@ -2,6 +2,12 @@
 
 Working file kept current so work survives context limits. Newest first.
 
+## 10 Dec 2026: the Map tab's panel docks out of the way
+
+* Owner's request: the In view panel covered much of the map and made it hard to move around; swipe it down for the whole map, and tap it to bring it back.
+* Built on branch `feat/map-panel-dock` from `enhancements` at `b70566c`. The panel has three sizes: a one-line dock with what is in view (yours, rivals and unavailable, or "Zoom in to load territory"), the In view summary, and the full panel. A swipe down on the panel folds it a size (a cell or route on show closes first); a swipe up, or a tap on the dock, opens it a size. The panel follows the finger down and springs back. Docked, the map buttons and the Mapbox logo move down with it and Start a run leaves it (the Go tab starts a run); a cell or route you tap, and reclaiming, still get the full panel. For screen readers the grabber is adjustable, so the reader's adjust gesture resizes the panel. Taps and sideways moves still reach the buttons under the finger. The hexagon swatch moved to its own file for the dock.
+* Checks: mobile type check, lint (0 errors, the same 13 warnings), jest 334 in 31 suites (10 new in `map-panel.test.tsx`), and the dock drawn on the web build in light and dark with sample counts. JavaScript only: the Android fingerprint is still `7dc52d6…`, build 7's runtime. Not yet seen on a phone (`MANUAL_STEPS.md` B23).
+
 ## 10 Dec 2026: land shows on the Map tab again, and highlighted rows line up
 
 * Owner's report (build 7, the demo account Alex): on the Map tab over Frere Hall, where Alex holds 249 published cells on the all-time map and in Season 2, no hexagons and no grid, and In view read 0 yours, 0 rivals and 0 unavailable.

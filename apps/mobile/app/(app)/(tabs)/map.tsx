@@ -11,6 +11,9 @@ import { friendlyError } from '@/lib/api';
 import { livePositionNow, retryLivePosition } from '@/lib/livePosition';
 import { Avatar, Badge, Banner, Button, IconButton, OfflineBanner, PressableScale, Row, RowFrame, Sheet, Skeleton, Txt } from '@/components/ui';
 import { controlsLayout } from '@/features/map/controlsLayout';
+import { MapDock } from '@/features/map/MapDock';
+import { panelAfterSwipe, panelLess, panelMore, usePanelDrag, type PanelState } from '@/features/map/panel';
+import { Swatch } from '@/features/map/Swatch';
 import { Icon, type IconName } from '@/components/icons';
 import { MapCanvas, mapAvailability, type MapHandle } from '@/features/map/MapCanvas';
 import { useInitialCenter } from '@/features/map/useInitialCenter';
@@ -61,7 +64,9 @@ export default function TerritoryMap() {
   const [showRoutes, setShowRoutes] = useState(true);
   const [showGrid, setShowGrid] = useState(true);
   const [selected, setSelected] = useState<Selection>(null);
-  const [expanded, setExpanded] = useState(false);
+  // Docked (one line, the map has the screen), the In view summary, or the full panel; swipes move between them.
+  const [panel, setPanel] = useState<PanelState>('summary');
+  const expanded = panel === 'full';
   const [sheet, setSheet] = useState<'legend' | 'competition' | null>(null);
   const [sheetH, setSheetH] = useState(240);
   const { height: windowH } = useWindowDimensions();
@@ -98,6 +103,16 @@ export default function TerritoryMap() {
   const participating = Boolean(settings?.territory_competition_enabled);
   const selectedCell = selected?.kind === 'cell' ? (cells.data ?? []).find((c) => c.cell === selected.id) ?? null : null;
   const selectedRoute = selected?.kind === 'route' ? (routes.data ?? []).find((r) => r.course_id === selected.id) ?? null : null;
+  // Docked to one line unless a cell or route is on show or you are reclaiming, which always get the panel.
+  const docked = panel === 'dock' && !selected && !reclaiming;
+  // Swipes on the panel: down folds it (a cell or route on show closes first), up opens it again.
+  const panelDrag = usePanelDrag((dy, vy) => {
+    const next = panelAfterSwipe(panel, dy, vy, { detail: Boolean(selected), reclaiming });
+    if (next.closeDetail) setSelected(null);
+    else if (next.panel !== panel) setPanel(next.panel);
+    else return;
+    tick('light');
+  }, !reclaiming);
 
   // Runners' pictures on their land (zoomed in, not while choosing cells to reclaim); nearby ones share a pin.
   const showAvatars = available && zoom >= MIN_AVATAR_ZOOM && !reclaiming;
@@ -144,7 +159,7 @@ export default function TerritoryMap() {
   const startReclaim = (first?: string) => {
     if (!available) return setListOpen(true);
     setSelected(null);
-    setExpanded(false);
+    setPanel('summary');
     setPicked(new Set(first ? [first] : []));
     setReclaiming(true);
   };
@@ -251,53 +266,71 @@ export default function TerritoryMap() {
           styles.sheet,
           { backgroundColor: p.surface },
           t.elevation.floating,
-          isWide ? { left: spacing.lg, bottom: spacing.lg, width: 400, borderRadius: radius.xl } : { left: 0, right: 0, bottom: 0, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl }
+          isWide ? { left: spacing.lg, bottom: spacing.lg, width: 400, borderRadius: radius.xl } : { left: 0, right: 0, bottom: 0, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl },
+          docked ? { paddingBottom: spacing.md } : null,
+          panelDrag.style
         ]}>
-        <Pressable onPress={() => setExpanded(!expanded)} accessibilityRole="button" accessibilityLabel={expanded ? 'Show less' : 'Show more about this area'} accessibilityState={{ expanded }} hitSlop={8} style={{ alignItems: 'center', paddingVertical: spacing.sm }}>
-          <View style={[styles.grabber, { backgroundColor: p.borderStrong }]} />
-        </Pressable>
-        {reclaiming ? (
-          flow.done ? (
-            <ReclaimDone result={flow.done} onDone={endReclaim} />
-          ) : (
-            <View style={{ gap: spacing.md }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Txt variant="headline">Reclaim lost ground</Txt>
-                  <Txt variant="caption">{quote.cells.length ? 'Tap more dashed cells, or reclaim these.' : 'Tap the dashed cells you lost to choose them.'}</Txt>
+        {/* The part that can be dragged: the grabber and what sits under it, not the list or the Start button. */}
+        <View {...panelDrag.handlers} style={{ gap: spacing.md }}>
+          <Pressable
+            onPress={() => setPanel(expanded ? 'summary' : panelMore(panel))}
+            accessibilityRole="adjustable"
+            accessibilityLabel="Map panel"
+            accessibilityValue={{ text: docked ? 'Docked, the map has the screen' : expanded ? 'Full' : 'Summary' }}
+            accessibilityActions={[{ name: 'increment', label: 'Show more' }, { name: 'decrement', label: 'Show less' }, { name: 'activate' }]}
+            onAccessibilityAction={(e) => {
+              const action = e.nativeEvent.actionName;
+              setPanel(action === 'increment' ? panelMore(panel) : action === 'decrement' ? panelLess(panel) : expanded ? 'summary' : panelMore(panel));
+            }}
+            hitSlop={8}
+            style={{ alignItems: 'center', paddingVertical: spacing.sm }}>
+            <View style={[styles.grabber, { backgroundColor: p.borderStrong }]} />
+          </Pressable>
+          {reclaiming ? (
+            flow.done ? (
+              <ReclaimDone result={flow.done} onDone={endReclaim} />
+            ) : (
+              <View style={{ gap: spacing.md }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Txt variant="headline">Reclaim lost ground</Txt>
+                    <Txt variant="caption">{quote.cells.length ? 'Tap more dashed cells, or reclaim these.' : 'Tap the dashed cells you lost to choose them.'}</Txt>
+                  </View>
+                  <Button label="Done" size="sm" variant="secondary" onPress={endReclaim} />
                 </View>
-                <Button label="Done" size="sm" variant="secondary" onPress={endReclaim} />
+                <ReclaimReceipt cells={quote.cells.length} costPerCell={quote.costPerCell} total={quote.total} balance={quote.balance} remaining={quote.remaining} />
+                {quote.cells.length && quote.remaining < 0 ? <Banner tone="warning" text={`You need ${-quote.remaining} more points: about ${(-quote.remaining * 100).toLocaleString()} m of running.`} /> : null}
+                {flow.error ? <Banner tone="danger" text={friendlyError(flow.error)} /> : null}
+                <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                  {quote.cells.length ? <Button label="Clear" variant="ghost" size="lg" onPress={() => setPicked(new Set())} /> : null}
+                  <Button
+                    label={quote.cells.length ? `Reclaim ${quote.cells.length} for ${quote.total} pts` : 'Choose cells'}
+                    size="lg"
+                    arrow
+                    style={{ flex: 1 }}
+                    loading={flow.busy}
+                    disabled={!quote.affordable || flow.busy}
+                    onPress={() => flow.start(quote.cells, quote.total, quote.balance)}
+                  />
+                </View>
               </View>
-              <ReclaimReceipt cells={quote.cells.length} costPerCell={quote.costPerCell} total={quote.total} balance={quote.balance} remaining={quote.remaining} />
-              {quote.cells.length && quote.remaining < 0 ? <Banner tone="warning" text={`You need ${-quote.remaining} more points: about ${(-quote.remaining * 100).toLocaleString()} m of running.`} /> : null}
-              {flow.error ? <Banner tone="danger" text={friendlyError(flow.error)} /> : null}
-              <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-                {quote.cells.length ? <Button label="Clear" variant="ghost" size="lg" onPress={() => setPicked(new Set())} /> : null}
-                <Button
-                  label={quote.cells.length ? `Reclaim ${quote.cells.length} for ${quote.total} pts` : 'Choose cells'}
-                  size="lg"
-                  arrow
-                  style={{ flex: 1 }}
-                  loading={flow.busy}
-                  disabled={!quote.affordable || flow.busy}
-                  onPress={() => flow.start(quote.cells, quote.total, quote.balance)}
-                />
-              </View>
-            </View>
-          )
-        ) : selectedCell ? (
-          <CellPanel cell={selectedCell} lost={lostByCell.get(selectedCell.cell)} reclaimPaused={reclaimPaused} rivalHues={tc.rivalHues} onClose={() => setSelected(null)} onReclaim={() => startReclaim(selectedCell.cell)} />
-        ) : selectedRoute ? (
-          <RoutePanel route={selectedRoute} onClose={() => setSelected(null)} />
-        ) : (
-          <>
-            <InView summary={summary} loading={cells.isFetching && !cells.data} available={available} expanded={expanded} onToggle={() => setExpanded(!expanded)} onKey={controls.keyInPanel ? () => setSheet('legend') : undefined} />
-            {publicationPaused ? <PausedNote feature="public_publication_enabled" /> : null}
-            {lost.data?.length ? (
-              <LostCallout count={lost.data.length} reclaimable={reclaimPaused ? 0 : reclaimable} paused={reclaimPaused} cost={lost.data.find((c) => c.reclaimable)?.cost ?? null} balance={movement.data?.balance ?? null} scope={available ? 'in view' : layer?.kind === 'permanent' ? 'so far' : 'this season'} onPress={() => startReclaim()} />
-            ) : null}
-          </>
-        )}
+            )
+          ) : selectedCell ? (
+            <CellPanel cell={selectedCell} lost={lostByCell.get(selectedCell.cell)} reclaimPaused={reclaimPaused} rivalHues={tc.rivalHues} onClose={() => setSelected(null)} onReclaim={() => startReclaim(selectedCell.cell)} />
+          ) : selectedRoute ? (
+            <RoutePanel route={selectedRoute} onClose={() => setSelected(null)} />
+          ) : docked ? (
+            <MapDock mine={summary.mine} rivals={summary.others} unavailable={summary.unavailable} loading={cells.isFetching && !cells.data} available={available} zoomIn={Boolean(cells.tooLarge)} onOpen={() => setPanel('summary')} />
+          ) : (
+            <>
+              <InView summary={summary} loading={cells.isFetching && !cells.data} available={available} expanded={expanded} onToggle={() => setPanel(expanded ? 'summary' : 'full')} onKey={controls.keyInPanel ? () => setSheet('legend') : undefined} />
+              {publicationPaused ? <PausedNote feature="public_publication_enabled" /> : null}
+              {lost.data?.length ? (
+                <LostCallout count={lost.data.length} reclaimable={reclaimPaused ? 0 : reclaimable} paused={reclaimPaused} cost={lost.data.find((c) => c.reclaimable)?.cost ?? null} balance={movement.data?.balance ?? null} scope={available ? 'in view' : layer?.kind === 'permanent' ? 'so far' : 'this season'} onPress={() => startReclaim()} />
+              ) : null}
+            </>
+          )}
+        </View>
         {expanded && !selected && !reclaiming ? (
           // Runs out to the panel's edges and pads its content instead, so your highlighted row below spans the
           // panel rather than being cut off at the scroll view's sides.
@@ -337,7 +370,7 @@ export default function TerritoryMap() {
             <Txt variant="caption">Unmarked ground is unclaimed. Grey areas are unavailable for competition (for example private or restricted land). Land shown is published at least 30 minutes after a run.</Txt>
           </ScrollView>
         ) : null}
-        {reclaiming ? null : <Button label="Start a run" size="lg" arrow icon="record" onPress={() => router.push('/run/active')} />}
+        {reclaiming || docked ? null : <Button label="Start a run" size="lg" arrow icon="record" onPress={() => router.push('/run/active')} />}
       </Animated.View>
 
       <ReclaimSheet visible={listOpen} onClose={() => setListOpen(false)} competitionId={layer?.id} seasonId={layerSeason?.id} />
@@ -398,14 +431,6 @@ function LayerRow({ layer, selected, onPress }: { layer: Competition; selected: 
       onPress={onPress}
       accessibilityLabel={`${title}. ${subtitle}${selected ? '. Shown now' : ''}`}
     />
-  );
-}
-
-function Swatch({ color, dashed, size = 26 }: { color: string; dashed?: boolean; size?: number }) {
-  return (
-    <Svg width={size} height={size * (28 / 26)} style={{ flexShrink: 0 }} viewBox="0 0 26 28" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Polygon points="13,2 24,8 24,20 13,26 2,20 2,8" fill={color} fillOpacity={dashed ? 0.2 : 0.55} stroke={color} strokeWidth={size < 20 ? 2.6 : 2} strokeDasharray={dashed ? '3,2' : undefined} />
-    </Svg>
   );
 }
 
