@@ -349,3 +349,13 @@ Asked by the owner on 4 Dec: clear what is stale in the code, the database and t
 - **Only what nothing uses was dropped:** neither the app, the console, the edge functions nor the worker reads it, and neither do the app builds testers have (6 and 7); the tests that called the old functions now call their replacements. Builds 4 and 5, made before the in-house chat, still read `conversations.channel_id` on their Messages tab, which stopped working for them when Stream went; their download links expire on 11 Dec.
 - **Kept on purpose:** the `ops_*` functions for seasons, events, regions, exclusion zones and course status, which wait for the console's Phase 2 (an admin calls them from SQL until then); `internal.make_console_user` for a new project's first admin; `community` in `clubs.kind` and `create_club('community')`, because build 6 still offers *New community* (it makes a group); the `community` value in notification data and analytics, which older rows and builds carry.
 - **Docs keep their history logs** (`PROGRESS.md`, `VERIFICATION.md`, the dated sections here); elsewhere superseded paragraphs went and facts were corrected.
+
+## Branches and repositories (11 Dec)
+
+Asked by the owner on 10 and 11 Dec: the app's code and the website's code must never affect each other, and the repository should have one main branch instead of several long-lived ones.
+
+- **Two repositories.** The website is `BilalZaidi1/loopfield-website` (Vercel project `loopfield-web`, www.loopfield.live). This repository keeps the app, the back office and the backend, which share the database, its types and `packages/core` and change together.
+- **One long-lived branch, `main`.** Each task branches from `main` and comes back as a pull request into `main`, where CI runs; every pull request gets a back-office preview. `main` was moved forward to `enhancements` (`8db36b4`) on 11 Dec, and `enhancements` is retired. `deploy/dev` stays: pushing to it deploys the backend.
+- **Pilot updates are published from a commit on `main`** after merging, never from a task branch: an update built from a branch without the latest merges takes those changes off testers' phones.
+- **The back office's production follows `main`** (Vercel project `loopfield`).
+- **The website keeps a copy of the app's theme** (`brand-source/` there) for its brand test. When `apps/mobile/src/theme/tokens.ts`, `apps/mobile/src/theme/motion.ts` or `apps/mobile/src/components/Brand.tsx` change, copy them there in a pull request; a weekly check in that repository opens an issue when the copy falls behind.

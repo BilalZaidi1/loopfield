@@ -2,6 +2,13 @@
 
 Working file kept current so work survives context limits. Newest first.
 
+## 11 Dec 2026: `main` is the one working branch
+
+* Owner's decision (10 and 11 Dec): the website moved to its own repository, `BilalZaidi1/loopfield-website` (10 Dec), and this repository keeps the app, the back office and the backend on one long-lived branch, `main`. Decisions in `DECISIONS.md` ("Branches and repositories").
+* `main` was moved forward to `enhancements` at `8db36b4`, a fast-forward (`main` had no commits of its own), so whatever this log and the other docs say went into `enhancements` before 11 Dec is on `main`. `enhancements` is retired; the owner deletes it, because Claude's cloud sessions can't delete branches.
+* The back office's Vercel production follows `main`, so the move gave it its first production deployment, which succeeded; CI (`verify`, `mobile-bundle`) passed on `main`. `CONSOLE_URL` should now be the console's production domain (`MANUAL_STEPS.md` A18).
+* PR #27 (the Conquest rename) now targets `main`, and the website's weekly brand check reads the app's theme on `main` (`loopfield-website` PR #2).
+
 ## 10 Dec 2026: the Map tab's panel docks out of the way
 
 * Owner's request: the In view panel covered much of the map and made it hard to move around; swipe it down for the whole map, and tap it to bring it back.
