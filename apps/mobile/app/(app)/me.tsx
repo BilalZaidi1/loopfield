@@ -32,7 +32,7 @@ export default function MyProfile() {
   const { competition, season, home, homeSeason } = useCompetition();
   const card = useProfileCard(userId ?? undefined);
   const avatar = useSignedUrl('avatars', profile?.avatar_path);
-  // Held now (the all-time map, or the club race you record for) and this season's race, side by side.
+  // Held now (Conquest, or the club race you record for) and this season's race, side by side.
   const land = useMyTerritorySummary('home');
   const raceLand = useMyTerritorySummary('race');
   const separateRace = Boolean(home && competition && home.id !== competition.id);

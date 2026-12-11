@@ -11,7 +11,7 @@ import { useUnits } from '@/state/session';
 import { radius, spacing, useTheme } from '@/theme/tokens';
 
 /**
- * S19 Territory leaderboard — who holds the most land: on the all-time map (kept until someone takes
+ * S19 Territory leaderboard — who holds the most land: in Conquest (kept until someone takes
  * it) or in this season's race (starts fresh every season), with district filters and your place.
  * Events have their own standings (Events).
  */
@@ -22,7 +22,7 @@ export default function Leaderboard() {
   const [district, setDistrict] = useState<string>('all');
   const scopes: { value: TerritoryScope; label: string }[] =
     home && competition && home.id !== competition.id
-      ? [{ value: 'home', label: 'All-time' }, { value: 'race', label: season ? `Season ${season.number}` : 'Season' }]
+      ? [{ value: 'home', label: 'Conquest' }, { value: 'race', label: season ? `Season ${season.number}` : 'Season' }]
       : [{ value: 'race', label: 'Season' }];
   const [scope, setScope] = useState<TerritoryScope>(scopes[0]!.value);
   const active = scopes.some((s) => s.value === scope) ? scope : scopes[0]!.value;
@@ -64,7 +64,7 @@ export default function Leaderboard() {
           <Txt color="textMuted">
             {allTime
               ? 'Land stays with its runner until another loop takes it, whatever the season.'
-              : left === 0 ? 'Last day of the season. The race starts fresh tomorrow.' : `${left} days left. The race starts fresh next season; the all-time map keeps its land.`}
+              : left === 0 ? 'Last day of the season. The race starts fresh tomorrow.' : `${left} days left. The race starts fresh next season; Conquest keeps its land.`}
             {' Results update at least 30 minutes after runs finish.'}
           </Txt>
         </Card>

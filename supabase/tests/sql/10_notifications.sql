@@ -40,7 +40,7 @@ create function pg_temp.ring(i0 int, i1 int, j0 int, j1 int) returns jsonb langu
     jsonb_build_array(lng0 + j0 * dlng - 0.0002, lat0 + (i1 + 1) * dlat + 0.00018)) from g;
 $$;
 create function pg_temp.cells() returns bigint[] language sql as $$ select array_agg(cell) from internal.territory_cells where cell between 300000 and 301000 $$;
--- A race run, carried into the all-time map, evaluated the way the job does it.
+-- A race run, carried into Conquest, evaluated the way the job does it.
 create function pg_temp.loop(p_user uuid, p_started timestamptz, p_ring jsonb) returns uuid language plpgsql as $$
 declare v_act uuid := gen_random_uuid(); v_claim uuid; r record;
 begin
@@ -62,11 +62,11 @@ select pg_temp.loop('a1040000-0000-4000-8000-000000000004', now() - interval '4 
 select pg_temp.loop('a1020000-0000-4000-8000-000000000002', now() - interval '3 hours', pg_temp.ring(3, 6, 0, 4));
 select pg_temp.loop('a1030000-0000-4000-8000-000000000003', now() - interval '2 hours', pg_temp.ring(0, 1, 0, 4));
 select pg_temp.loop('a1050000-0000-4000-8000-000000000005', now() - interval '2 hours', pg_temp.ring(8, 9, 0, 4));
-select ok(internal.publish_due_territory(500) >= 10, 'every run is published on the race and the all-time map');
+select ok(internal.publish_due_territory(500) >= 10, 'every run is published on the race and in Conquest');
 
 select is((select (data -> 'layers' -> 0 ->> 'kind') || ':' || (data -> 'layers' -> 0 ->> 'cells') || ':' || object_type
              from public.notifications where user_id = 'a1020000-0000-4000-8000-000000000002' and kind = 'territory_captured'),
-          'permanent:20:activity', 'the runner hears what their run captured on the all-time map, linked to the run');
+          'permanent:20:activity', 'the runner hears what their run captured in Conquest, linked to the run');
 select is((select (data -> 'layers' -> 0 ->> 'taken')::int from public.notifications where user_id = 'a1020000-0000-4000-8000-000000000002' and kind = 'territory_captured'), 10,
           'including how many cells came from other runners');
 select is((select push_state from public.notifications where user_id = 'a1020000-0000-4000-8000-000000000002' and kind = 'territory_captured'), 'pending',

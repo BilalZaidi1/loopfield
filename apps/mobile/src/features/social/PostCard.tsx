@@ -32,7 +32,7 @@ export interface PostJson {
   } | null;
   /** The run's route as others may see it (first and last 200 m and private areas left out by the server). */
   shared_route?: string[] | null;
-  /** The run's published land on the all-time map (or its club race); gone if the result is ruled invalid. */
+  /** The run's published land in Conquest (or its club race); gone if the result is ruled invalid. */
   shared_land?: SharedLand | null;
   route: { id: string; name: string } | null;
   comments_enabled: boolean;

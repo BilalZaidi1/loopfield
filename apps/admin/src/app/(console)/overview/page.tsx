@@ -282,7 +282,7 @@ function Panel({ id, label, env }: { id: string; label: string; env: Env }) {
     case 'seasons':
       return shell(o.seasons.length ? o.seasons.map((x) => (
         <Row key={`${x.competition}-${x.number}`} icon="trophy" iconTone="title" title={`${x.competition} · season ${x.number}`}
-          subtitle={new Date(x.ends_at).getFullYear() > 9000 ? 'Never ends (all-time map)' : `${x.status === 'settling' ? 'Settling' : 'Ends'} ${relativeTime(x.ends_at)} · ${dateTime(x.ends_at, tz)}`} />
+          subtitle={new Date(x.ends_at).getFullYear() > 9000 ? 'Never ends (Conquest)' : `${x.status === 'settling' ? 'Settling' : 'Ends'} ${relativeTime(x.ends_at)} · ${dateTime(x.ends_at, tz)}`} />
       )) : <p className="type-body text-muted pb-3">No season is running.</p>, <Link href="/rules" className="type-label text-primary">Game rules</Link>);
     case 'schedules':
       return shell(o.cron.length ? o.cron.map((c) => (

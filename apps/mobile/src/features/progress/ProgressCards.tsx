@@ -93,7 +93,7 @@ export function WeekCard({ acts }: { acts: ReturnType<typeof useActivities> }) {
   );
 }
 
-/** The land you hold now (all-time map), your place on it, and this season's race clock. Opens the map. */
+/** The land you hold now (Conquest), your place in it, and this season's race clock. Opens the map. */
 export function GroundCard() {
   const units = useUnits();
   const { settings } = useSession();
@@ -141,7 +141,7 @@ export function GroundCard() {
             <BigNumber value={area.value} unit={area.unit} size={56} />
             <Txt color="textMuted">
               {`${s?.published_cells ?? 0} cells`}
-              {me ? ` · #${me.rank} ${home?.kind === 'permanent' ? 'on the all-time map' : 'in the group race'}` : ' · not ranked yet'}
+              {me ? ` · #${me.rank} ${home?.kind === 'permanent' ? 'in Conquest' : 'in the group race'}` : ' · not ranked yet'}
             </Txt>
           </View>
           {s?.provisional_cells ? <Badge icon="clock" label={`${s.provisional_cells} more cells publishing soon`} /> : null}
@@ -188,7 +188,7 @@ export function BadgesCard() {
   );
 }
 
-/** Top three and you, on the all-time map or in this season's race. */
+/** Top three and you, in Conquest or in this season's race. */
 export function LeaderboardCard() {
   const units = useUnits();
   const p = usePalette();
@@ -206,7 +206,7 @@ export function LeaderboardCard() {
         <Icon name="trophy" color={p.primary} size={22} />
         <Txt variant="heading" style={{ flex: 1 }}>Leaderboard</Txt>
       </View>
-      {season ? <Segmented label="Leaderboard" value={scope} onChange={setScope} options={[{ value: 'home', label: 'All-time' }, { value: 'race', label: 'Season' }]} /> : null}
+      {season ? <Segmented label="Leaderboard" value={scope} onChange={setScope} options={[{ value: 'home', label: 'Conquest' }, { value: 'race', label: 'Season' }]} /> : null}
       {board.isLoading ? <Skeleton height={120} /> : rows.length ? (
         <View>
           {rows.map((r) => (

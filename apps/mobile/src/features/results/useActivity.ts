@@ -39,7 +39,7 @@ export interface ActivityJson {
 export interface ActivityDetail {
   activity: ActivityJson;
   claim: ClaimJson | null;
-  /** What the same loop did on the all-time map, in the season race and in joined events. */
+  /** What the same loop did in Conquest, in the season race and in joined events. */
   layers?: LayerResult[];
   attempts: AttemptJson[];
   title_context: { attempt_id: string; benchmark_ms: number; champion_is_me: boolean }[];

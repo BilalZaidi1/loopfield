@@ -20,17 +20,17 @@ describe('notification centre', () => {
     expect(filterOf(n('appeal_decided', { category: 'system' }))).toBe('account');
   });
 
-  it('says what a run captured, all-time map first, with the area and what came from others', () => {
+  it('says what a run captured, Conquest first, with the area and what came from others', () => {
     const shown = presentNotification(n('territory_captured', {
-      data: { district: 'Dev North', layers: [{ kind: 'club', name: 'Harbour Striders race', cells: 9 }, { kind: 'permanent', name: 'All-time map', cells: 20, taken: 10 }] }
+      data: { district: 'Dev North', layers: [{ kind: 'club', name: 'Harbour Striders race', cells: 9 }, { kind: 'permanent', name: 'Conquest', cells: 20, taken: 10 }] }
     }), 'metric');
     expect(shown.title).toBe('Your land is on the map');
-    expect(shown.body).toBe('Your run captured 20 cells on the all-time map (and 9 in Harbour Striders race) near Dev North, 10 of them from other runners.');
+    expect(shown.body).toBe('Your run captured 20 cells in Conquest (and 9 in Harbour Striders race) near Dev North, 10 of them from other runners.');
   });
 
   it('describes losses and contested land without naming anyone', () => {
     const lost = presentNotification(n('territory_lost', { data: { district: 'Dev North', layers: [{ kind: 'permanent', cells: 5 }] } }), 'metric');
-    expect(lost.body).toBe('Another runner took 5 of your cells on the all-time map near Dev North.');
+    expect(lost.body).toBe('Another runner took 5 of your cells in Conquest near Dev North.');
     const contested = presentNotification(n('territory_contested', { data: { district: 'Dev North', runners: 3 } }), 'metric');
     expect(contested.title).toBe('Your land near Dev North is contested');
     expect(contested.body).toMatch(/^3 runners have taken cells from you this week/);

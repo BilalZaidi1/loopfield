@@ -29,7 +29,7 @@ export default function Seasons() {
   return (
     <Screen onRefresh={() => { void seasons.refetch(); void titles.refetch(); }} refreshing={seasons.isRefetching}>
       <Stack.Screen options={{ title: 'Season history' }} />
-      <Txt color="textMuted">Each season is a race that starts fresh; past race standings are kept here. The all-time map keeps its land whatever the season, and route titles are tracked separately.</Txt>
+      <Txt color="textMuted">Each season is a race that starts fresh; past race standings are kept here. Conquest keeps its land whatever the season, and route titles are tracked separately.</Txt>
       <Section title={competition ? (competition.kind === 'public' ? 'Season races' : competition.name) : 'Territory'} icon="hexagon">
         {seasons.isLoading ? <LoadingState /> : seasons.error ? <ErrorState error={seasons.error} onRetry={() => void seasons.refetch()} /> : seasons.data?.length ? (
           <View style={{ gap: spacing.md }}>

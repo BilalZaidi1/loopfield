@@ -19,7 +19,7 @@ export interface LeaderRow {
 
 /**
  * Which land a number is about:
- * - `home`: what you hold now (the all-time map, or your club's race when you record for a club),
+ * - `home`: what you hold now (Conquest, or your club's race when you record for a club),
  * - `race`: the season race you record for (starts fresh every season),
  * - `layer`: whatever the map is showing.
  */

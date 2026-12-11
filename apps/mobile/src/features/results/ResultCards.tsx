@@ -28,7 +28,7 @@ export interface ClaimJson {
   polygon: GeoJSON.Polygon | null;
 }
 
-/** What the run's loop did in one layer (activity_detail.layers): the all-time map, the season race, an event. */
+/** What the run's loop did in one layer (activity_detail.layers): Conquest, the season race, an event. */
 export interface LayerResult {
   claim_id: string;
   competition_id: string;
@@ -127,7 +127,7 @@ export function IntegrityCard({ activity }: { activity: ActivityJson | null | un
   );
 }
 
-const LAYER_LABEL = (l: LayerResult) => (l.kind === 'permanent' ? 'All-time map' : l.kind === 'public' ? 'Season race' : l.name);
+const LAYER_LABEL = (l: LayerResult) => (l.kind === 'permanent' ? 'Conquest' : l.kind === 'public' ? 'Season race' : l.name);
 
 /** "+12 cells, 4 taken from 2 runners" / "12 cells you already held" for one layer. */
 export function layerOutcome(l: LayerResult): string {

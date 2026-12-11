@@ -349,7 +349,7 @@ export function welcomeEmail(appName: string, links: EmailLinks): RenderedEmail 
     appName, preheader: 'Run a loop, claim the land inside it.', accent: 'violet', title: `Welcome to ${appName}`,
     paragraphs: [
       'Every run counts towards your distance, badges and the places you have explored.',
-      'Close a loop and the land inside it becomes yours on the all-time map, until another runner takes it. Season races start fresh every few weeks, and events and group challenges have their own standings.',
+      'Close a loop and the land inside it becomes yours in Conquest, until another runner takes it. Season races start fresh every few weeks, and events and group challenges have their own standings.',
       'You choose who sees your runs. Your first and last 200 m are never shown on shared maps, and you can compete privately or not at all.'
     ],
     cta: { label: `Open ${appName}`, url: links.open },
@@ -416,7 +416,7 @@ export function clubOwnershipEmail(appName: string, d: { clubName: string; from:
 export function clubClosedEmail(appName: string, d: { clubName: string; links: EmailLinks }): RenderedEmail {
   return renderEmail(`${d.clubName} was deleted — ${appName}`, {
     appName, preheader: 'The group no longer exists.', accent: 'orange', title: `${d.clubName} was deleted`,
-    paragraphs: ['The owner deleted the group. Its posts, chat, members\' race and running challenges are gone. Your runs, your land on the all-time map and your posts elsewhere are not affected.'],
+    paragraphs: ['The owner deleted the group. Its posts, chat, members\' race and running challenges are gone. Your runs, your land in Conquest and your posts elsewhere are not affected.'],
     reason: 'You were a member.', manage: manage(d.links, 'clubs')
   });
 }
@@ -457,7 +457,7 @@ export function eventResultsEmail(appName: string, d: { name: string; rank: numb
 export function seasonResultsEmail(appName: string, d: { name: string; season: number; rank: number; runners: number; areaM2: number; units: Units; links: EmailLinks }): RenderedEmail {
   return renderEmail(`Season ${d.season} results — ${appName}`, {
     appName, preheader: `You finished ${ordinal(d.rank)} of ${d.runners}.`, accent: 'orange', title: `Season ${d.season} has ended`,
-    paragraphs: [`The ${d.name} season ${d.season} race is settled. You finished ${ordinal(d.rank)} of ${d.runners} runners. A new season has started fresh; your land on the all-time map stays.`],
+    paragraphs: [`The ${d.name} season ${d.season} race is settled. You finished ${ordinal(d.rank)} of ${d.runners} runners. A new season has started fresh; your land in Conquest stays.`],
     stats: [{ label: 'Your place', value: ordinal(d.rank) }, { label: 'Your land', value: fmtArea(d.areaM2, d.units) }],
     cta: { label: 'See the season', url: d.links.open },
     reason: 'You held land in this season race.', manage: manage(d.links, 'events')

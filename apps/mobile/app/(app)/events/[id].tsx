@@ -19,7 +19,7 @@ const when = (iso: string) => fmtDate(iso, { weekday: 'short', day: 'numeric', m
 function rulesText(e: EventRow): string {
   const team = e.team_mode === 'club' ? ' You run for one of your groups; groups are ranked by their runners\' combined total.' : '';
   if (e.event_type === 'territory') {
-    return `Land taken by the loops you run for the public race in ${e.region_name ?? 'this region'}, from runs you start after joining. Event land is separate: it never changes the all-time map or the season race.${team}`;
+    return `Land taken by the loops you run for the public race in ${e.region_name ?? 'this region'}, from runs you start after joining. Event land is separate: it never changes Conquest or the season race.${team}`;
   }
   return `Server-verified distance of every run you start after joining, until the event ends. Only your total appears in the standings, never your routes.${team}`;
 }
@@ -101,7 +101,7 @@ export default function EventDetail() {
                 }} />
               ) : null}
               <Button label="Leave" variant="secondary" style={{ flex: 1 }} loading={leave.isPending} onPress={() =>
-                confirm('Leave this event?', e.event_type === 'territory' ? 'Your land in this event is removed. The all-time map and the season race are not affected.' : 'Your distance stops counting for this event.', 'Leave', () => leave.mutate())} />
+                confirm('Leave this event?', e.event_type === 'territory' ? 'Your land in this event is removed. Conquest and the season race are not affected.' : 'Your distance stops counting for this event.', 'Leave', () => leave.mutate())} />
             </View>
           ) : needsTerritory ? (
             <Banner tone="info" text="Turn on territory in Privacy settings to join territory events." action={{ label: 'Privacy', onPress: () => router.push('/settings/privacy') }} />
