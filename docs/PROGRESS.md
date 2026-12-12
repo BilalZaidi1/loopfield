@@ -2,6 +2,16 @@
 
 Working file kept current so work survives context limits. Newest first.
 
+## 12 Dec 2026: world board, phase 1 (board data)
+
+* Owner's decisions of 10 Dec (project doc *world-map-plan*): land counts anywhere on Earth by automatic rules instead of regions set up by hand, water is never part of the board, and players stop seeing *Unavailable* cells. Phase 1 of five builds the data those rules read; nothing changes for players yet. Built on branch `feat/world-board-data` from `main` at `198c289`.
+* Database (`20261212100000_board_data.sql`): board tiles (H3 resolution 5), the pinned Overture release (`2026-11-18.0`), off-board areas, place blocks (country and city per resolution-7 block), country switches (250, all open), H3 helpers in SQL, the worker's write functions, the `board` job queue, and Board data's RPCs. The migration queues the first preparation: the tiles under land held today.
+* Worker: `prepare_board_tile` reads Overture's GeoParquet files with DuckDB 1.4 (httpfs installed in the image, no spatial extension: PostGIS does every shape) and writes a tile in one transaction; it runs only in the worker (`WORKER_ONLY_QUEUES`), which Fly.io and Render now run with `WORKER_QUEUES=board` on 1 GB and Starter. `npm run board:check` and the *Board data check* workflow prepare tiles from the real release into a throwaway database. CI builds the worker image and loads its modules with the network off.
+* Found while preparing the first deploy: the worker container could not have started (named exports from the shared core failed to load under tsx); the root `package.json` now declares ES modules (`DECISIONS.md`).
+* Console: *Board data* (Game): release, tile counts, areas by kind, the tiles under held land, failing and waiting tiles first, retry one or all, prepare the tiles under held land.
+* Checks: pgTAP 1,194 assertions in 27 suites, worker 89 tests in 13 files, console 42 tests, type checks, lint, generated types, app queries, push rehearsal, edge check and smoke, mobile jest 334 in 31 suites; the Board data screen drawn in fixture mode in light, dark and at phone width. Not checked here: reading the real Overture bucket (blocked from this workspace; *Board data check* does it) and the image build (CI does it).
+* Waits for the owner: choosing Fly.io or Render and deploying the worker (`MANUAL_STEPS.md` A20).
+
 ## 11 Dec 2026: `main` is the one working branch
 
 * Owner's decision (10 and 11 Dec): the website moved to its own repository, `BilalZaidi1/loopfield-website` (10 Dec), and this repository keeps the app, the back office and the backend on one long-lived branch, `main`. Decisions in `DECISIONS.md` ("Branches and repositories").

@@ -36,7 +36,10 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
         ...item(can('routes'), '/routes', 'Route proposals', 'route', overview?.queues.routes.open)
       ]
     },
-    { label: 'Game', items: [...item(true, '/settings', 'App control', 'sliders'), ...item(true, '/rules', 'Game rules', 'target')] },
+    {
+      label: 'Game',
+      items: [...item(true, '/settings', 'App control', 'sliders'), ...item(true, '/rules', 'Game rules', 'target'), ...item(can('territory'), '/board', 'Board data', 'grid')]
+    },
     { label: 'Insights', items: [...item(can('sql'), '/sql', 'SQL editor', 'database')] },
     {
       label: 'Platform',

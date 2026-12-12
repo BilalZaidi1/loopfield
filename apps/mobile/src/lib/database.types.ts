@@ -1102,6 +1102,34 @@ export type Database = {
           },
         ]
       }
+      countries: {
+        Row: {
+          code: string
+          name: string
+          reason: string | null
+          status: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          code: string
+          name: string
+          reason?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          code?: string
+          name?: string
+          reason?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       course_versions: {
         Row: {
           checkpoints: NonNullable<Json>
@@ -2139,6 +2167,55 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      off_board_areas: {
+        Row: {
+          active: boolean
+          created_at: string
+          created_by: string | null
+          feature_id: string | null
+          geom: unknown
+          id: string
+          kind: string
+          name: string | null
+          reason: string | null
+          release: string | null
+          source: string
+          tile: number | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          feature_id?: string | null
+          geom: unknown
+          id?: string
+          kind: string
+          name?: string | null
+          reason?: string | null
+          release?: string | null
+          source: string
+          tile?: number | null
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          created_by?: string | null
+          feature_id?: string | null
+          geom?: unknown
+          id?: string
+          kind?: string
+          name?: string | null
+          reason?: string | null
+          release?: string | null
+          source?: string
+          tile?: number | null
+          updated_at?: string
+        }
+        Relationships: []
       }
       planned_routes: {
         Row: {
@@ -3930,6 +4007,7 @@ export type Database = {
           object_type: string
         }[]
       }
+      ops_board_status: { Args: { p_limit?: number }; Returns: Json }
       ops_config: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4059,6 +4137,10 @@ export type Database = {
       }
       ops_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       ops_preferences: { Args: Record<PropertyKey, never>; Returns: Json }
+      ops_prepare_land_tiles: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       ops_rbac: { Args: Record<PropertyKey, never>; Returns: Json }
       ops_replay_season: {
         Args: { p_competition: string; p_season: string }
@@ -4073,7 +4155,12 @@ export type Database = {
         Returns: undefined
       }
       ops_retry_dead_jobs: { Args: { p_queue?: string }; Returns: number }
+      ops_retry_failed_tiles: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       ops_retry_job: { Args: { p_job: number }; Returns: undefined }
+      ops_retry_tile: { Args: { p_tile: string }; Returns: undefined }
       ops_review_route: {
         Args: { p_approve: boolean; p_proposal: string; p_reason: string }
         Returns: string

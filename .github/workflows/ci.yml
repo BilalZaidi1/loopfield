@@ -82,3 +82,23 @@ jobs:
       - name: expo prebuild (config plugins and native manifests)
         working-directory: apps/mobile
         run: npx expo prebuild --clean --no-install --platform all
+
+  worker-image:
+    # The job worker's container as Fly.io or Render builds it: DuckDB with its httpfs extension installed in the
+    # image, so the worker never downloads code at run time.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker build
+        run: docker build -f services/worker/Dockerfile -t loopfield-worker:ci .
+      - name: the worker's modules load, and httpfs loads offline as the node user
+        run: |
+          docker run --rm --network none --entrypoint node loopfield-worker:ci --import tsx --input-type=module -e "
+            import { DuckDBInstance } from '@duckdb/node-api';
+            await import('./services/worker/src/board/index.ts');
+            const db = await DuckDBInstance.create(':memory:', { autoinstall_known_extensions: 'false', extension_directory: process.env.DUCKDB_EXTENSION_DIRECTORY });
+            const c = await db.connect();
+            await c.run('load httpfs');
+            console.log('httpfs loads');
+          "

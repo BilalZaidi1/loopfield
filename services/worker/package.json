@@ -3,13 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Durable job worker (Node) running the shared job handlers in supabase/functions/_shared/jobs. Deployable as a container; the same handlers also run in the `jobs` edge function.",
+  "description": "Durable job worker (Node) running the shared job handlers in supabase/functions/_shared/jobs, plus the worker-only board queue (world board tiles read from Overture Maps with DuckDB). Deployable as a container; the shared handlers also run in the `jobs` edge function.",
   "scripts": {
     "start": "tsx src/main.ts",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "board:check": "tsx src/board/check.ts"
   },
   "dependencies": {
+    "@duckdb/node-api": "1.4.5-r.1",
     "@supabase/supabase-js": "2.118.0",
     "h3-js": "4.5.0",
     "postgres": "3.4.9",

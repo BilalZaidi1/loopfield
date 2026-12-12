@@ -76,6 +76,32 @@ const runners = [
 
 export function extraFixture(fn: string): unknown {
   switch (fn) {
+    case 'ops_board_status':
+      return {
+        release: { release: '2026-11-18.0', adopted_at: ago(60 * 24 * 2) },
+        tiles: { total: 4, ready: 2, pending: 1, failed: 1, older_release: 0 },
+        areas: { water: 412, military: 9, airport: 3, railway: 27, motorway: 6 },
+        land_tiles: { total: 3, not_ready: 1 },
+        list: [
+          { tile: '8542e447fffffff', status: 'failed', release: null, prepared_at: null, attempts: 4,
+            last_error: 'IO Error: HTTP GET error on https://overturemaps-us-west-2.s3.amazonaws.com/… (HTTP 503)', counts: {},
+            requested_at: ago(95), updated_at: ago(6), city: null, countries: [], job: { status: 'queued', run_at: ahead(4), attempts: 4 } },
+          { tile: '8542e45bfffffff', status: 'pending', release: null, prepared_at: null, attempts: 0, last_error: null, counts: {},
+            requested_at: ago(2), updated_at: ago(2), city: null, countries: [], job: { status: 'queued', run_at: ago(1), attempts: 0 } },
+          { tile: '8542e443fffffff', status: 'ready', release: '2026-11-18.0', prepared_at: ago(40), attempts: 1, last_error: null,
+            counts: { water: 210, military: 4, airport: 2, railway: 15, motorway: 3, blocks: 49, countries: ['PK'] },
+            requested_at: ago(42), updated_at: ago(40), city: 'Karachi', countries: ['PK'], job: null },
+          { tile: '8542e46bfffffff', status: 'ready', release: '2026-11-18.0', prepared_at: ago(41), attempts: 1, last_error: null,
+            counts: { water: 202, military: 5, airport: 1, railway: 12, motorway: 3, blocks: 49, countries: ['PK'] },
+            requested_at: ago(42), updated_at: ago(41), city: 'Karachi', countries: ['PK'], job: null }
+        ]
+      };
+    case 'ops_retry_tile':
+      return null;
+    case 'ops_retry_failed_tiles':
+      return 1;
+    case 'ops_prepare_land_tiles':
+      return 1;
     case 'ops_rbac':
       return {
         permissions: PERMS.map(([key, area, label, help]) => ({ key, area, label, help })),
