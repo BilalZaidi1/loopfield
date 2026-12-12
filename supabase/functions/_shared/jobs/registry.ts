@@ -37,7 +37,14 @@ export const HANDLERS: Record<string, JobHandler> = {
   close_club: closeClub
 };
 
+/** Queues the `jobs` edge function runs every minute (and the worker too, when it is told to). */
 export const ALL_QUEUES = ['territory', 'speed', 'publication', 'social', 'notifications', 'media', 'email', 'chat', 'account', 'billing', 'maintenance'];
+
+/**
+ * Queues only the Node worker runs: their handlers need native modules (DuckDB for board tiles), so they are not
+ * in HANDLERS and the edge function never claims them.
+ */
+export const WORKER_ONLY_QUEUES = ['board'];
 
 export interface BatchResult {
   claimed: number;
@@ -54,13 +61,14 @@ export async function runBatch(
   workerId: string,
   queues: string[] = ALL_QUEUES,
   limit = 10,
-  report: (err: unknown, job: JobRow) => void = () => {}
+  report: (err: unknown, job: JobRow) => void = () => {},
+  handlers: Record<string, JobHandler> = HANDLERS
 ): Promise<BatchResult> {
   const sql: Sql = ctx.sql;
   const jobs = (await sql`select * from internal.claim_jobs(${workerId}, ${pgArray(queues)}::text[], ${limit}, 300)`) as unknown as JobRow[];
   const result: BatchResult = { claimed: jobs.length, succeeded: 0, failed: 0 };
   for (const job of jobs) {
-    const handler = HANDLERS[job.kind];
+    const handler = handlers[job.kind];
     try {
       if (!handler) throw new NonRetryableError(`no handler for ${job.kind}`);
       await handler(job.payload ?? {}, ctx, job);

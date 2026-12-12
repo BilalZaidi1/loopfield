@@ -1,4 +1,5 @@
-# Render Blueprint alternative for the job worker.
+# Render Blueprint alternative for the job worker. It runs the board queue (world board tiles from Overture
+# Maps); the other queues stay with the jobs edge function.
 services:
   - type: worker
     name: loopfield-worker
@@ -7,8 +8,14 @@ services:
     dockerContext: .
     plan: starter
     envVars:
+      - key: WORKER_QUEUES
+        value: board
       - key: WORKER_CONCURRENCY
         value: "2"
+      - key: DUCKDB_MEMORY_LIMIT
+        value: 256MB
+      - key: DUCKDB_THREADS
+        value: "1"
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_SECRET_KEY

@@ -1,4 +1,5 @@
-# Fly.io deployment for the job worker (one of several supported hosts; see docs/SETUP.md).
+# Fly.io deployment for the job worker (one of several supported hosts; see docs/SETUP.md). It runs the board
+# queue (world board tiles from Overture Maps); the other queues stay with the jobs edge function.
 #   fly launch --no-deploy --config services/worker/fly.toml --dockerfile services/worker/Dockerfile
 #   fly secrets set SUPABASE_URL=... SUPABASE_SECRET_KEY=... SUPABASE_DB_URL=... TICKET_SIGNING_SECRET=... POSTHOG_KEY=... (see .env.example)
 app = "loopfield-worker"
@@ -8,13 +9,17 @@ primary_region = "bom"
   dockerfile = "Dockerfile"
 
 [env]
+  WORKER_QUEUES = "board"
   WORKER_CONCURRENCY = "2"
+  DUCKDB_MEMORY_LIMIT = "384MB"
+  DUCKDB_THREADS = "2"
   ENVIRONMENT = "staging"
   POSTHOG_HOST = "https://eu.i.posthog.com"
 
+# Always on: a loop in a new area waits for its tiles. 1 GB leaves room for DuckDB beside Node.
 [[vm]]
   size = "shared-cpu-1x"
-  memory = "512mb"
+  memory = "1gb"
 
 [checks.health]
   type = "http"

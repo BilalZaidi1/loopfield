@@ -2,6 +2,7 @@
   "name": "loopfield",
   "private": true,
   "description": "Territory running app (working codename Loopfield) - Expo mobile app, Supabase backend, job worker and shared rules engine.",
+  "type": "module",
   "workspaces": [
     "packages/*",
     "services/*",

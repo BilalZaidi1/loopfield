@@ -526,3 +526,34 @@ export interface SqlSaved {
   queries: SavedQuery[];
   history: { sql: string; rows: number | null; ms: number | null; error: string | null; at: string }[];
 }
+
+// ---------------------------------------------------------------------------------------------
+// World board: Board data (ops_board_status)
+// ---------------------------------------------------------------------------------------------
+export type BoardTileStatus = 'pending' | 'ready' | 'failed';
+
+export interface BoardTile {
+  /** H3 resolution-5 index as h3-js writes it. */
+  tile: string;
+  status: BoardTileStatus;
+  release: string | null;
+  prepared_at: string | null;
+  attempts: number;
+  last_error: string | null;
+  /** Data areas by kind, the blocks written and the countries they are in. */
+  counts: Partial<Record<'water' | 'military' | 'airport' | 'railway' | 'motorway' | 'blocks', number>> & { countries?: string[] };
+  requested_at: string;
+  updated_at: string;
+  city: string | null;
+  countries: string[];
+  /** The preparation job waiting or running for it, if any. */
+  job: { status: 'queued' | 'running'; run_at: string; attempts: number } | null;
+}
+
+export interface BoardStatus {
+  release: { release: string; adopted_at: string } | null;
+  tiles: { total: number; ready: number; pending: number; failed: number; older_release: number };
+  areas: Partial<Record<'water' | 'military' | 'airport' | 'railway' | 'motorway', number>>;
+  land_tiles: { total: number; not_ready: number };
+  list: BoardTile[];
+}
